@@ -1,0 +1,28 @@
+{
+  "name": "systemic",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Oxlint rules that keep UI code aligned with the design system.",
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "exports": {
+    ".": "./src/index.ts",
+    "./configs/*": "./configs/*"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "NODE_OPTIONS=--max-old-space-size=8192 tsc --noEmit",
+    "lint": "oxlint",
+    "smoke": "oxlint -c examples/.oxlintrc.json examples"
+  },
+  "dependencies": {
+    "@oxlint/plugins": "^1.96.0",
+    "oxc-parser": "^0.161.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "oxlint": "^1.96.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
