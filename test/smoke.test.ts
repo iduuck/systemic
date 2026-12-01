@@ -1,0 +1,30 @@
+import { spawnSync } from "node:child_process";
+import path from "node:path";
+import { expect, it } from "vitest";
+
+const root = path.resolve(import.meta.dirname, "..");
+
+/** Runs the real oxlint CLI on `examples/` with the presets, so plugin loading and config wiring are covered too. */
+it("reports the expected diagnostics through the oxlint CLI", () => {
+  const result = spawnSync(
+    path.join(root, "node_modules/.bin/oxlint"),
+    ["-c", "examples/.oxlintrc.json", "examples", "--format", "json"],
+    { cwd: root, encoding: "utf8" },
+  );
+  const { diagnostics } = JSON.parse(result.stdout) as {
+    diagnostics: { code: string; severity: string; labels: { span: { line: number; column: number } }[] }[];
+  };
+  const summary = diagnostics
+    .map((d) => `${d.labels[0]?.span.line}:${d.labels[0]?.span.column} ${d.severity} ${d.code}`)
+    .sort();
+
+  expect(summary).toEqual([
+    "6:22 warning system(prefer-dvh)",
+    "7:31 error system(component-overrides)",
+    "7:40 error system(component-overrides)",
+    "7:51 error system(component-overrides)",
+    "7:51 error system(focus-visible)",
+    "7:65 error system(component-overrides)",
+    "8:10 warning system(animated-icon-swap)",
+  ]);
+});

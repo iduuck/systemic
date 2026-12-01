@@ -1,0 +1,8 @@
+{
+  "jsPlugins": ["../src/index.ts"],
+  "rules": {
+    "system/component-overrides": "error",
+    "system/focus-visible": "error",
+    "system/animated-icon-swap": "warn"
+  }
+}
