@@ -4,6 +4,18 @@ Oxlint rules (JS plugin) that keep UI code aligned with the design system.
 
 The plugin is called `system`, so every rule is `system/<rule>`.
 
+## Styling
+
+Every rule that looks at styles checks all three ways to write them:
+
+- **Tailwind classes** in `className` / `class` and class helpers (`cn`, `clsx`, `cva`, …).
+- **Inline styles**: `style={{ ... }}` (camelCase or kebab-case keys).
+- **StyleX**: `stylex.create(...)`, resolved through `stylex.props(...)` spreads and `style` / `xstyle` props.
+
+`system/animated-icon-swap` doesn't depend on styling.
+
+Shared options: `attributes` (class attributes), `callees` (class helpers), `styleAttributes` (default `["style", "xstyle"]`).
+
 ## Categories
 
 - **Rules** (`configs/recommended.json`): violations of the design-system contract. Severity `error` or `warn`.
@@ -29,12 +41,13 @@ The plugin is called `system`, so every rule is `system/<rule>`.
 | `system/component-overrides` | error | Props a component doesn't allow, based on its `@system-allow` annotation. |
 | `system/focus-visible` | error | `focus:` variants. Autofix to `focus-visible:`. |
 | `system/animated-icon-swap` | warn | `{on ? <IconA /> : <IconB />}` without animation. |
+| `system/tabular-nums` | warn | An element that only shows a number without tabular figures. |
 
 ## Suggestions
 
 | Rule | What it suggests |
 | --- | --- |
-| `system/prefer-dvh` | `h-dvh` instead of `h-screen` (also `min-h-*`, `max-h-*`). Editor quick-fix. |
+| `system/prefer-dvh` | `h-dvh` / `100dvh` instead of `h-screen` / `100vh` (also min/max heights). Editor quick-fix. |
 
 ## `system/component-overrides`
 
@@ -59,7 +72,7 @@ One line per prop: `@system-allow <prop> <values...>`. Props without a line are 
 | Prop | Values |
 | --- | --- |
 | `className` | `none`, `*`, class groups, or globs like `w-*`. |
-| `style` | `none`, `*`, or allowed CSS properties (`width minWidth`). |
+| `style`, `xstyle` | `none`, `*`, property groups, CSS properties or globs (`width margin*`). Inline objects and StyleX styles. `{...stylex.props()}` counts as `style`. |
 | any other prop | `none`, `*`, or allowed literal values. |
 
 Class groups, matched against the utility without variants, `!` and leading `-`:
@@ -67,6 +80,8 @@ Class groups, matched against the utility without variants, `!` and leading `-`:
 - `placement`: margin, position, inset, z-index, `self-*`, `order-*`, grid/flex child placement, display toggles (`hidden`, `block`).
 - `sizing`: `w-*`, `h-*`, `size-*`, `min-*`/`max-*`, `aspect-*`.
 - `layout`: `placement` + `sizing`.
+
+The same groups work for `style`, matched against camelCase CSS properties (`marginTop`, `position`, `gridColumn`, `width`, `aspectRatio`, …).
 
 The rule follows relative and aliased imports, package imports, barrel files (`export *`, `export { X } from`) and default exports. Computed values (`className={classes}`) are not checked.
 
@@ -96,6 +111,8 @@ Annotations are read from other files, so after changing one, the editor only up
 
 `focus:`, `group-focus:` and `peer-focus:` (including named groups) are reported and fixed to their `-visible` variant. `focus-within:` is fine.
 
+In StyleX, `":focus"` keys inside `stylex.create` (also combined, like `":focus:hover"`) are fixed to `":focus-visible"`. Inline styles can't express `:focus`.
+
 Text inputs show focus for mouse users too, so `input`, `textarea` and `select` are ignored by default.
 
 | Option | Default |
@@ -115,6 +132,37 @@ Reports a ternary that renders two icons as JSX children unless it is inside `An
 | `animatedWrappers` | `["AnimatePresence", "IconSwap"]` |
 | `animatedElementPattern` | `^(motion\|m)\.` |
 | `checkAttributes` | `false` (also check `icon={a ? <A /> : <B />}`) |
+
+## `system/tabular-nums`
+
+Reports an element whose content is only a number, unless it or an enclosing element in the same JSX tree uses tabular figures. Text next to the number is fine as long as it has no letters (`$ {total}`, `{n}%`, `{h}:{m}`).
+
+```tsx
+function Cart({ total }: { total: number }) {
+  return <span>{total}</span>;
+  //     ^^^^^^ add `tabular-nums`
+}
+```
+
+Accepted: `tabular-nums` / `normal-nums` (any variant, `cn()` included), `fontVariantNumeric` or `fontFeatureSettings: "'tnum'"` in inline styles or StyleX, and configured `tabularComponents`. Quick-fixes add the class, or the style property when the element has an inline `style` object.
+
+### How numbers are detected
+
+Oxlint JS plugins can't ask the TypeScript checker for types yet ([oxc#19596](https://github.com/oxc-project/oxc/issues/19596)), so the rule infers them from the source. It only reports what it can prove is a number:
+
+- Type annotations, including destructured props, `FC<Props>`, interfaces with `extends`, type aliases, `Readonly`/`Partial`, and types imported from other files or packages (same resolution as `component-overrides`).
+- Initializers: `const total = a * b`, `useState(0)`, `useState<number>()`, `useMemo(() => a * b)`, defaults (`{ count = 0 }`).
+- `.map()` / `.filter()` / … callbacks over typed arrays (`products.map((p) => p.price)`).
+- Arithmetic, unary `-`/`+`, `.length`, `.size`, `Math.*`, `Number()`, `parseInt`, `Date.now()`, date getters.
+- Formatting: `.toFixed()`, `.toLocaleString()` on numbers, `Intl.NumberFormat#format`, functions whose declared return type is numeric, and `numericFunctions`.
+
+Not detected: inferred types without an annotation in the chain (`const data = await fetchStats()`), generics, and numbers rendered by other components.
+
+| Option | Default |
+| --- | --- |
+| `components` | `[]`: components that render their children as text (`Text`), checked like host elements |
+| `tabularComponents` | `[]`: components that already apply tabular figures |
+| `numericFunctions` | `[]`: functions returning formatted numbers, by name or `obj.method` |
 
 ## Development
 
