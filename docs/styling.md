@@ -1,0 +1,53 @@
+# Styling
+
+[← README](../README.md)
+
+Every rule that looks at styles checks all the ways to write them:
+
+- **Tailwind classes** in `className` / `class` and class helpers (`cn`, `clsx`, `cva`, `tv`, …).
+- **Inline styles**: `style={{ ... }}` (camelCase or kebab-case keys).
+- **StyleX**: `stylex.create(...)`, resolved through `stylex.props(...)` spreads and `style` / `xstyle` props.
+- **Stylesheets**: CSS modules (`className={styles.menu}`), stylesheets imported for their side effects (`import "./menu.css"`) and `settings.systemic.stylesheets`, including `@apply`.
+- **`.css` / `.scss` files themselves**: through the Stylelint plugin (Oxlint can't lint CSS).
+
+[`animated-icon-swap`](rules/animated-icon-swap.md) and [`no-conditional-overlay`](rules/no-conditional-overlay.md) don't depend on styling.
+
+Shared options: `attributes` (class attributes), `callees` (class helpers), `styleAttributes` (default `["style", "xstyle"]`).
+
+## Class strings behind references
+
+Class strings are followed through:
+
+- `const` variables: `const ring = "focus:ring-2"; <button className={ring} />`
+- `cva` / `tv` definitions and functions returning classes: `className={buttonVariants({ size })}`
+- object maps: `sizes[size]`, `classes.root` (also `as const`)
+- imports from other files and packages, same resolution as [`component-overrides`](rules/component-overrides.md#design-system-as-a-package).
+
+Rules that fix strings (`focus-visible`, `prefer-dvh`) report them where they are defined, once, and leave strings in other files to the lint run of that file. Element rules (`component-overrides`, `origin-aware-scale`, `tabular-nums`) see everything an element gets and report on the element.
+
+## Stylesheets
+
+```jsonc
+"settings": {
+  "systemic": {
+    // Global stylesheets whose classes are used by name (globs, relative to the package root).
+    "stylesheets": ["src/styles/*.css"]
+  }
+}
+```
+
+CSS modules and imported stylesheets are found automatically. Plain CSS and SCSS are parsed (nesting is resolved). For an element, the rules read the declarations of its classes, the `@keyframes` they use and their `@apply`'d utilities. A declaration counts as a state (like a variant) when the selector adds anything to the class (`.menu[data-state=closed]`, `.icon:active`) or sits in `@media` / `@starting-style`.
+
+## Stylelint
+
+```js
+// stylelint.config.mjs
+export default { extends: ["systemic/configs/stylelint.mjs"] };
+```
+
+| Rule | Default |
+| --- | --- |
+| [`systemic/focus-visible`](rules/focus-visible.md#stylelint) | `error` |
+| [`systemic/origin-aware-scale`](rules/origin-aware-scale.md#stylelint) | `error` |
+| [`systemic/input-font-size`](rules/input-font-size.md#stylelint) | `warning` |
+| [`systemic/prefer-dvh`](rules/prefer-dvh.md#stylelint) | `warning` |

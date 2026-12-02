@@ -111,6 +111,7 @@ export default defineRule({
   meta: {
     type: "problem",
     docs: {
+      url: "https://github.com/iduuck/systemic/blob/main/docs/rules/no-conditional-overlay.md",
       description:
         "Dialogs, sheets, popovers and menus stay mounted and open through `open`, instead of being rendered conditionally, so they can animate out and restore focus.",
     },

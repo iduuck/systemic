@@ -36,6 +36,7 @@ export default defineRule({
   meta: {
     type: "suggestion",
     docs: {
+      url: "https://github.com/iduuck/systemic/blob/main/docs/rules/tabular-nums.md",
       description:
         "Require tabular figures on elements that only show a number, so digits don't shift when the value changes. Accepts Tailwind `tabular-nums`, inline styles and StyleX.",
     },

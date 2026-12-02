@@ -35,6 +35,7 @@ export default defineRule({
   meta: {
     type: "problem",
     docs: {
+      url: "https://github.com/iduuck/systemic/blob/main/docs/rules/component-overrides.md",
       description:
         "Enforce the `@systemic-allow` annotations of a component: which classes, style properties and prop values call sites may pass.",
     },

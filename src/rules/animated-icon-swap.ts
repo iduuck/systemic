@@ -59,6 +59,7 @@ export default defineRule({
   meta: {
     type: "suggestion",
     docs: {
+      url: "https://github.com/iduuck/systemic/blob/main/docs/rules/animated-icon-swap.md",
       description: "Warn when a ternary swaps one icon for another without animating the change.",
     },
     messages: {

@@ -87,7 +87,7 @@ const focusVisible: Rule = (primary, secondary: { ignoreSelectors?: string[] } =
 };
 focusVisible.ruleName = FOCUS_VISIBLE;
 focusVisible.messages = focusMessages;
-focusVisible.meta = { url: "https://github.com/iduuck/systemic#systemicfocus-visible", fixable: true };
+focusVisible.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/focus-visible.md", fixable: true };
 
 // ---------------------------------------------------------------------------------------------
 // systemic/prefer-dvh
@@ -132,7 +132,7 @@ const preferDvh: Rule = (primary) => (root, result) => {
 };
 preferDvh.ruleName = PREFER_DVH;
 preferDvh.messages = dvhMessages;
-preferDvh.meta = { url: "https://github.com/iduuck/systemic#systemicprefer-dvh" };
+preferDvh.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/prefer-dvh.md" };
 
 // ---------------------------------------------------------------------------------------------
 // systemic/origin-aware-scale
@@ -205,7 +205,7 @@ const originAwareScale: Rule = (primary, secondary: { requireVariable?: boolean 
 };
 originAwareScale.ruleName = ORIGIN_AWARE_SCALE;
 originAwareScale.messages = originMessages;
-originAwareScale.meta = { url: "https://github.com/iduuck/systemic#systemicorigin-aware-scale" };
+originAwareScale.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/origin-aware-scale.md" };
 
 // ---------------------------------------------------------------------------------------------
 // systemic/input-font-size
@@ -251,7 +251,7 @@ const inputFontSize: Rule = (primary) => (root, result) => {
 };
 inputFontSize.ruleName = INPUT_FONT_SIZE;
 inputFontSize.messages = inputMessages;
-inputFontSize.meta = { url: "https://github.com/iduuck/systemic#systemicinput-font-size" };
+inputFontSize.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/input-font-size.md" };
 
 export default [
   createPlugin(INPUT_FONT_SIZE, inputFontSize),
