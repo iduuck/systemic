@@ -1,0 +1,213 @@
+import type { AtRule } from "postcss";
+import stylelint, { type Rule } from "stylelint";
+import { formatClass, parseClass } from "../utils/classes.ts";
+import { indexSheet, type SheetRule } from "../utils/css.ts";
+
+/**
+ * Stylelint counterparts of the Oxlint rules, for `.css` / `.scss` files that Oxlint can't lint.
+ * Same names, same `system/` prefix.
+ */
+
+const {
+  createPlugin,
+  utils: { report, ruleMessages, validateOptions },
+} = stylelint;
+
+const isString = (value: unknown) => typeof value === "string";
+
+// ---------------------------------------------------------------------------------------------
+// system/focus-visible
+
+const FOCUS_VISIBLE = "system/focus-visible";
+const FOCUS_PSEUDO = /([^\s>+~,()]*):focus(?![-\w])/g;
+const FOCUS_VARIANT = /^((?:group|peer)-)?focus(\/.+)?$/;
+const DEFAULT_IGNORE = ["^(input|textarea|select)\\b"];
+
+const focusMessages = ruleMessages(FOCUS_VISIBLE, {
+  rejected: (found: string, replacement: string) =>
+    `\`${found}\` styles mouse focus too. Use \`${replacement}\`.`,
+});
+
+const focusVisible: Rule = (primary, secondary: { ignoreSelectors?: string[] } = {}) => (root, result) => {
+  if (
+    !validateOptions(result, FOCUS_VISIBLE, { actual: primary }, {
+      actual: secondary,
+      possible: { ignoreSelectors: [isString] },
+      optional: true,
+    })
+  ) {
+    return;
+  }
+  const ignore = (secondary?.ignoreSelectors ?? DEFAULT_IGNORE).map((pattern) => new RegExp(pattern));
+
+  root.walkRules((rule) => {
+    const replaced = rule.selector.replace(FOCUS_PSEUDO, (match, compound: string) =>
+      ignore.some((pattern) => pattern.test(compound)) ? match : `${compound}:focus-visible`,
+    );
+    if (replaced === rule.selector) return;
+    report({
+      ruleName: FOCUS_VISIBLE,
+      result,
+      node: rule,
+      message: focusMessages.rejected(":focus", ":focus-visible"),
+      word: ":focus",
+      fix: () => {
+        rule.selector = replaced;
+      },
+    });
+  });
+
+  root.walkAtRules("apply", (atRule) => {
+    const classes = atRule.params.split(/\s+/).filter(Boolean);
+    const fixed = classes.map((raw) => {
+      const token = parseClass(raw);
+      if (!token.variants.some((variant) => FOCUS_VARIANT.test(variant))) return raw;
+      return formatClass({
+        ...token,
+        variants: token.variants.map((variant) =>
+          variant.replace(FOCUS_VARIANT, (_, prefix = "", group = "") => `${prefix}focus-visible${group}`),
+        ),
+      });
+    });
+    classes.forEach((raw, index) => {
+      if (fixed[index] === raw) return;
+      report({
+        ruleName: FOCUS_VISIBLE,
+        result,
+        node: atRule,
+        message: focusMessages.rejected(raw, fixed[index] as string),
+        word: raw,
+        fix: () => {
+          atRule.params = atRule.params.replace(raw, fixed[index] as string);
+        },
+      });
+    });
+  });
+};
+focusVisible.ruleName = FOCUS_VISIBLE;
+focusVisible.messages = focusMessages;
+focusVisible.meta = { url: "https://github.com/iduuck/systemic#systemfocus-visible", fixable: true };
+
+// ---------------------------------------------------------------------------------------------
+// system/prefer-dvh
+
+const PREFER_DVH = "system/prefer-dvh";
+const HEIGHT_PROPERTIES = /^(min-|max-)?(height|block-size)$/;
+const VH = /(?<![\w.])100vh\b/;
+const SCREEN_CLASSES: Record<string, string> = { "h-screen": "h-dvh", "min-h-screen": "min-h-dvh", "max-h-screen": "max-h-dvh" };
+
+const dvhMessages = ruleMessages(PREFER_DVH, {
+  rejected: (found: string, replacement: string) =>
+    `\`${found}\` is taller than the visible area on mobile. Consider \`${replacement}\`.`,
+});
+
+/** A suggestion, so no autofix: `dvh` changes behaviour when browser toolbars show and hide. */
+const preferDvh: Rule = (primary) => (root, result) => {
+  if (!validateOptions(result, PREFER_DVH, { actual: primary })) return;
+  root.walkDecls(HEIGHT_PROPERTIES, (decl) => {
+    if (!VH.test(decl.value)) return;
+    report({
+      ruleName: PREFER_DVH,
+      result,
+      node: decl,
+      message: dvhMessages.rejected(decl.value, decl.value.replace(new RegExp(VH, "g"), "100dvh")),
+      word: "100vh",
+    });
+  });
+  root.walkAtRules("apply", (atRule) => {
+    for (const raw of atRule.params.split(/\s+/).filter(Boolean)) {
+      const token = parseClass(raw);
+      const utility = SCREEN_CLASSES[token.utility];
+      if (!utility) continue;
+      report({
+        ruleName: PREFER_DVH,
+        result,
+        node: atRule,
+        message: dvhMessages.rejected(raw, formatClass({ ...token, utility })),
+        word: raw,
+      });
+    }
+  });
+};
+preferDvh.ruleName = PREFER_DVH;
+preferDvh.messages = dvhMessages;
+preferDvh.meta = { url: "https://github.com/iduuck/systemic#systemprefer-dvh" };
+
+// ---------------------------------------------------------------------------------------------
+// system/origin-aware-scale
+
+const ORIGIN_AWARE_SCALE = "system/origin-aware-scale";
+const SCALE_FN = /\bscale(3d|X|Y|Z)?\(/;
+const OVERLAY_SELECTOR = /\[data-side|\[role=["']?(menu|listbox|tooltip)\b|data-radix-popper|\[data-popper/;
+const SIDE_VARIANT = /^(data-\[side[=\]]|data-side|group-data-\[side)/;
+const ZOOM_CLASS = /^zoom-(in|out)(-|$)/;
+
+const originMessages = ruleMessages(ORIGIN_AWARE_SCALE, {
+  rejected: (name: string) =>
+    `\`.${name}\` is a positioned overlay that scales from its center, away from the trigger. Set \`transform-origin\` to the trigger side (Radix \`--radix-…-transform-origin\`, Base UI \`--transform-origin\`).`,
+});
+
+/**
+ * Per class: positioned overlay (`[data-side]`, `[role=menu]`, …) + scale animation, without `transform-origin`.
+ * Scaling elsewhere (buttons, icons, cards) is not an overlay and isn't reported.
+ */
+const originAwareScale: Rule = (primary, secondary: { requireVariable?: boolean } = {}) => (root, result) => {
+  if (
+    !validateOptions(result, ORIGIN_AWARE_SCALE, { actual: primary }, {
+      actual: secondary,
+      possible: { requireVariable: [true, false] },
+      optional: true,
+    })
+  ) {
+    return;
+  }
+  const requireVariable = secondary?.requireVariable ?? false;
+  const accepts = (value: string) => !requireVariable || /var\(|--/.test(value);
+  const sheet = indexSheet(root, root.source?.input.file ?? "");
+
+  for (const [name, rules] of sheet.byClass) {
+    const tokens = rules.flatMap((rule) => rule.applied.map((raw) => parseClass(raw)));
+    const overlay =
+      rules.some((rule) => OVERLAY_SELECTOR.test(rule.selector)) ||
+      tokens.some((token) => token.variants.some((variant) => SIDE_VARIANT.test(variant)));
+    if (!overlay) continue;
+
+    const declarations = rules.flatMap((rule) => rule.declarations.map((declaration) => ({ declaration, rule })));
+    const transition = declarations.some(({ declaration }) => declaration.prop === "transition" || declaration.prop === "transitionProperty");
+    const isState = (rule: SheetRule) => rule.conditional || rule.selector.split(",").every((part) => part.trim() !== `.${name}`);
+
+    let scaling: { node: SheetRule["node"] | AtRule | NonNullable<SheetRule["declarations"][number]["node"]> } | null = null;
+    for (const { declaration, rule } of declarations) {
+      const scales = declaration.prop === "scale" || (declaration.prop === "transform" && SCALE_FN.test(declaration.value));
+      if (scales && (isState(rule) || transition)) scaling = { node: declaration.node ?? rule.node };
+      if (declaration.prop === "animation" || declaration.prop === "animationName") {
+        const usesScale = declaration.value
+          .split(/[\s,]+/)
+          .some((word) => (sheet.keyframes.get(word) ?? []).some((frame) => frame.prop === "scale" || (frame.prop === "transform" && SCALE_FN.test(frame.value))));
+        if (usesScale) scaling = { node: declaration.node ?? rule.node };
+      }
+      if (scaling) break;
+    }
+    if (!scaling) {
+      const zoomRule = rules.find((rule) => rule.applied.some((raw) => ZOOM_CLASS.test(parseClass(raw).utility)));
+      if (zoomRule) scaling = { node: zoomRule.applyNodes[0] ?? zoomRule.node };
+    }
+    if (!scaling) continue;
+
+    const hasOrigin =
+      declarations.some(({ declaration }) => declaration.prop === "transformOrigin" && accepts(declaration.value)) ||
+      tokens.some((token) => token.utility.startsWith("origin-") && accepts(token.utility));
+    if (hasOrigin) continue;
+
+    report({ ruleName: ORIGIN_AWARE_SCALE, result, node: scaling.node, message: originMessages.rejected(name) });
+  }
+};
+originAwareScale.ruleName = ORIGIN_AWARE_SCALE;
+originAwareScale.messages = originMessages;
+originAwareScale.meta = { url: "https://github.com/iduuck/systemic#systemorigin-aware-scale" };
+
+export default [
+  createPlugin(FOCUS_VISIBLE, focusVisible),
+  createPlugin(PREFER_DVH, preferDvh),
+  createPlugin(ORIGIN_AWARE_SCALE, originAwareScale),
+];

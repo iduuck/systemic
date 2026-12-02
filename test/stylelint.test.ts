@@ -1,0 +1,82 @@
+import stylelint from "stylelint";
+import postcssScss from "postcss-scss";
+import { describe, expect, it } from "vitest";
+import config from "../configs/stylelint.mjs";
+
+async function lint(code: string, options: { fix?: boolean; scss?: boolean; rules?: Record<string, unknown> } = {}) {
+  const result = await stylelint.lint({
+    code,
+    config: { ...config, rules: { ...config.rules, ...options.rules } },
+    fix: options.fix ?? false,
+    customSyntax: options.scss ? postcssScss : undefined,
+  });
+  const warnings = result.results[0]?.warnings ?? [];
+  return {
+    warnings: warnings.map((warning) => `${warning.line}:${warning.rule}:${warning.severity}`),
+    code: result.code,
+  };
+}
+
+describe("system/focus-visible (stylelint)", () => {
+  it("reports and fixes :focus", async () => {
+    const code = ".button:focus { outline: 2px solid; }\n.link:hover:focus, .x:focus-within, input:focus { color: red; }";
+    expect((await lint(code)).warnings).toEqual(["1:system/focus-visible:error", "2:system/focus-visible:error"]);
+    expect((await lint(code, { fix: true })).code).toBe(
+      ".button:focus-visible { outline: 2px solid; }\n.link:hover:focus-visible, .x:focus-within, input:focus { color: red; }",
+    );
+  });
+
+  it("fixes @apply focus variants", async () => {
+    const code = ".button { @apply p-2 focus:ring-2 group-focus:underline; }";
+    expect((await lint(code)).warnings).toHaveLength(2);
+    expect((await lint(code, { fix: true })).code).toBe(".button { @apply p-2 focus-visible:ring-2 group-focus-visible:underline; }");
+  });
+});
+
+describe("system/prefer-dvh (stylelint)", () => {
+  it("warns on 100vh heights and h-screen, without fixing", async () => {
+    const code = ".page { min-height: 100vh; width: 100vw; }\n.hero { height: calc(100vh - 4rem); }\n.full { @apply h-screen; }";
+    const result = await lint(code, { fix: true });
+    expect(result.warnings).toEqual(["1:system/prefer-dvh:warning", "2:system/prefer-dvh:warning", "3:system/prefer-dvh:warning"]);
+    expect(result.code).toBe(code);
+  });
+});
+
+describe("system/origin-aware-scale (stylelint)", () => {
+  it("reports positioned overlays that scale without an origin", async () => {
+    const code = `
+.menu[data-side] { transition: transform 150ms; }
+.menu[data-state="closed"] { transform: scale(0.95); }
+
+.tip[role="tooltip"] { animation: zoom 150ms; }
+@keyframes zoom { from { transform: scale(0.9); } }
+
+.popover { @apply data-[side=bottom]:slide-in-from-top-2 data-[state=open]:zoom-in-95; }
+`;
+    expect((await lint(code)).warnings).toEqual([
+      "3:system/origin-aware-scale:error",
+      "5:system/origin-aware-scale:error",
+      "8:system/origin-aware-scale:error",
+    ]);
+  });
+
+  it("accepts an origin and ignores scaling that isn't an overlay", async () => {
+    const code = `
+.menu[data-side] { transform-origin: var(--radix-dropdown-menu-content-transform-origin); transition: transform 150ms; }
+.menu[data-state="closed"] { transform: scale(0.95); }
+.popover { @apply origin-(--transform-origin) data-[side=bottom]:zoom-in-95; }
+.icon-button { transition: transform 100ms; }
+.icon-button:active { transform: scale(0.9); }
+.dialog[role="dialog"] { animation: zoom 150ms; }
+@keyframes zoom { from { transform: scale(0.9); } }
+`;
+    expect((await lint(code)).warnings).toEqual([]);
+  });
+
+  it("requires a variable when configured, and reads SCSS nesting", async () => {
+    const code = `.popup {\n  transform-origin: top;\n  &[data-side="bottom"] { transition: transform 150ms; }\n  &[data-starting-style] { transform: scale(0.9); }\n}`;
+    expect((await lint(code, { scss: true })).warnings).toEqual([]);
+    const strict = await lint(code, { scss: true, rules: { "system/origin-aware-scale": [true, { requireVariable: true }] } });
+    expect(strict.warnings).toEqual(["4:system/origin-aware-scale:error"]);
+  });
+});

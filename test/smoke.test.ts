@@ -30,3 +30,21 @@ it("reports the expected diagnostics through the oxlint CLI", () => {
     "page.tsx:8:10 warning system(animated-icon-swap)",
   ]);
 });
+
+/** Runs the real Stylelint CLI on `examples/` with the Stylelint preset. */
+it("reports the expected diagnostics through the stylelint CLI", () => {
+  const result = spawnSync(
+    path.join(root, "node_modules/.bin/stylelint"),
+    ["--config", "examples/stylelint.config.mjs", "--formatter", "json", "examples/**/*.css"],
+    { cwd: root, encoding: "utf8" },
+  );
+  const files = JSON.parse(result.stderr || result.stdout) as { source: string; warnings: { line: number; rule: string; severity: string }[] }[];
+  const summary = files.flatMap((file) =>
+    file.warnings.map((w) => `${path.basename(file.source)}:${w.line} ${w.severity} ${w.rule}`),
+  );
+  expect(summary.sort()).toEqual([
+    "menu.css:11 warning system/prefer-dvh",
+    "menu.css:5 error system/origin-aware-scale",
+    "menu.css:7 error system/focus-visible",
+  ]);
+});

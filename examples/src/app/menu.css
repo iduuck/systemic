@@ -1,0 +1,12 @@
+.menu[data-side] {
+  transition: transform 150ms;
+}
+.menu[data-state="closed"] {
+  transform: scale(0.95);
+}
+.menu-item:focus {
+  background: var(--accent);
+}
+.page {
+  min-height: 100vh;
+}

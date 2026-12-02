@@ -7,13 +7,15 @@
   "packageManager": "pnpm@12.23.0",
   "exports": {
     ".": "./src/index.ts",
+    "./stylelint": "./src/stylelint/index.ts",
     "./configs/*": "./configs/*"
   },
   "scripts": {
     "test": "vitest run",
     "typecheck": "NODE_OPTIONS=--max-old-space-size=8192 tsc --noEmit",
     "lint": "oxlint src test",
-    "example": "oxlint -c examples/.oxlintrc.json examples"
+    "example": "oxlint -c examples/.oxlintrc.json examples",
+    "example:css": "stylelint --config examples/stylelint.config.mjs 'examples/**/*.css'"
   },
   "dependencies": {
     "@oxlint/plugins": "^1.96.0",
@@ -24,7 +26,16 @@
   "devDependencies": {
     "@types/node": "^26.6.11",
     "oxlint": "^1.96.0",
+    "stylelint": "^18.1.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "stylelint": ">=16"
+  },
+  "peerDependenciesMeta": {
+    "stylelint": {
+      "optional": true
+    }
   }
 }

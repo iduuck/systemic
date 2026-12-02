@@ -1,7 +1,7 @@
 import { globSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import type { Context, ESTree } from "@oxlint/plugins";
-import postcss, { type AtRule, type ChildNode, type Container, type Rule } from "postcss";
+import postcss, { type AtRule, type ChildNode, type Container, type Declaration, type Root, type Rule } from "postcss";
 import postcssScss from "postcss-scss";
 import { type ClassToken, classLiteralsOfAttribute, currentModule, resolveSettings, splitClasses } from "./classes.ts";
 import { packageRoot, resolveImport } from "./modules.ts";
@@ -25,18 +25,23 @@ export interface CssDeclaration {
   /** Class that matched, and whether it came from a CSS module (`styles.menu`) or a global stylesheet. */
   className?: string;
   fromModule?: boolean;
+  /** The PostCSS node, for reporting from Stylelint. */
+  node?: Declaration;
 }
 
-interface SheetRule {
+export interface SheetRule {
   selector: string;
   conditional: boolean;
   declarations: CssDeclaration[];
   /** Utilities from `@apply`. */
   applied: string[];
+  /** The `@apply` at-rules, for reporting from Stylelint. */
+  applyNodes: AtRule[];
   line: number;
+  node: Rule;
 }
 
-interface Sheet {
+export interface Sheet {
   file: string;
   rules: SheetRule[];
   /** Class name (unescaped) → rules whose selector mentions it. */
@@ -68,6 +73,61 @@ function insideConditionalAtRule(node: ChildNode): boolean {
   return false;
 }
 
+/** Index a parsed stylesheet: flattened rules (nesting resolved), keyframes and rules by class name. */
+export function indexSheet(root: Root, file: string): Sheet {
+  const rules: SheetRule[] = [];
+  const keyframes = new Map<string, CssDeclaration[]>();
+  root.walkRules((rule) => {
+    if (rule.parent?.type === "atrule" && (rule.parent as AtRule).name.endsWith("keyframes")) return;
+    const selector = resolveSelector(rule);
+    const conditional = insideConditionalAtRule(rule);
+    const line = rule.source?.start?.line ?? 0;
+    const entry: SheetRule = { selector, conditional, declarations: [], applied: [], applyNodes: [], line, node: rule };
+    for (const child of rule.nodes) {
+      if (child.type === "decl") {
+        entry.declarations.push({
+          prop: toCamelCase(child.prop),
+          value: child.value,
+          conditional,
+          selector,
+          file,
+          line: child.source?.start?.line ?? line,
+          node: child,
+        });
+      } else if (child.type === "atrule" && child.name === "apply") {
+        entry.applied.push(...child.params.split(/\s+/).filter(Boolean));
+        entry.applyNodes.push(child);
+      }
+    }
+    rules.push(entry);
+  });
+  root.walkAtRules(/keyframes$/, (atRule) => {
+    const declarations: CssDeclaration[] = [];
+    atRule.walkDecls((decl) => {
+      declarations.push({
+        prop: toCamelCase(decl.prop),
+        value: decl.value,
+        conditional: true,
+        selector: `@keyframes ${atRule.params}`,
+        file,
+        line: decl.source?.start?.line ?? 0,
+        node: decl,
+      });
+    });
+    keyframes.set(atRule.params.trim(), declarations);
+  });
+  const byClass = new Map<string, SheetRule[]>();
+  for (const rule of rules) {
+    for (const match of rule.selector.matchAll(/\.((?:\\.|[\w-])+)/g)) {
+      const name = (match[1] as string).replace(/\\(.)/g, "$1");
+      const list = byClass.get(name) ?? [];
+      if (!list.includes(rule)) list.push(rule);
+      byClass.set(name, list);
+    }
+  }
+  return { file, rules, byClass, keyframes };
+}
+
 function loadSheet(file: string): Sheet | null {
   let mtimeMs: number;
   try {
@@ -82,54 +142,7 @@ function loadSheet(file: string): Sheet | null {
   try {
     const text = readFileSync(file, "utf8");
     const root = file.endsWith(".scss") ? postcssScss.parse(text, { from: file }) : postcss.parse(text, { from: file });
-    const rules: SheetRule[] = [];
-    const keyframes = new Map<string, CssDeclaration[]>();
-    root.walkRules((rule) => {
-      if (rule.parent?.type === "atrule" && (rule.parent as AtRule).name.endsWith("keyframes")) return;
-      const selector = resolveSelector(rule);
-      const conditional = insideConditionalAtRule(rule);
-      const line = rule.source?.start?.line ?? 0;
-      const entry: SheetRule = { selector, conditional, declarations: [], applied: [], line };
-      for (const child of rule.nodes) {
-        if (child.type === "decl") {
-          entry.declarations.push({
-            prop: toCamelCase(child.prop),
-            value: child.value,
-            conditional,
-            selector,
-            file,
-            line: child.source?.start?.line ?? line,
-          });
-        } else if (child.type === "atrule" && child.name === "apply") {
-          entry.applied.push(...child.params.split(/\s+/).filter(Boolean));
-        }
-      }
-      rules.push(entry);
-    });
-    root.walkAtRules(/keyframes$/, (atRule) => {
-      const declarations: CssDeclaration[] = [];
-      atRule.walkDecls((decl) => {
-        declarations.push({
-          prop: toCamelCase(decl.prop),
-          value: decl.value,
-          conditional: true,
-          selector: `@keyframes ${atRule.params}`,
-          file,
-          line: decl.source?.start?.line ?? 0,
-        });
-      });
-      keyframes.set(atRule.params.trim(), declarations);
-    });
-    const byClass = new Map<string, SheetRule[]>();
-    for (const rule of rules) {
-      for (const match of rule.selector.matchAll(/\.((?:\\.|[\w-])+)/g)) {
-        const name = (match[1] as string).replace(/\\(.)/g, "$1");
-        const list = byClass.get(name) ?? [];
-        if (!list.includes(rule)) list.push(rule);
-        byClass.set(name, list);
-      }
-    }
-    sheet = { file, rules, byClass, keyframes };
+    sheet = indexSheet(root, file);
   } catch {
     sheet = null;
   }
