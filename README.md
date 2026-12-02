@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.svg">
+    <img src="assets/header-light.svg" alt="systemic" width="640">
+  </picture>
+</p>
+
 # systemic
 
 Oxlint rules (JS plugin) that keep UI code aligned with the design system.
