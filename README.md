@@ -59,6 +59,7 @@ export default { extends: ["systemic/configs/stylelint.mjs"] };
 | Rule | Default | What it catches |
 | --- | --- | --- |
 | `system/focus-visible` | error | `:focus` in selectors and `focus:` in `@apply`. Autofix. `input`, `textarea`, `select` are ignored (`ignoreSelectors`). |
+| `system/no-conditional-overlay` | error | Dialogs, sheets, popovers and menus rendered conditionally instead of opened through `open`. |
 | `system/origin-aware-scale` | error | A class with an overlay selector (`[data-side]`, `[role=menu\|listbox\|tooltip]`, popper wrappers) or `@apply data-[side=…]` that scales (state rule, transition, keyframes, `zoom-*`) without `transform-origin`. `requireVariable` as in Oxlint. |
 | `system/prefer-dvh` | warning | `100vh` in heights and `@apply h-screen`. No autofix. |
 
@@ -179,6 +180,46 @@ Reports a ternary that renders two icons as JSX children unless it is inside `An
 | `animatedWrappers` | `["AnimatePresence", "IconSwap"]` |
 | `animatedElementPattern` | `^(motion\|m)\.` |
 | `checkAttributes` | `false` (also check `icon={a ? <A /> : <B />}`) |
+
+## `system/no-conditional-overlay`
+
+Overlays stay mounted and are opened through `open` / `onOpenChange`. Rendering them conditionally unmounts them on close, so they can't animate out, and focus isn't returned to the trigger.
+
+```tsx
+{confirming && <ConfirmDialog />}              // reported
+<ConfirmDialog open={confirming} onOpenChange={setConfirming} />  // fine
+
+function Details({ open }) {
+  if (!open) return null;                      // reported
+  return <Sheet open={open} />;
+}
+```
+
+Reported:
+
+- `cond && <Overlay />`, `cond ? <Overlay /> : null` (also inside a fragment), for roots and parts (`{open && <Dialog.Content />}` loses the exit animation too).
+- Early returns that render nothing, before a component returns an overlay, when the condition reads the overlay's `open` value or something named like open state (`openStatePattern`: `is…`, `show…`, `…open`, `…visible`, `selected…`, `active…`, `editing…`).
+
+Not reported:
+
+- Feature gating: the overlay contains its own trigger (`{canEdit && <DropdownMenu.Root><DropdownMenu.Trigger />…}`).
+- Picking an overlay: `isMobile ? <Drawer /> : <Dialog />`.
+- Early returns on data (`if (!user) return null`).
+
+What is an overlay: library roots and parts (`Dialog`, `AlertDialog.Root`, `Sheet`, `Drawer`, `Popover.Popup`, `DropdownMenu.Content`, `Tooltip`, `Select`, …), app components ending in `Dialog`, `Modal`, `Sheet`, `Drawer` or `Popover` (`ConfirmDialog`), names in `overlays`, and components annotated with `@system-overlay`:
+
+```tsx
+/** @system-overlay */
+export function Confirm(props: ConfirmProps) {}
+```
+
+For `{open && <ConfirmDialog />}` with a plain identifier, a quick-fix renders it always with `open={open}`.
+
+| Option | Default |
+| --- | --- |
+| `overlayPattern` | library overlay names and `…Dialog`/`…Modal`/`…Sheet`/`…Drawer`/`…Popover` |
+| `overlays` | `[]` |
+| `openStatePattern` | `(^is\|^show\|open\|visible\|shown\|^selected\|^active\|^editing)` |
 
 ## `system/origin-aware-scale`
 

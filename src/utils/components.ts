@@ -1,5 +1,5 @@
 import type { Policy } from "./annotations.ts";
-import { policyAbove } from "./annotations.ts";
+import { commentAbove, policyAbove } from "./annotations.ts";
 import { findDeclaration, type ParsedModule, type ResolveSettings } from "./modules.ts";
 
 export interface ResolvedPolicy {
@@ -17,4 +17,15 @@ export function policyOfComponent(current: ParsedModule, local: string, settings
     if (policy) return { policy, file: found.module.file };
   }
   return null;
+}
+
+/** Whether a component used in `current` carries a tag like `@system-overlay` in the comment above its declaration. */
+export function componentHasTag(current: ParsedModule, local: string, tag: string, settings: ResolveSettings): boolean {
+  const found = findDeclaration(current, local, settings);
+  if (!found) return false;
+  const pattern = new RegExp(`${tag.replace(/[-]/g, "\\-")}(?![\\w-])`);
+  return found.anchors.some((anchor) => {
+    const comment = commentAbove(found.module.text, found.module.comments, anchor);
+    return comment !== null && pattern.test(comment);
+  });
 }

@@ -2,6 +2,7 @@ import { definePlugin } from "@oxlint/plugins";
 import animatedIconSwap from "./rules/animated-icon-swap.ts";
 import componentOverrides from "./rules/component-overrides.ts";
 import focusVisible from "./rules/focus-visible.ts";
+import noConditionalOverlay from "./rules/no-conditional-overlay.ts";
 import originAwareScale from "./rules/origin-aware-scale.ts";
 import tabularNums from "./rules/tabular-nums.ts";
 import preferDvh from "./suggestions/prefer-dvh.ts";
@@ -12,6 +13,7 @@ const plugin = definePlugin({
     "animated-icon-swap": animatedIconSwap,
     "component-overrides": componentOverrides,
     "focus-visible": focusVisible,
+    "no-conditional-overlay": noConditionalOverlay,
     "origin-aware-scale": originAwareScale,
     "prefer-dvh": preferDvh,
     "tabular-nums": tabularNums,

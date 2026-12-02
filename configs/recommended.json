@@ -3,6 +3,7 @@
   "rules": {
     "system/component-overrides": "error",
     "system/focus-visible": "error",
+    "system/no-conditional-overlay": "error",
     "system/origin-aware-scale": "error",
     "system/animated-icon-swap": "warn",
     "system/tabular-nums": "warn"

@@ -20,6 +20,7 @@ it("reports the expected diagnostics through the oxlint CLI", () => {
 
   expect(summary).toEqual([
     "menu.tsx:6:7 error system(origin-aware-scale)",
+    "menu.tsx:8:8 error system(no-conditional-overlay)",
     "page.tsx:10:7 warning system(tabular-nums)",
     "page.tsx:6:22 warning system(prefer-dvh)",
     "page.tsx:7:31 error system(component-overrides)",

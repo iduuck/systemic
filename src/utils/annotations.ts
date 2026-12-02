@@ -40,8 +40,8 @@ interface CommentLike {
 const rangeOf = (comment: CommentLike): [number, number] =>
   comment.range ?? [comment.start ?? 0, comment.end ?? 0];
 
-/** Policy from the block comment directly above `offset` (only whitespace in between). */
-export function policyAbove(text: string, comments: readonly CommentLike[], offset: number): Policy | null {
+/** Text of the block comment directly above `offset` (only whitespace in between). */
+export function commentAbove(text: string, comments: readonly CommentLike[], offset: number): string | null {
   let best: CommentLike | null = null;
   for (const comment of comments) {
     const [, end] = rangeOf(comment);
@@ -49,6 +49,13 @@ export function policyAbove(text: string, comments: readonly CommentLike[], offs
   }
   if (!best || best.type !== "Block") return null;
   if (text.slice(rangeOf(best)[1], offset).trim() !== "") return null;
-  const policy = parsePolicy(best.value);
+  return best.value;
+}
+
+/** Policy from the block comment directly above `offset`. */
+export function policyAbove(text: string, comments: readonly CommentLike[], offset: number): Policy | null {
+  const comment = commentAbove(text, comments, offset);
+  if (comment === null) return null;
+  const policy = parsePolicy(comment);
   return policy.size > 0 ? policy : null;
 }
