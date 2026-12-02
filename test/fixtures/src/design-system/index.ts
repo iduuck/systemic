@@ -2,3 +2,4 @@ export * from "./components/button";
 export { Tag } from "./components/badge";
 export { default as Card } from "./components/card";
 export { Input } from "./components/input";
+export { Surface } from "./components/surface";

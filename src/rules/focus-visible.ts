@@ -1,4 +1,4 @@
-import { defineRule, type ESTree } from "@oxlint/plugins";
+import { defineRule, type ESTree, type Node } from "@oxlint/plugins";
 import {
   type ClassOptions,
   classLoc,
@@ -7,9 +7,10 @@ import {
   replaceClassFix,
   splitClasses,
 } from "../utils/classes.ts";
+import { StyleResolver, isStylexCreate } from "../utils/styles.ts";
 
 interface Options extends ClassOptions {
-  /** Elements where `focus:` is fine because they always show focus (text inputs). */
+  /** Elements where `focus:` is fine because they always show focus (text inputs). Tailwind only. */
   ignoreElements?: string[];
 }
 
@@ -17,6 +18,9 @@ const DEFAULT_IGNORE = ["input", "textarea", "select"];
 
 /** `focus`, `group-focus`, `peer-focus`, optionally with a named group (`group-focus/item`). */
 const FOCUS_VARIANT = /^((?:group|peer)-)?focus(\/.+)?$/;
+
+/** StyleX / CSS-in-JS pseudo keys: `":focus"`, `":focus:hover"`, `"&:focus"`. Not `:focus-within` / `:focus-visible`. */
+const FOCUS_PSEUDO = /:focus(?![-\w])/g;
 
 function elementName(attribute: ESTree.JSXAttribute): string | null {
   const opening = attribute.parent;
@@ -29,7 +33,8 @@ export default defineRule({
   meta: {
     type: "problem",
     docs: {
-      description: "Use `focus-visible:` instead of `focus:` so focus styles only show for keyboard users.",
+      description:
+        "Use `focus-visible` instead of `focus` so focus styles only show for keyboard users. Covers Tailwind variants and StyleX pseudo keys.",
     },
     fixable: "code",
     messages: {
@@ -50,8 +55,9 @@ export default defineRule({
   create(context) {
     const options = (context.options[0] ?? {}) as Options;
     const ignore = options.ignoreElements ?? DEFAULT_IGNORE;
+    const styles = new StyleResolver(context.sourceCode.ast as unknown as ESTree.Program);
 
-    return classVisitor(context, options, (literal, owner) => {
+    const classes = classVisitor(context, options, (literal, owner) => {
       if (owner.type === "JSXAttribute") {
         const element = elementName(owner);
         if (element && ignore.includes(element)) return;
@@ -72,5 +78,24 @@ export default defineRule({
         });
       }
     });
+
+    return {
+      ...classes,
+      Property(node: ESTree.ObjectProperty) {
+        if (!styles.usesStylex || node.key.type !== "Literal" || typeof node.key.value !== "string") return;
+        const key = node.key.value;
+        if (key.search(FOCUS_PSEUDO) === -1) return;
+        const ancestors = context.sourceCode.getAncestors(node as Node) as unknown as ESTree.Node[];
+        if (!ancestors.some((ancestor) => isStylexCreate(ancestor, styles.imports))) return;
+        const replacement = key.replace(FOCUS_PSEUDO, ":focus-visible");
+        const raw = context.sourceCode.getText(node.key as Node);
+        context.report({
+          messageId: "useFocusVisible",
+          data: { found: key, replacement },
+          node: node.key,
+          fix: raw.slice(1, -1) === key ? (fixer) => fixer.replaceText(node.key as Node, `${raw[0]}${replacement}${raw[0]}`) : undefined,
+        });
+      },
+    };
   },
 });

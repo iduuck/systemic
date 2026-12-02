@@ -1,13 +1,15 @@
 import path from "node:path";
 import { defineRule, type ESTree } from "@oxlint/plugins";
-import { classMatcher } from "../utils/class-groups.ts";
+import { classMatcher, styleMatcher } from "../utils/class-groups.ts";
 import { classLoc, classLiteralsOfAttribute, DEFAULT_ATTRIBUTES, DEFAULT_CALLEES, splitClasses } from "../utils/classes.ts";
 import { policyOfComponent } from "../utils/components.ts";
 import type { ParsedModule, ResolveSettings } from "../utils/modules.ts";
+import { DEFAULT_STYLE_ATTRIBUTES, isStylexProps, StyleResolver, styleEntries } from "../utils/styles.ts";
 
 interface Options {
   attributes?: string[];
   callees?: string[];
+  styleAttributes?: string[];
 }
 
 function attributeName(node: ESTree.JSXAttribute): string {
@@ -26,13 +28,6 @@ function staticValue(node: ESTree.JSXAttribute): string | undefined {
   return undefined;
 }
 
-function propertyName(property: ESTree.ObjectExpression["properties"][number]): string | null {
-  if (property.type !== "Property" || property.computed) return null;
-  if (property.key.type === "Identifier") return property.key.name;
-  if (property.key.type === "Literal") return String(property.key.value);
-  return null;
-}
-
 const list = (values: string[]) => values.map((value) => `\`${value}\``).join(", ");
 
 export default defineRule({
@@ -46,7 +41,7 @@ export default defineRule({
       propNotAllowed: "`<{{ component }}>` doesn't accept `{{ prop }}` from call sites (see {{ file }}).",
       classNotAllowed:
         "`<{{ component }}>` only accepts {{ allowed }} classes. `{{ found }}` changes how it looks; use a prop or variant instead.",
-      styleNotAllowed: "`<{{ component }}>` doesn't accept `style.{{ property }}`. Allowed: {{ allowed }}.",
+      styleNotAllowed: "`<{{ component }}>` doesn't accept `{{ property }}` in `{{ prop }}`. Allowed: {{ allowed }}.",
       valueNotAllowed: "`<{{ component }}>` only accepts {{ prop }}={{ allowed }}, not `{{ found }}`.",
     },
     schema: [
@@ -55,6 +50,7 @@ export default defineRule({
         properties: {
           attributes: { type: "array", items: { type: "string" } },
           callees: { type: "array", items: { type: "string" } },
+          styleAttributes: { type: "array", items: { type: "string" } },
         },
         additionalProperties: false,
       },
@@ -64,6 +60,8 @@ export default defineRule({
     const options = (context.options[0] ?? {}) as Options;
     const classAttributes = options.attributes ?? DEFAULT_ATTRIBUTES;
     const callees = options.callees ?? DEFAULT_CALLEES;
+    const styleAttributes = options.styleAttributes ?? DEFAULT_STYLE_ATTRIBUTES;
+    const styles = new StyleResolver(context.sourceCode.ast as unknown as ESTree.Program);
     const settings = ((context.settings as Record<string, unknown>).system ?? {}) as ResolveSettings;
     const cwd = context.cwd;
 
@@ -78,6 +76,36 @@ export default defineRule({
       return current;
     };
 
+    /**
+     * Report style declarations the policy doesn't allow. Inline objects are reported on the declaration,
+     * StyleX styles (declared elsewhere in the file) on the attribute that passes them.
+     */
+    function checkStyles(
+      objects: ESTree.ObjectExpression[],
+      attribute: ESTree.JSXAttribute | ESTree.JSXSpreadAttribute,
+      prop: string,
+      allowed: string[],
+      component: string,
+    ) {
+      const matches = styleMatcher(allowed);
+      const reported = new Set<string>();
+      for (const object of objects) {
+        const inline = object.start >= attribute.start && object.end <= attribute.end;
+        for (const entry of styleEntries(object)) {
+          if (matches(entry.name)) continue;
+          if (!inline) {
+            if (reported.has(entry.name)) continue;
+            reported.add(entry.name);
+          }
+          context.report({
+            messageId: "styleNotAllowed",
+            node: inline ? entry.property : attribute,
+            data: { component, property: entry.name, prop, allowed: list(allowed) },
+          });
+        }
+      }
+    }
+
     return {
       JSXOpeningElement(node: ESTree.JSXOpeningElement) {
         if (node.name.type !== "JSXIdentifier" || !/^[A-Z]/.test(node.name.name)) return;
@@ -88,7 +116,17 @@ export default defineRule({
         const file = path.relative(cwd, resolved.file) || path.basename(resolved.file);
 
         for (const attribute of node.attributes) {
-          if (attribute.type !== "JSXAttribute") continue;
+          if (attribute.type === "JSXSpreadAttribute") {
+            // `{...stylex.props(...)}` passes `className` + `style`; governed by the `style` annotation.
+            const allowed = policy.get("style");
+            if (!allowed || allowed.includes("*") || !isStylexProps(attribute.argument, styles.imports)) continue;
+            if (allowed.length === 0 || allowed.includes("none")) {
+              context.report({ messageId: "propNotAllowed", node: attribute, data: { component, prop: "style", file } });
+              continue;
+            }
+            checkStyles(styles.objectsOf(attribute.argument), attribute, "style", allowed, component);
+            continue;
+          }
           const prop = attributeName(attribute);
           const allowed = policy.get(prop);
           if (!allowed || allowed.includes("*")) continue;
@@ -113,18 +151,10 @@ export default defineRule({
             continue;
           }
 
-          if (prop === "style") {
+          if (styleAttributes.includes(prop)) {
             const value = attribute.value;
-            if (value?.type !== "JSXExpressionContainer" || value.expression.type !== "ObjectExpression") continue;
-            for (const property of value.expression.properties) {
-              const name = propertyName(property);
-              if (name === null || allowed.includes(name)) continue;
-              context.report({
-                messageId: "styleNotAllowed",
-                node: property,
-                data: { component, property: name, allowed: list(allowed) },
-              });
-            }
+            if (value?.type !== "JSXExpressionContainer") continue;
+            checkStyles(styles.objectsOf(value.expression), attribute, prop, allowed, component);
             continue;
           }
 

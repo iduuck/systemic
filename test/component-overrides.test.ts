@@ -124,3 +124,46 @@ ruleTester.run("component-overrides", rule, {
     },
   ],
 });
+
+const surface = `import * as stylex from "@stylexjs/stylex";\nimport { Surface } from "@/design-system";\n`;
+
+ruleTester.run("component-overrides (styles)", rule, {
+  valid: [
+    { filename, code: surface + `<Surface style={{ marginTop: 8, position: "relative" }} />` },
+    {
+      filename,
+      code: surface + `const s = stylex.create({ box: { width: 200, marginInline: "auto" } });\n<Surface xstyle={s.box} />`,
+    },
+    // Dynamic styles can't be checked.
+    { filename, code: surface + `<Surface style={styleFromProps} />` },
+  ],
+  invalid: [
+    {
+      filename,
+      code: surface + `<Surface style={{ marginTop: 8, height: 52, "background-color": "red" }} />`,
+      errors: [
+        { messageId: "styleNotAllowed", data: { component: "Surface", property: "height", prop: "style", allowed: "`placement`" } },
+        { messageId: "styleNotAllowed", data: { component: "Surface", property: "backgroundColor", prop: "style", allowed: "`placement`" } },
+      ],
+    },
+    {
+      // StyleX: resolved through `stylex.create`, conditional and array values, reported once per property.
+      filename,
+      code:
+        surface +
+        `const s = stylex.create({ box: { width: 200, color: { default: "red", ":hover": "blue" } }, alt: { color: "green" } });\n<Surface xstyle={[s.box, active && s.alt]} />`,
+      errors: [{ messageId: "styleNotAllowed", data: { component: "Surface", property: "color", prop: "xstyle", allowed: "`layout`" } }],
+    },
+    {
+      // `{...stylex.props()}` is governed by the `style` annotation.
+      filename,
+      code: surface + `const s = stylex.create({ box: { borderRadius: 8 } });\n<Surface {...stylex.props(s.box)} />`,
+      errors: [{ messageId: "styleNotAllowed", data: { component: "Surface", property: "borderRadius", prop: "style", allowed: "`placement`" } }],
+    },
+    {
+      filename,
+      code: ds + `const s = stylex.create({ box: { marginTop: 8 } });\n<Button {...stylex.props(s.box)} />`.replace("const s", `import * as stylex from "@stylexjs/stylex";\nconst s`),
+      errors: [{ messageId: "propNotAllowed" }],
+    },
+  ],
+});

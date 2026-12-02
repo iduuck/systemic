@@ -34,3 +34,27 @@ ruleTester.run("focus-visible", rule, {
     },
   ],
 });
+
+const stylex = `import * as stylex from "@stylexjs/stylex";\n`;
+
+ruleTester.run("focus-visible (StyleX)", rule, {
+  valid: [
+    stylex + `const styles = stylex.create({ button: { outline: { default: "none", ":focus-visible": "2px solid" } } });`,
+    stylex + `const styles = stylex.create({ field: { borderColor: { ":focus-within": "blue" } } });`,
+    // Not StyleX.
+    `const map = { ":focus": 1 };`,
+    stylex + `const map = { ":focus": 1 };`,
+  ],
+  invalid: [
+    {
+      code: stylex + `const styles = stylex.create({ button: { outline: { default: "none", ":focus": "2px solid" } } });`,
+      output: stylex + `const styles = stylex.create({ button: { outline: { default: "none", ":focus-visible": "2px solid" } } });`,
+      errors: [{ messageId: "useFocusVisible", data: { found: ":focus", replacement: ":focus-visible" } }],
+    },
+    {
+      code: `import { create } from "@stylexjs/stylex";\nconst s = create({ link: { color: { ":focus:hover": "red" } } });`,
+      output: `import { create } from "@stylexjs/stylex";\nconst s = create({ link: { color: { ":focus-visible:hover": "red" } } });`,
+      errors: 1,
+    },
+  ],
+});
