@@ -17,10 +17,10 @@ async function lint(code: string, options: { fix?: boolean; scss?: boolean; rule
   };
 }
 
-describe("system/focus-visible (stylelint)", () => {
+describe("systemic/focus-visible (stylelint)", () => {
   it("reports and fixes :focus", async () => {
     const code = ".button:focus { outline: 2px solid; }\n.link:hover:focus, .x:focus-within, input:focus { color: red; }";
-    expect((await lint(code)).warnings).toEqual(["1:system/focus-visible:error", "2:system/focus-visible:error"]);
+    expect((await lint(code)).warnings).toEqual(["1:systemic/focus-visible:error", "2:systemic/focus-visible:error"]);
     expect((await lint(code, { fix: true })).code).toBe(
       ".button:focus-visible { outline: 2px solid; }\n.link:hover:focus-visible, .x:focus-within, input:focus { color: red; }",
     );
@@ -33,16 +33,16 @@ describe("system/focus-visible (stylelint)", () => {
   });
 });
 
-describe("system/prefer-dvh (stylelint)", () => {
+describe("systemic/prefer-dvh (stylelint)", () => {
   it("warns on 100vh heights and h-screen, without fixing", async () => {
     const code = ".page { min-height: 100vh; width: 100vw; }\n.hero { height: calc(100vh - 4rem); }\n.full { @apply h-screen; }";
     const result = await lint(code, { fix: true });
-    expect(result.warnings).toEqual(["1:system/prefer-dvh:warning", "2:system/prefer-dvh:warning", "3:system/prefer-dvh:warning"]);
+    expect(result.warnings).toEqual(["1:systemic/prefer-dvh:warning", "2:systemic/prefer-dvh:warning", "3:systemic/prefer-dvh:warning"]);
     expect(result.code).toBe(code);
   });
 });
 
-describe("system/origin-aware-scale (stylelint)", () => {
+describe("systemic/origin-aware-scale (stylelint)", () => {
   it("reports positioned overlays that scale without an origin", async () => {
     const code = `
 .menu[data-side] { transition: transform 150ms; }
@@ -54,9 +54,9 @@ describe("system/origin-aware-scale (stylelint)", () => {
 .popover { @apply data-[side=bottom]:slide-in-from-top-2 data-[state=open]:zoom-in-95; }
 `;
     expect((await lint(code)).warnings).toEqual([
-      "3:system/origin-aware-scale:error",
-      "5:system/origin-aware-scale:error",
-      "8:system/origin-aware-scale:error",
+      "3:systemic/origin-aware-scale:error",
+      "5:systemic/origin-aware-scale:error",
+      "8:systemic/origin-aware-scale:error",
     ]);
   });
 
@@ -76,12 +76,12 @@ describe("system/origin-aware-scale (stylelint)", () => {
   it("requires a variable when configured, and reads SCSS nesting", async () => {
     const code = `.popup {\n  transform-origin: top;\n  &[data-side="bottom"] { transition: transform 150ms; }\n  &[data-starting-style] { transform: scale(0.9); }\n}`;
     expect((await lint(code, { scss: true })).warnings).toEqual([]);
-    const strict = await lint(code, { scss: true, rules: { "system/origin-aware-scale": [true, { requireVariable: true }] } });
-    expect(strict.warnings).toEqual(["4:system/origin-aware-scale:error"]);
+    const strict = await lint(code, { scss: true, rules: { "systemic/origin-aware-scale": [true, { requireVariable: true }] } });
+    expect(strict.warnings).toEqual(["4:systemic/origin-aware-scale:error"]);
   });
 });
 
-describe("system/input-font-size (stylelint)", () => {
+describe("systemic/input-font-size (stylelint)", () => {
   it("warns on small text fields on phones", async () => {
     const code = `
 input, .search { font-size: 14px; }
@@ -94,10 +94,10 @@ input[type="checkbox"] { font-size: 12px; }
 .label { font-size: 12px; }
 `;
     expect((await lint(code)).warnings).toEqual([
-      "2:system/input-font-size:warning",
-      "3:system/input-font-size:warning",
-      "4:system/input-font-size:warning",
-      "5:system/input-font-size:warning",
+      "2:systemic/input-font-size:warning",
+      "3:systemic/input-font-size:warning",
+      "4:systemic/input-font-size:warning",
+      "5:systemic/input-font-size:warning",
     ]);
   });
 });

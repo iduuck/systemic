@@ -1,4 +1,4 @@
-/** @system-allow style width minWidth */
+/** @systemic-allow style width minWidth */
 function Badge(props: { style?: object }) {
   return <span {...props} />;
 }

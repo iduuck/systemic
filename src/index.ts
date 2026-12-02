@@ -9,7 +9,7 @@ import tabularNums from "./rules/tabular-nums.ts";
 import preferDvh from "./suggestions/prefer-dvh.ts";
 
 const plugin = definePlugin({
-  meta: { name: "system" },
+  meta: { name: "systemic" },
   rules: {
     "animated-icon-swap": animatedIconSwap,
     "component-overrides": componentOverrides,

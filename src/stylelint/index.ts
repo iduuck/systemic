@@ -6,7 +6,7 @@ import { cssLengthToPx, fontShorthandSize, mobileFontSize } from "../utils/font-
 
 /**
  * Stylelint counterparts of the Oxlint rules, for `.css` / `.scss` files that Oxlint can't lint.
- * Same names, same `system/` prefix.
+ * Same names, same `systemic/` prefix.
  */
 
 const {
@@ -17,9 +17,9 @@ const {
 const isString = (value: unknown) => typeof value === "string";
 
 // ---------------------------------------------------------------------------------------------
-// system/focus-visible
+// systemic/focus-visible
 
-const FOCUS_VISIBLE = "system/focus-visible";
+const FOCUS_VISIBLE = "systemic/focus-visible";
 const FOCUS_PSEUDO = /([^\s>+~,()]*):focus(?![-\w])/g;
 const FOCUS_VARIANT = /^((?:group|peer)-)?focus(\/.+)?$/;
 const DEFAULT_IGNORE = ["^(input|textarea|select)\\b"];
@@ -87,12 +87,12 @@ const focusVisible: Rule = (primary, secondary: { ignoreSelectors?: string[] } =
 };
 focusVisible.ruleName = FOCUS_VISIBLE;
 focusVisible.messages = focusMessages;
-focusVisible.meta = { url: "https://github.com/iduuck/systemic#systemfocus-visible", fixable: true };
+focusVisible.meta = { url: "https://github.com/iduuck/systemic#systemicfocus-visible", fixable: true };
 
 // ---------------------------------------------------------------------------------------------
-// system/prefer-dvh
+// systemic/prefer-dvh
 
-const PREFER_DVH = "system/prefer-dvh";
+const PREFER_DVH = "systemic/prefer-dvh";
 const HEIGHT_PROPERTIES = /^(min-|max-)?(height|block-size)$/;
 const VH = /(?<![\w.])100vh\b/;
 const SCREEN_CLASSES: Record<string, string> = { "h-screen": "h-dvh", "min-h-screen": "min-h-dvh", "max-h-screen": "max-h-dvh" };
@@ -132,12 +132,12 @@ const preferDvh: Rule = (primary) => (root, result) => {
 };
 preferDvh.ruleName = PREFER_DVH;
 preferDvh.messages = dvhMessages;
-preferDvh.meta = { url: "https://github.com/iduuck/systemic#systemprefer-dvh" };
+preferDvh.meta = { url: "https://github.com/iduuck/systemic#systemicprefer-dvh" };
 
 // ---------------------------------------------------------------------------------------------
-// system/origin-aware-scale
+// systemic/origin-aware-scale
 
-const ORIGIN_AWARE_SCALE = "system/origin-aware-scale";
+const ORIGIN_AWARE_SCALE = "systemic/origin-aware-scale";
 const SCALE_FN = /\bscale(3d|X|Y|Z)?\(/;
 const OVERLAY_SELECTOR = /\[data-side|\[role=["']?(menu|listbox|tooltip)\b|data-radix-popper|\[data-popper/;
 const SIDE_VARIANT = /^(data-\[side[=\]]|data-side|group-data-\[side)/;
@@ -205,12 +205,12 @@ const originAwareScale: Rule = (primary, secondary: { requireVariable?: boolean 
 };
 originAwareScale.ruleName = ORIGIN_AWARE_SCALE;
 originAwareScale.messages = originMessages;
-originAwareScale.meta = { url: "https://github.com/iduuck/systemic#systemorigin-aware-scale" };
+originAwareScale.meta = { url: "https://github.com/iduuck/systemic#systemicorigin-aware-scale" };
 
 // ---------------------------------------------------------------------------------------------
-// system/input-font-size
+// systemic/input-font-size
 
-const INPUT_FONT_SIZE = "system/input-font-size";
+const INPUT_FONT_SIZE = "systemic/input-font-size";
 const FIELD_SELECTOR = /(^|[\s>+~(])(input|textarea|select)(?![\w-])|\[contenteditable/;
 const NON_TEXT_INPUT = /\[type=["']?(checkbox|radio|range|color|file|hidden|submit|button|reset|image)\b/;
 
@@ -251,7 +251,7 @@ const inputFontSize: Rule = (primary) => (root, result) => {
 };
 inputFontSize.ruleName = INPUT_FONT_SIZE;
 inputFontSize.messages = inputMessages;
-inputFontSize.meta = { url: "https://github.com/iduuck/systemic#systeminput-font-size" };
+inputFontSize.meta = { url: "https://github.com/iduuck/systemic#systemicinput-font-size" };
 
 export default [
   createPlugin(INPUT_FONT_SIZE, inputFontSize),

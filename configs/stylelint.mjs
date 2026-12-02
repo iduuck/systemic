@@ -5,10 +5,10 @@ import plugins from "../src/stylelint/index.ts";
 export default {
   plugins,
   rules: {
-    "system/focus-visible": true,
-    "system/origin-aware-scale": true,
-    "system/input-font-size": [true, { severity: "warning" }],
+    "systemic/focus-visible": true,
+    "systemic/origin-aware-scale": true,
+    "systemic/input-font-size": [true, { severity: "warning" }],
     // Suggestion: never fails CI.
-    "system/prefer-dvh": [true, { severity: "warning" }],
+    "systemic/prefer-dvh": [true, { severity: "warning" }],
   },
 };

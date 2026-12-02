@@ -1,12 +1,12 @@
 {
   "jsPlugins": ["../src/index.ts"],
   "rules": {
-    "system/component-overrides": "error",
-    "system/focus-visible": "error",
-    "system/no-conditional-overlay": "error",
-    "system/origin-aware-scale": "error",
-    "system/animated-icon-swap": "warn",
-    "system/tabular-nums": "warn",
-    "system/input-font-size": "warn"
+    "systemic/component-overrides": "error",
+    "systemic/focus-visible": "error",
+    "systemic/no-conditional-overlay": "error",
+    "systemic/origin-aware-scale": "error",
+    "systemic/animated-icon-swap": "warn",
+    "systemic/tabular-nums": "warn",
+    "systemic/input-font-size": "warn"
   }
 }

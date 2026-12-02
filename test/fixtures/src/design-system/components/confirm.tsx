@@ -1,7 +1,7 @@
 /**
  * Asks before destructive actions.
  *
- * @system-overlay
+ * @systemic-overlay
  */
 export function Confirm(props: { open?: boolean; onOpenChange?: (open: boolean) => void }) {
   return null;

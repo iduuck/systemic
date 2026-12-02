@@ -36,7 +36,7 @@ export default defineRule({
     type: "problem",
     docs: {
       description:
-        "Enforce the `@system-allow` annotations of a component: which classes, style properties and prop values call sites may pass.",
+        "Enforce the `@systemic-allow` annotations of a component: which classes, style properties and prop values call sites may pass.",
     },
     messages: {
       propNotAllowed: "`<{{ component }}>` doesn't accept `{{ prop }}` from call sites (see {{ file }}).",
@@ -64,7 +64,7 @@ export default defineRule({
     const styleAttributes = options.styleAttributes ?? DEFAULT_STYLE_ATTRIBUTES;
     const styles = new StyleResolver(context.sourceCode.ast as unknown as ESTree.Program);
     const css = new CssLookup(context);
-    const settings = ((context.settings as Record<string, unknown>).system ?? {}) as ResolveSettings;
+    const settings = ((context.settings as Record<string, unknown>).systemic ?? {}) as ResolveSettings;
     const cwd = context.cwd;
 
     let current: ParsedModule | null = null;

@@ -1,5 +1,5 @@
 /**
- * Named groups of utilities for `@system-allow className <group>`.
+ * Named groups of utilities for `@systemic-allow className <group>`.
  * Matched against the utility without variants, `!` and leading `-`.
  */
 const PLACEMENT = [
@@ -33,7 +33,7 @@ function globToRegExp(glob: string): RegExp {
   return new RegExp(`^${escaped}$`);
 }
 
-/** Build a matcher from the values of `@system-allow className ...`. */
+/** Build a matcher from the values of `@systemic-allow className ...`. */
 export function classMatcher(values: string[]): (utility: string) => boolean {
   if (values.includes("*")) return () => true;
   const patterns: RegExp[] = [];
@@ -47,7 +47,7 @@ export function classMatcher(values: string[]): (utility: string) => boolean {
 }
 
 /**
- * The same groups for CSS properties (inline styles, StyleX), for `@system-allow style <group>`.
+ * The same groups for CSS properties (inline styles, StyleX), for `@systemic-allow style <group>`.
  * Matched against camelCase property names.
  */
 const PLACEMENT_PROPERTIES = [
@@ -67,7 +67,7 @@ export const STYLE_GROUPS: Record<string, RegExp[]> = {
   layout: [...PLACEMENT_PROPERTIES, ...SIZING_PROPERTIES],
 };
 
-/** Build a matcher from the values of `@system-allow style ...`. */
+/** Build a matcher from the values of `@systemic-allow style ...`. */
 export function styleMatcher(values: string[]): (property: string) => boolean {
   if (values.includes("*")) return () => true;
   const patterns: RegExp[] = [];

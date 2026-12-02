@@ -9,7 +9,7 @@ import { toCamelCase } from "./styles.ts";
 
 /**
  * Stylesheets behind class names: CSS modules (`styles.menu`), stylesheets imported for their side effects
- * (`import "./menu.css"`) and `settings.system.stylesheets`. Element rules use this to see declarations and
+ * (`import "./menu.css"`) and `settings.systemic.stylesheets`. Element rules use this to see declarations and
  * `@apply`'d utilities that don't appear in the JSX.
  */
 

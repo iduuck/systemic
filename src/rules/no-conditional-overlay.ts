@@ -18,7 +18,7 @@ interface Options {
 const DEFAULT_OVERLAY_PATTERN =
   "^(Dialog|AlertDialog|Sheet|Drawer|Modal|Popover|DropdownMenu|ContextMenu|Menubar|Tooltip|HoverCard|PreviewCard|Select|Combobox|CommandDialog)(\\.?(Root|Portal|Content|Popup|Positioner|Backdrop|Overlay))?$|[a-z0-9](Dialog|Modal|Sheet|Drawer|Popover)$";
 const DEFAULT_OPEN_STATE = "(^is|^show|open|visible|shown|^selected|^active|^editing)";
-const TAG = "@system-overlay";
+const TAG = "@systemic-overlay";
 
 function jsxName(name: ESTree.JSXElementName): string {
   switch (name.type) {

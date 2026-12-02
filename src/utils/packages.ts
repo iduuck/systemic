@@ -3,7 +3,7 @@ import path from "node:path";
 
 /**
  * Conditions tried in `exports`, in order. `source` points workspace packages at their sources,
- * `types` at declaration files, which keep the `@system-allow` comments of published packages.
+ * `types` at declaration files, which keep the `@systemic-allow` comments of published packages.
  */
 export const DEFAULT_CONDITIONS = ["source", "types", "import", "module", "default", "require"];
 

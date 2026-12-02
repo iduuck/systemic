@@ -19,17 +19,17 @@ it("reports the expected diagnostics through the oxlint CLI", () => {
     .sort();
 
   expect(summary).toEqual([
-    "form.tsx:2:49 warning system(input-font-size)",
-    "menu.tsx:6:7 error system(origin-aware-scale)",
-    "menu.tsx:8:8 error system(no-conditional-overlay)",
-    "page.tsx:10:7 warning system(tabular-nums)",
-    "page.tsx:6:22 warning system(prefer-dvh)",
-    "page.tsx:7:31 error system(component-overrides)",
-    "page.tsx:7:40 error system(component-overrides)",
-    "page.tsx:7:51 error system(component-overrides)",
-    "page.tsx:7:51 error system(focus-visible)",
-    "page.tsx:7:65 error system(component-overrides)",
-    "page.tsx:8:10 warning system(animated-icon-swap)",
+    "form.tsx:2:49 warning systemic(input-font-size)",
+    "menu.tsx:6:7 error systemic(origin-aware-scale)",
+    "menu.tsx:8:8 error systemic(no-conditional-overlay)",
+    "page.tsx:10:7 warning systemic(tabular-nums)",
+    "page.tsx:6:22 warning systemic(prefer-dvh)",
+    "page.tsx:7:31 error systemic(component-overrides)",
+    "page.tsx:7:40 error systemic(component-overrides)",
+    "page.tsx:7:51 error systemic(component-overrides)",
+    "page.tsx:7:51 error systemic(focus-visible)",
+    "page.tsx:7:65 error systemic(component-overrides)",
+    "page.tsx:8:10 warning systemic(animated-icon-swap)",
   ]);
 });
 
@@ -45,9 +45,9 @@ it("reports the expected diagnostics through the stylelint CLI", () => {
     file.warnings.map((w) => `${path.basename(file.source)}:${w.line} ${w.severity} ${w.rule}`),
   );
   expect(summary.sort()).toEqual([
-    "menu.css:11 warning system/prefer-dvh",
-    "menu.css:14 warning system/input-font-size",
-    "menu.css:5 error system/origin-aware-scale",
-    "menu.css:7 error system/focus-visible",
+    "menu.css:11 warning systemic/prefer-dvh",
+    "menu.css:14 warning systemic/input-font-size",
+    "menu.css:5 error systemic/origin-aware-scale",
+    "menu.css:7 error systemic/focus-visible",
   ]);
 });

@@ -67,7 +67,7 @@ export default defineRule({
     const classAttributes = options.attributes ?? DEFAULT_ATTRIBUTES;
     const callees = options.callees ?? DEFAULT_CALLEES;
     const styleAttributes = options.styleAttributes ?? DEFAULT_STYLE_ATTRIBUTES;
-    const settings = ((context.settings as Record<string, unknown>).system ?? {}) as ResolveSettings;
+    const settings = ((context.settings as Record<string, unknown>).systemic ?? {}) as ResolveSettings;
     const program = context.sourceCode.ast as unknown as ESTree.Program;
     const styles = new StyleResolver(program);
     const css = new CssLookup(context);

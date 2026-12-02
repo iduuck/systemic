@@ -9,7 +9,7 @@
 
 Oxlint rules (JS plugin) that keep UI code aligned with the design system.
 
-The plugin is called `system`, so every rule is `system/<rule>`.
+The plugin is called `systemic`, so every rule is `systemic/<rule>`, and settings live under `settings.systemic`.
 
 ## Styling
 
@@ -18,10 +18,10 @@ Every rule that looks at styles checks all the ways to write them:
 - **Tailwind classes** in `className` / `class` and class helpers (`cn`, `clsx`, `cva`, `tv`, …).
 - **Inline styles**: `style={{ ... }}` (camelCase or kebab-case keys).
 - **StyleX**: `stylex.create(...)`, resolved through `stylex.props(...)` spreads and `style` / `xstyle` props.
-- **Stylesheets**: CSS modules (`className={styles.menu}`), stylesheets imported for their side effects (`import "./menu.css"`) and `settings.system.stylesheets`, including `@apply`.
+- **Stylesheets**: CSS modules (`className={styles.menu}`), stylesheets imported for their side effects (`import "./menu.css"`) and `settings.systemic.stylesheets`, including `@apply`.
 - **`.css` / `.scss` files themselves**: through the Stylelint plugin (Oxlint can't lint CSS).
 
-`system/animated-icon-swap` doesn't depend on styling.
+`systemic/animated-icon-swap` doesn't depend on styling.
 
 Shared options: `attributes` (class attributes), `callees` (class helpers), `styleAttributes` (default `["style", "xstyle"]`).
 
@@ -40,7 +40,7 @@ Rules that fix strings (`focus-visible`, `prefer-dvh`) report them where they ar
 
 ```jsonc
 "settings": {
-  "system": {
+  "systemic": {
     // Global stylesheets whose classes are used by name (globs, relative to the package root).
     "stylesheets": ["src/styles/*.css"]
   }
@@ -58,11 +58,11 @@ export default { extends: ["systemic/configs/stylelint.mjs"] };
 
 | Rule | Default | What it catches |
 | --- | --- | --- |
-| `system/focus-visible` | error | `:focus` in selectors and `focus:` in `@apply`. Autofix. `input`, `textarea`, `select` are ignored (`ignoreSelectors`). |
-| `system/no-conditional-overlay` | error | Dialogs, sheets, popovers and menus rendered conditionally instead of opened through `open`. |
-| `system/origin-aware-scale` | error | A class with an overlay selector (`[data-side]`, `[role=menu\|listbox\|tooltip]`, popper wrappers) or `@apply data-[side=…]` that scales (state rule, transition, keyframes, `zoom-*`) without `transform-origin`. `requireVariable` as in Oxlint. |
-| `system/input-font-size` | warning | `font-size` / `font` / `@apply text-*` below 16px on `input`, `textarea`, `select` or `[contenteditable]` selectors, outside `@media (min-width)`. |
-| `system/prefer-dvh` | warning | `100vh` in heights and `@apply h-screen`. No autofix. |
+| `systemic/focus-visible` | error | `:focus` in selectors and `focus:` in `@apply`. Autofix. `input`, `textarea`, `select` are ignored (`ignoreSelectors`). |
+| `systemic/no-conditional-overlay` | error | Dialogs, sheets, popovers and menus rendered conditionally instead of opened through `open`. |
+| `systemic/origin-aware-scale` | error | A class with an overlay selector (`[data-side]`, `[role=menu\|listbox\|tooltip]`, popper wrappers) or `@apply data-[side=…]` that scales (state rule, transition, keyframes, `zoom-*`) without `transform-origin`. `requireVariable` as in Oxlint. |
+| `systemic/input-font-size` | warning | `font-size` / `font` / `@apply text-*` below 16px on `input`, `textarea`, `select` or `[contenteditable]` selectors, outside `@media (min-width)`. |
+| `systemic/prefer-dvh` | warning | `100vh` in heights and `@apply h-screen`. No autofix. |
 
 ## Categories
 
@@ -77,7 +77,7 @@ export default { extends: ["systemic/configs/stylelint.mjs"] };
   "extends": ["./node_modules/systemic/configs/recommended.json", "./node_modules/systemic/configs/suggestions.json"],
   "settings": {
     // Import alias prefix → folder relative to the nearest package.json. This is the default.
-    "system": { "alias": { "@/": "src/" } }
+    "systemic": { "alias": { "@/": "src/" } }
   }
 }
 ```
@@ -86,28 +86,28 @@ export default { extends: ["systemic/configs/stylelint.mjs"] };
 
 | Rule | Default | What it catches |
 | --- | --- | --- |
-| `system/component-overrides` | error | Props a component doesn't allow, based on its `@system-allow` annotation. |
-| `system/focus-visible` | error | `focus:` variants. Autofix to `focus-visible:`. |
-| `system/origin-aware-scale` | error | A dropdown, popover, menu or tooltip that scales in from its center instead of its trigger. |
-| `system/animated-icon-swap` | warn | `{on ? <IconA /> : <IconB />}` without animation. |
-| `system/input-font-size` | warn | Text fields below 16px on phones (iOS Safari zooms in on focus). |
-| `system/tabular-nums` | warn | An element that only shows a number without tabular figures. |
+| `systemic/component-overrides` | error | Props a component doesn't allow, based on its `@systemic-allow` annotation. |
+| `systemic/focus-visible` | error | `focus:` variants. Autofix to `focus-visible:`. |
+| `systemic/origin-aware-scale` | error | A dropdown, popover, menu or tooltip that scales in from its center instead of its trigger. |
+| `systemic/animated-icon-swap` | warn | `{on ? <IconA /> : <IconB />}` without animation. |
+| `systemic/input-font-size` | warn | Text fields below 16px on phones (iOS Safari zooms in on focus). |
+| `systemic/tabular-nums` | warn | An element that only shows a number without tabular figures. |
 
 ## Suggestions
 
 | Rule | What it suggests |
 | --- | --- |
-| `system/prefer-dvh` | `h-dvh` / `100dvh` instead of `h-screen` / `100vh` (also min/max heights). Editor quick-fix. |
+| `systemic/prefer-dvh` | `h-dvh` / `100dvh` instead of `h-screen` / `100vh` (also min/max heights). Editor quick-fix. |
 
-## `system/component-overrides`
+## `systemic/component-overrides`
 
 A component declares what call sites may pass in a block comment directly above its declaration:
 
 ```tsx
 /**
- * @system-allow className placement
- * @system-allow style none
- * @system-allow tone neutral danger
+ * @systemic-allow className placement
+ * @systemic-allow style none
+ * @systemic-allow tone neutral danger
  */
 export function Button(props: ButtonProps) {}
 ```
@@ -117,7 +117,7 @@ export function Button(props: ButtonProps) {}
 //                      ^^^^^^^^ ^^^^^^^^^^  ^^^^^                  ^^^^^^^^^^^^^^
 ```
 
-One line per prop: `@system-allow <prop> <values...>`. Props without a line are not checked.
+One line per prop: `@systemic-allow <prop> <values...>`. Props without a line are not checked.
 
 | Prop | Values |
 | --- | --- |
@@ -144,7 +144,7 @@ Package imports (`import { Button } from "@acme/ui"`) are resolved through `node
 
 ```jsonc
 "settings": {
-  "system": {
+  "systemic": {
     // Only follow these packages (globs). Default: every installed package.
     "packages": ["@acme/*"],
     // `exports` conditions, in order.
@@ -157,7 +157,7 @@ Setting `packages` is recommended: otherwise any capitalised import from a large
 
 Annotations are read from other files, so after changing one, the editor only updates call sites in other files when they are linted again. CI is not affected.
 
-## `system/focus-visible`
+## `systemic/focus-visible`
 
 `focus:`, `group-focus:` and `peer-focus:` (including named groups) are reported and fixed to their `-visible` variant. `focus-within:` is fine.
 
@@ -171,7 +171,7 @@ Text inputs show focus for mouse users too, so `input`, `textarea` and `select` 
 | `attributes` | `["className", "class"]` |
 | `callees` | `["cn", "clsx", "cx", "classnames", "twMerge", "twJoin", "cva", "tv"]` |
 
-## `system/animated-icon-swap`
+## `systemic/animated-icon-swap`
 
 Reports a ternary that renders two icons as JSX children unless it is inside `AnimatePresence`, an animated wrapper or a `motion.*` element. Inside `AnimatePresence`, both icons need a `key`.
 
@@ -183,7 +183,7 @@ Reports a ternary that renders two icons as JSX children unless it is inside `An
 | `animatedElementPattern` | `^(motion\|m)\.` |
 | `checkAttributes` | `false` (also check `icon={a ? <A /> : <B />}`) |
 
-## `system/no-conditional-overlay`
+## `systemic/no-conditional-overlay`
 
 Overlays stay mounted and are opened through `open` / `onOpenChange`. Rendering them conditionally unmounts them on close, so they can't animate out, and focus isn't returned to the trigger.
 
@@ -208,10 +208,10 @@ Not reported:
 - Picking an overlay: `isMobile ? <Drawer /> : <Dialog />`.
 - Early returns on data (`if (!user) return null`).
 
-What is an overlay: library roots and parts (`Dialog`, `AlertDialog.Root`, `Sheet`, `Drawer`, `Popover.Popup`, `DropdownMenu.Content`, `Tooltip`, `Select`, …), app components ending in `Dialog`, `Modal`, `Sheet`, `Drawer` or `Popover` (`ConfirmDialog`), names in `overlays`, and components annotated with `@system-overlay`:
+What is an overlay: library roots and parts (`Dialog`, `AlertDialog.Root`, `Sheet`, `Drawer`, `Popover.Popup`, `DropdownMenu.Content`, `Tooltip`, `Select`, …), app components ending in `Dialog`, `Modal`, `Sheet`, `Drawer` or `Popover` (`ConfirmDialog`), names in `overlays`, and components annotated with `@systemic-overlay`:
 
 ```tsx
-/** @system-overlay */
+/** @systemic-overlay */
 export function Confirm(props: ConfirmProps) {}
 ```
 
@@ -223,7 +223,7 @@ For `{open && <ConfirmDialog />}` with a plain identifier, a quick-fix renders i
 | `overlays` | `[]` |
 | `openStatePattern` | `(^is\|^show\|open\|visible\|shown\|^selected\|^active\|^editing)` |
 
-## `system/origin-aware-scale`
+## `systemic/origin-aware-scale`
 
 A positioned overlay that scales in should grow out of its trigger, not out of its own center. The rule reports scale animations on overlays that don't set `transform-origin`.
 
@@ -259,7 +259,7 @@ For Radix and Base UI imports, the message names the right variable and offers a
 | `roles` | `["menu", "listbox", "tooltip"]` |
 | `requireVariable` | `false` |
 
-## `system/input-font-size`
+## `systemic/input-font-size`
 
 iOS Safari zooms into a text field whose text is smaller than 16px when it gets focus. The rule reports `input` (text types), `textarea`, `select`, `contentEditable` elements and field components (`componentPattern`: `Input`, `Textarea`, `TextField`, `…Input`) whose text is below 16px on phones.
 
@@ -284,7 +284,7 @@ Unknown sizes (`em`, `%`, `var()`, `clamp()`) and fields without any size aren't
 | `breakpoints` | `["sm", "md", "lg", "xl", "2xl"]` |
 | `desktopBreakpoint` | `"md"` (for the quick-fix) |
 
-## `system/tabular-nums`
+## `systemic/tabular-nums`
 
 Reports an element whose content is only a number, unless it or an enclosing element in the same JSX tree uses tabular figures. Text next to the number is fine as long as it has no letters (`$ {total}`, `{n}%`, `{h}:{m}`).
 

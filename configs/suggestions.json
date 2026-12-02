@@ -1,6 +1,6 @@
 {
   "jsPlugins": ["../src/index.ts"],
   "rules": {
-    "system/prefer-dvh": "warn"
+    "systemic/prefer-dvh": "warn"
   }
 }
