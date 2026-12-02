@@ -6,6 +6,7 @@
     "system/no-conditional-overlay": "error",
     "system/origin-aware-scale": "error",
     "system/animated-icon-swap": "warn",
-    "system/tabular-nums": "warn"
+    "system/tabular-nums": "warn",
+    "system/input-font-size": "warn"
   }
 }

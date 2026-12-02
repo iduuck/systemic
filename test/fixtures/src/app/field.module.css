@@ -1,0 +1,11 @@
+.field {
+  font-size: 0.875rem;
+}
+.fieldOk {
+  font: 500 16px/1.5 Inter, sans-serif;
+}
+@media (min-width: 768px) {
+  .fieldOk {
+    font-size: 14px;
+  }
+}
