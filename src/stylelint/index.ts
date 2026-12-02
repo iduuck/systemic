@@ -2,6 +2,16 @@ import type { AtRule } from "postcss";
 import stylelint, { type Rule } from "stylelint";
 import { formatClass, parseClass } from "../utils/classes.ts";
 import { indexSheet, type SheetRule } from "../utils/css.ts";
+import {
+  CATEGORY_LABELS,
+  DEFAULT_LIMITS,
+  type DurationCategory,
+  LOOPING_CLASS,
+  categoryOfName,
+  durationsOf,
+  formatMs,
+  tailwindDuration,
+} from "../utils/durations.ts";
 import { cssLengthToPx, fontShorthandSize, mobileFontSize } from "../utils/font-size.ts";
 
 /**
@@ -253,9 +263,78 @@ inputFontSize.ruleName = INPUT_FONT_SIZE;
 inputFontSize.messages = inputMessages;
 inputFontSize.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/input-font-size.md" };
 
+// ---------------------------------------------------------------------------------------------
+// systemic/animation-duration
+
+const ANIMATION_DURATION = "systemic/animation-duration";
+const CSS_DURATION_PROPERTIES = /^(transition|transition-duration|animation|animation-duration)$/;
+
+const durationMessages = ruleMessages(ANIMATION_DURATION, {
+  rejected: (found: string, ms: number, label: string, limit: number) =>
+    `\`${found}\` is ${formatMs(ms)}. ${label} stay at or under ${limit}ms: shorter animations feel more responsive.`,
+});
+
+/** Selectors of the rule a node sits in, innermost first (for nesting). */
+function selectorsOf(node: { parent?: unknown }): string[] {
+  const out: string[] = [];
+  let current = node.parent as { type?: string; selector?: string; parent?: unknown } | undefined;
+  while (current) {
+    if (current.type === "rule" && current.selector) out.push(current.selector);
+    current = current.parent as typeof current;
+  }
+  return out;
+}
+
+function categoryOfSelectors(selectors: string[]): DurationCategory {
+  const [own, ...outer] = selectors;
+  const ownCategory = own ? categoryOfName(own) : null;
+  if (ownCategory) return ownCategory;
+  if (selectors.some((selector) => /:active\b/.test(selector))) return "press";
+  for (const selector of outer) {
+    const category = categoryOfName(selector);
+    if (category) return category;
+  }
+  return "default";
+}
+
+/** Durations per selector: `.dialog` up to 500ms, `.tooltip` 200ms, `:active` 160ms, the rest 300ms. */
+const animationDuration: Rule = (primary, secondary: { limits?: Partial<Record<DurationCategory, number>> } = {}) => (root, result) => {
+  if (
+    !validateOptions(result, ANIMATION_DURATION, { actual: primary }, {
+      actual: secondary,
+      possible: { limits: [(value: unknown) => typeof value === "object" && value !== null] },
+      optional: true,
+    })
+  ) {
+    return;
+  }
+  const limits = { ...DEFAULT_LIMITS, ...secondary.limits };
+  const check = (node: Parameters<typeof report>[0]["node"], found: string, ms: number, word: string) => {
+    const category = categoryOfSelectors(selectorsOf(node as { parent?: unknown }));
+    const limit = limits[category];
+    if (ms <= limit) return;
+    report({ ruleName: ANIMATION_DURATION, result, node, word, message: durationMessages.rejected(found, ms, CATEGORY_LABELS[category], limit) });
+  };
+  root.walkDecls(CSS_DURATION_PROPERTIES, (decl) => {
+    for (const duration of durationsOf(decl.prop, decl.value)) check(decl, `${decl.prop}: ${decl.value}`, duration.ms, duration.raw);
+  });
+  root.walkAtRules("apply", (atRule) => {
+    const tokens = atRule.params.split(/\s+/).filter(Boolean).map((raw) => parseClass(raw));
+    if (tokens.some((token) => LOOPING_CLASS.test(token.utility))) return;
+    for (const token of tokens) {
+      const ms = tailwindDuration(token.utility);
+      if (ms !== null) check(atRule, `@apply ${token.raw}`, ms, token.raw);
+    }
+  });
+};
+animationDuration.ruleName = ANIMATION_DURATION;
+animationDuration.messages = durationMessages;
+animationDuration.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/animation-duration.md" };
+
 export default [
   createPlugin(INPUT_FONT_SIZE, inputFontSize),
   createPlugin(FOCUS_VISIBLE, focusVisible),
   createPlugin(PREFER_DVH, preferDvh),
   createPlugin(ORIGIN_AWARE_SCALE, originAwareScale),
+  createPlugin(ANIMATION_DURATION, animationDuration),
 ];

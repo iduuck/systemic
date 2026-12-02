@@ -1,0 +1,9 @@
+.card {
+  transition: transform 200ms ease-out, opacity 150ms ease 600ms;
+}
+.drawer {
+  animation: slide-in 450ms ease-out;
+}
+.spinner {
+  animation: spin 1s linear infinite;
+}

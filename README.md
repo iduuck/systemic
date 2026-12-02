@@ -44,6 +44,7 @@ Two presets:
 | [`origin-aware-scale`](docs/rules/origin-aware-scale.md) | error | ✓ | Dropdowns, popovers, menus and tooltips that scale in from their center instead of their trigger. |
 | [`required-parts`](docs/rules/required-parts.md) | error | | Accordion, Dialog, Tabs, … without a required part, based on `@systemic-parts` or the `parts` option. |
 | [`animated-icon-swap`](docs/rules/animated-icon-swap.md) | warn | | `{on ? <IconA /> : <IconB />}` without animation. |
+| [`animation-duration`](docs/rules/animation-duration.md) | warn | ✓ | Animations longer than their element allows: 160ms press, 200ms tooltip, 250ms dropdown, 300ms default, 400ms toast, 500ms modal. |
 | [`input-font-size`](docs/rules/input-font-size.md) | warn | ✓ | Text fields below 16px on phones (iOS Safari zooms in on focus). |
 | [`no-hardcoded-values`](docs/rules/no-hardcoded-values.md) | warn | | Hardcoded lengths and colors (`p-[12px]`, `bg-[#fff]`, `padding: 12`). Autofix to the scale. |
 | [`prefer-temporal`](docs/rules/prefer-temporal.md) | warn | | `Date` instead of Temporal (`new Date()`, `Date.parse`, `: Date`, …), with the trap each pattern hides. |

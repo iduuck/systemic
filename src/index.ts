@@ -1,5 +1,6 @@
 import { definePlugin } from "@oxlint/plugins";
 import animatedIconSwap from "./rules/animated-icon-swap.ts";
+import animationDuration from "./rules/animation-duration.ts";
 import componentOverrides from "./rules/component-overrides.ts";
 import focusVisible from "./rules/focus-visible.ts";
 import inputFontSize from "./rules/input-font-size.ts";
@@ -16,6 +17,7 @@ const plugin = definePlugin({
   meta: { name: "systemic" },
   rules: {
     "animated-icon-swap": animatedIconSwap,
+    "animation-duration": animationDuration,
     "component-overrides": componentOverrides,
     "focus-visible": focusVisible,
     "input-font-size": inputFontSize,

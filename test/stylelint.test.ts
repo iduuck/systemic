@@ -101,3 +101,31 @@ input[type="checkbox"] { font-size: 12px; }
     ]);
   });
 });
+
+describe("systemic/animation-duration (stylelint)", () => {
+  it("applies the limit of what the selector animates", async () => {
+    const code = [
+      ".card { transition: opacity 200ms ease 500ms; }",
+      ".card-hover { transition: transform 400ms; }",
+      ".dialog-content { animation: enter 450ms; }",
+      ".tooltip { transition-duration: 250ms; }",
+      ".button:active { transition: transform 200ms; }",
+      ".sheet { .title { transition: opacity 400ms; } }",
+      ".spinner { animation: spin 1s linear infinite; }",
+      ".menu { @apply transition duration-300; }",
+      ":root { --duration-slow: 800ms; }",
+    ].join("\n");
+    expect((await lint(code)).warnings).toEqual([
+      "2:systemic/animation-duration:warning",
+      "4:systemic/animation-duration:warning",
+      "5:systemic/animation-duration:warning",
+      "8:systemic/animation-duration:warning",
+    ]);
+  });
+
+  it("takes custom limits", async () => {
+    const code = ".card { transition: transform 400ms; }";
+    const rules = { "systemic/animation-duration": [true, { limits: { default: 400 } }] };
+    expect((await lint(code, { rules })).warnings).toEqual([]);
+  });
+});
