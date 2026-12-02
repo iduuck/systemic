@@ -45,6 +45,7 @@ Two presets:
 | [`required-parts`](docs/rules/required-parts.md) | error | | Accordion, Dialog, Tabs, … without a required part, based on `@systemic-parts` or the `parts` option. |
 | [`animated-icon-swap`](docs/rules/animated-icon-swap.md) | warn | | `{on ? <IconA /> : <IconB />}` without animation. |
 | [`animation-duration`](docs/rules/animation-duration.md) | warn | ✓ | Animations longer than their element allows: 160ms press, 200ms tooltip, 250ms dropdown, 300ms default, 400ms toast, 500ms modal. |
+| [`dropdown-scroll-padding`](docs/rules/dropdown-scroll-padding.md) | warn | ✓ | Scrolling selects, comboboxes and menus with padding but no `scroll-padding-block`. Autofix. |
 | [`input-font-size`](docs/rules/input-font-size.md) | warn | ✓ | Text fields below 16px on phones (iOS Safari zooms in on focus). |
 | [`no-hardcoded-values`](docs/rules/no-hardcoded-values.md) | warn | | Hardcoded lengths and colors (`p-[12px]`, `bg-[#fff]`, `padding: 12`). Autofix to the scale. |
 | [`prefer-temporal`](docs/rules/prefer-temporal.md) | warn | | `Date` instead of Temporal (`new Date()`, `Date.parse`, `: Date`, …), with the trap each pattern hides. |
@@ -66,6 +67,8 @@ Each rule has its own page in [docs/rules](docs/rules) with examples, what is an
 ## Inspiration
 
 Many of these rules started from [Outtrue](https://jakub.kr/outtrue) by [Jakub Krehel](https://jakub.kr), a collection of lint rules for UI quality. `required-parts` and `no-hardcoded-values` are based on its `complete-composition` and `no-raw-values`. systemic adds annotations on the components themselves (`@systemic-allow`, `@systemic-parts`, `@systemic-overlay`) and checks inline styles, StyleX and stylesheets alongside Tailwind.
+
+`dropdown-scroll-padding` comes from a [design engineering tip by nick](https://x.com/n___vc/status/2120560915552842188) ([nick.qa](https://nick.qa)).
 
 ## Development
 

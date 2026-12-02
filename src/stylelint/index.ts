@@ -9,6 +9,7 @@ import {
   LOOPING_CLASS,
   categoryOfName,
   durationsOf,
+  kebabName,
   formatMs,
   tailwindDuration,
 } from "../utils/durations.ts";
@@ -331,10 +332,62 @@ animationDuration.ruleName = ANIMATION_DURATION;
 animationDuration.messages = durationMessages;
 animationDuration.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/animation-duration.md" };
 
+// ---------------------------------------------------------------------------------------------
+// systemic/dropdown-scroll-padding
+
+const DROPDOWN_SCROLL_PADDING = "systemic/dropdown-scroll-padding";
+
+const scrollPaddingMessages = ruleMessages(DROPDOWN_SCROLL_PADDING, {
+  rejected: (selector: string, padding: string, replacement: string) =>
+    `\`${selector}\` scrolls and has \`${padding}\`, but no scroll padding: an item scrolled into view with the keyboard sits flush against the edge. Add \`${replacement}\`.`,
+});
+
+/** Per rule: dropdown selector + `overflow(-y): auto|scroll` + block padding, without `scroll-padding`. */
+const dropdownScrollPadding: Rule = (primary) => (root, result) => {
+  if (!validateOptions(result, DROPDOWN_SCROLL_PADDING, { actual: primary })) return;
+  root.walkRules((rule) => {
+    const selectors = [rule.selector, ...selectorsOf(rule)];
+    const category = selectors.map((selector) => categoryOfName(kebabName(selector))).find((found) => found !== null);
+    if (category !== "dropdown") return;
+    let scrolls = false;
+    let scrollPadding = false;
+    let padding: { found: string; replacement: string } | null = null;
+    for (const child of rule.nodes ?? []) {
+      if (child.type === "decl") {
+        if (/^overflow(-y|-block)?$/.test(child.prop) && /\b(auto|scroll)\b/.test(child.value)) scrolls = true;
+        if (child.prop.startsWith("scroll-padding")) scrollPadding = true;
+        if (/^padding(-block|-top|-bottom|-block-start|-block-end)?$/.test(child.prop) && !/^0(px)?$/.test(child.value.trim())) {
+          const block = child.prop === "padding" ? (child.value.trim().split(/\s+/)[0] as string) : child.value;
+          const property = child.prop === "padding-top" || child.prop === "padding-block-start" ? "scroll-padding-top" : child.prop === "padding-bottom" || child.prop === "padding-block-end" ? "scroll-padding-bottom" : "scroll-padding-block";
+          padding ??= { found: `${child.prop}: ${child.value}`, replacement: `${property}: ${block}` };
+        }
+      }
+      if (child.type === "atrule" && child.name === "apply") {
+        for (const raw of child.params.split(/\s+/).filter(Boolean)) {
+          const token = parseClass(raw);
+          if (/^overflow(-y)?-(auto|scroll)$/.test(token.utility)) scrolls = true;
+          if (/^scroll-(p|py|pt|pb)-/.test(token.utility)) scrollPadding = true;
+          const match = /^(p|py|pt|pb)-(.+)$/.exec(token.utility);
+          if (match && !/^0$/.test(match[2] as string)) {
+            const side = match[1] === "p" ? "py" : (match[1] as string);
+            padding ??= { found: `@apply ${raw}`, replacement: formatClass({ ...token, utility: `scroll-${side}-${match[2]}` }) };
+          }
+        }
+      }
+    }
+    if (!scrolls || scrollPadding || !padding) return;
+    report({ ruleName: DROPDOWN_SCROLL_PADDING, result, node: rule, message: scrollPaddingMessages.rejected(rule.selector, padding.found, padding.replacement) });
+  });
+};
+dropdownScrollPadding.ruleName = DROPDOWN_SCROLL_PADDING;
+dropdownScrollPadding.messages = scrollPaddingMessages;
+dropdownScrollPadding.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/dropdown-scroll-padding.md" };
+
 export default [
   createPlugin(INPUT_FONT_SIZE, inputFontSize),
   createPlugin(FOCUS_VISIBLE, focusVisible),
   createPlugin(PREFER_DVH, preferDvh),
   createPlugin(ORIGIN_AWARE_SCALE, originAwareScale),
   createPlugin(ANIMATION_DURATION, animationDuration),
+  createPlugin(DROPDOWN_SCROLL_PADDING, dropdownScrollPadding),
 ];

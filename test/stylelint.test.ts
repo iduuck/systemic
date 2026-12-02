@@ -129,3 +129,23 @@ describe("systemic/animation-duration (stylelint)", () => {
     expect((await lint(code, { rules })).warnings).toEqual([]);
   });
 });
+
+describe("systemic/dropdown-scroll-padding (stylelint)", () => {
+  it("reports scrolling dropdowns with padding but no scroll padding", async () => {
+    const code = [
+      ".select-content { max-height: 16rem; overflow-y: auto; padding: 4px; }",
+      ".select-content-ok { overflow-y: auto; padding: 4px; scroll-padding-block: 4px; }",
+      "[role=listbox] { overflow: auto; padding-block: 4px; }",
+      ".menu { @apply overflow-y-auto p-1; }",
+      ".menu-ok { @apply overflow-y-auto p-1 scroll-py-1; }",
+      ".card { overflow-y: auto; padding: 16px; }",
+      ".popover { .list { overflow-y: auto; padding-top: 4px; } }",
+    ].join("\n");
+    expect((await lint(code)).warnings).toEqual([
+      "1:systemic/dropdown-scroll-padding:warning",
+      "3:systemic/dropdown-scroll-padding:warning",
+      "4:systemic/dropdown-scroll-padding:warning",
+      "7:systemic/dropdown-scroll-padding:warning",
+    ]);
+  });
+});

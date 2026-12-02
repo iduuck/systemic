@@ -9,6 +9,7 @@ export default {
     "systemic/origin-aware-scale": true,
     "systemic/input-font-size": [true, { severity: "warning" }],
     "systemic/animation-duration": [true, { severity: "warning" }],
+    "systemic/dropdown-scroll-padding": [true, { severity: "warning" }],
     // Suggestion: never fails CI.
     "systemic/prefer-dvh": [true, { severity: "warning" }],
   },
