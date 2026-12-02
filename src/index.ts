@@ -1,6 +1,7 @@
 import { definePlugin } from "@oxlint/plugins";
 import animatedIconSwap from "./rules/animated-icon-swap.ts";
 import animationDuration from "./rules/animation-duration.ts";
+import concentricRadius from "./rules/concentric-radius.ts";
 import componentOverrides from "./rules/component-overrides.ts";
 import dropdownScrollPadding from "./rules/dropdown-scroll-padding.ts";
 import focusVisible from "./rules/focus-visible.ts";
@@ -20,6 +21,7 @@ const plugin = definePlugin({
     "animated-icon-swap": animatedIconSwap,
     "animation-duration": animationDuration,
     "component-overrides": componentOverrides,
+    "concentric-radius": concentricRadius,
     "dropdown-scroll-padding": dropdownScrollPadding,
     "focus-visible": focusVisible,
     "input-font-size": inputFontSize,

@@ -1,7 +1,7 @@
-import type { AtRule } from "postcss";
+import type { AtRule, Rule as CssRule } from "postcss";
 import stylelint, { type Rule } from "stylelint";
 import { formatClass, parseClass } from "../utils/classes.ts";
-import { indexSheet, type SheetRule } from "../utils/css.ts";
+import { indexSheet, insideConditionalAtRule, resolveSelector, type SheetRule } from "../utils/css.ts";
 import {
   CATEGORY_LABELS,
   DEFAULT_LIMITS,
@@ -14,6 +14,18 @@ import {
   tailwindDuration,
 } from "../utils/durations.ts";
 import { cssLengthToPx, fontShorthandSize, mobileFontSize } from "../utils/font-size.ts";
+import {
+  type Box,
+  type Scales,
+  TAILWIND_RADII,
+  applyClasses,
+  applyDeclaration,
+  concentricCheck,
+  emptyBox,
+  formatPx,
+  parseRadiusClass,
+} from "../utils/radius.ts";
+import { toCamelCase } from "../utils/styles.ts";
 
 /**
  * Stylelint counterparts of the Oxlint rules, for `.css` / `.scss` files that Oxlint can't lint.
@@ -383,6 +395,78 @@ dropdownScrollPadding.ruleName = DROPDOWN_SCROLL_PADDING;
 dropdownScrollPadding.messages = scrollPaddingMessages;
 dropdownScrollPadding.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/dropdown-scroll-padding.md" };
 
+// ---------------------------------------------------------------------------------------------
+// systemic/concentric-radius
+
+const CONCENTRIC_RADIUS = "systemic/concentric-radius";
+
+const concentricMessages = ruleMessages(CONCENTRIC_RADIUS, {
+  rejected: (found: string, px: string, outer: string, inset: string, expected: string, replacement: string) =>
+    `\`${found}\` is ${px}, but its parent's corners are ${outer} with ${inset} of padding: a concentric inner radius is ${outer} − ${inset} = ${expected}. Use \`${replacement}\`.`,
+});
+
+/**
+ * Child rules (`.card > .media`, nested `& > .media`) against their parent rule in the same stylesheet:
+ * the child's radius should be the parent's radius minus its padding and border.
+ */
+const concentricRadius: Rule = (primary, secondary: { spacing?: number; radii?: Record<string, number> } = {}) => (root, result) => {
+  if (
+    !validateOptions(result, CONCENTRIC_RADIUS, { actual: primary }, {
+      actual: secondary,
+      possible: { spacing: [(value: unknown) => typeof value === "number"], radii: [(value: unknown) => typeof value === "object"] },
+      optional: true,
+    })
+  ) {
+    return;
+  }
+  const scales: Scales = { spacing: secondary?.spacing ?? 4, radii: { ...TAILWIND_RADII, ...secondary?.radii } };
+  const boxes = new Map<string, Box>();
+  const children: { parent: string; rule: CssRule }[] = [];
+
+  root.walkRules((rule) => {
+    if (insideConditionalAtRule(rule) || rule.selector.includes(",")) return;
+    const selector = resolveSelector(rule).trim().replace(/\s+/g, " ");
+    const box = boxes.get(selector) ?? emptyBox();
+    for (const child of rule.nodes ?? []) {
+      if (child.type === "decl") applyDeclaration(box, toCamelCase(child.prop), child.value, `${child.prop}: ${child.value}`);
+      if (child.type === "atrule" && child.name === "apply") applyClasses(box, child.params.split(/\s+/).filter(Boolean).map((raw) => parseClass(raw)), scales);
+    }
+    boxes.set(selector, box);
+    const match = /^(.+?)\s*>\s*[^\s>+~]+$/.exec(selector);
+    if (match) children.push({ parent: (match[1] as string).trim(), rule });
+  });
+
+  for (const { parent, rule } of children) {
+    const box = boxes.get(parent);
+    const check = box ? concentricCheck(box, scales) : null;
+    if (!check) continue;
+    const passes = (px: number | null) => px === null || px <= 0 || !Number.isFinite(px) || check.accepted.includes(px);
+    const data = (found: string, px: number, replacement: string) =>
+      concentricMessages.rejected(found, formatPx(px), formatPx(check.outer), formatPx(check.inset), formatPx(check.expected), replacement);
+    for (const child of rule.nodes ?? []) {
+      if (child.type === "decl" && /^border(-(top|bottom)-(left|right)|-(start|end)-(start|end))?-radius$/.test(child.prop)) {
+        const px = applyDeclaration(emptyBox(), "borderRadius", child.value, child.prop).radius;
+        if (passes(px)) continue;
+        const replacement = `${child.prop}: ${formatPx(check.expected)}`;
+        report({ ruleName: CONCENTRIC_RADIUS, result, node: child, message: data(`${child.prop}: ${child.value}`, px as number, replacement) });
+      }
+      if (child.type === "atrule" && child.name === "apply") {
+        for (const raw of child.params.split(/\s+/).filter(Boolean)) {
+          const token = parseClass(raw);
+          const radius = token.variants.length === 0 ? parseRadiusClass(token.utility, scales) : null;
+          if (!radius || passes(radius.px)) continue;
+          const value = check.name ?? `[${formatPx(check.expected)}]`;
+          const replacement = formatClass({ ...token, utility: radius.corner ? `rounded-${radius.corner}-${value}` : `rounded-${value}` });
+          report({ ruleName: CONCENTRIC_RADIUS, result, node: child, word: raw, message: data(raw, radius.px as number, replacement) });
+        }
+      }
+    }
+  }
+};
+concentricRadius.ruleName = CONCENTRIC_RADIUS;
+concentricRadius.messages = concentricMessages;
+concentricRadius.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/concentric-radius.md" };
+
 export default [
   createPlugin(INPUT_FONT_SIZE, inputFontSize),
   createPlugin(FOCUS_VISIBLE, focusVisible),
@@ -390,4 +474,5 @@ export default [
   createPlugin(ORIGIN_AWARE_SCALE, originAwareScale),
   createPlugin(ANIMATION_DURATION, animationDuration),
   createPlugin(DROPDOWN_SCROLL_PADDING, dropdownScrollPadding),
+  createPlugin(CONCENTRIC_RADIUS, concentricRadius),
 ];

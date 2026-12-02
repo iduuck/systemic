@@ -1,6 +1,7 @@
 import { defineRule, type ESTree, type Node } from "@oxlint/plugins";
 import { type ClassOptions, type ClassToken, classLoc, classVisitor, formatClass, replaceClassFix, splitClasses } from "../utils/classes.ts";
 import { fileMatches } from "../utils/files.ts";
+import { TAILWIND_RADII } from "../utils/radius.ts";
 import { cssLengthToPx } from "../utils/font-size.ts";
 import { DEFAULT_STYLE_ATTRIBUTES, type StyleOptions, StyleResolver, propertyKey, staticStyleValue, toCamelCase } from "../utils/styles.ts";
 
@@ -36,7 +37,6 @@ const SPACING = new Set(
 /** Utilities that take a bare px number (`ring-3`, `border-2`). */
 const WIDTHS = /^(border(-[xytrblse])?|ring|ring-offset|outline|outline-offset|divide-[xy]|stroke|underline-offset|decoration)$/;
 const RADIUS = /^rounded(-(t|r|b|l|s|e|tl|tr|br|bl|ss|se|es|ee))?$/;
-const TAILWIND_RADII: Record<string, number> = { xs: 2, sm: 4, md: 6, lg: 8, xl: 12, "2xl": 16, "3xl": 24, "4xl": 32 };
 const TAILWIND_FONT_SIZES: Record<string, number> = {
   xs: 12, sm: 14, base: 16, lg: 18, xl: 20, "2xl": 24, "3xl": 30, "4xl": 36, "5xl": 48, "6xl": 60, "7xl": 72, "8xl": 96, "9xl": 128,
 };

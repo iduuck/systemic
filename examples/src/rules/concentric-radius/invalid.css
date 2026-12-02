@@ -1,0 +1,9 @@
+.card {
+  border-radius: 12px;
+  padding: 4px;
+}
+
+.card > .media {
+  /* expect-next-line: systemic/concentric-radius */
+  border-radius: 6px;
+}

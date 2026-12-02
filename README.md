@@ -45,6 +45,7 @@ Two presets:
 | [`required-parts`](docs/rules/required-parts.md) | error | | Accordion, Dialog, Tabs, … without a required part, based on `@systemic-parts` or the `parts` option. |
 | [`animated-icon-swap`](docs/rules/animated-icon-swap.md) | warn | | `{on ? <IconA /> : <IconB />}` without animation. |
 | [`animation-duration`](docs/rules/animation-duration.md) | warn | ✓ | Animations longer than their element allows: 160ms press, 200ms tooltip, 250ms dropdown, 300ms default, 400ms toast, 500ms modal. |
+| [`concentric-radius`](docs/rules/concentric-radius.md) | warn | ✓ | Nested rounded corners that aren't concentric: the inner radius should be the outer radius minus padding and border. |
 | [`dropdown-scroll-padding`](docs/rules/dropdown-scroll-padding.md) | warn | ✓ | Scrolling selects, comboboxes and menus with padding but no `scroll-padding-block`. Autofix. |
 | [`input-font-size`](docs/rules/input-font-size.md) | warn | ✓ | Text fields below 16px on phones (iOS Safari zooms in on focus). |
 | [`no-hardcoded-values`](docs/rules/no-hardcoded-values.md) | warn | | Hardcoded lengths and colors (`p-[12px]`, `bg-[#fff]`, `padding: 12`). Autofix to the scale. |

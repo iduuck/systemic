@@ -8,6 +8,7 @@
     "systemic/required-parts": "error",
     "systemic/animated-icon-swap": "warn",
     "systemic/animation-duration": "warn",
+    "systemic/concentric-radius": "warn",
     "systemic/dropdown-scroll-padding": "warn",
     "systemic/tabular-nums": "warn",
     "systemic/input-font-size": "warn",

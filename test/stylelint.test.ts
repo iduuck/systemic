@@ -149,3 +149,25 @@ describe("systemic/dropdown-scroll-padding (stylelint)", () => {
     ]);
   });
 });
+
+describe("systemic/concentric-radius (stylelint)", () => {
+  it("reports child radii that aren't the parent's radius minus its padding", async () => {
+    const code = [
+      ".card { border-radius: 12px; padding: 4px; }",
+      ".card > .media { border-radius: 6px; }",
+      ".card > .ok { border-radius: 8px; }",
+      ".panel { border-radius: 1rem; padding: 4px; border: 1px solid; & > .inner { border-radius: 8px; } }",
+      ".menu { @apply rounded-lg p-1; }",
+      ".menu > .item { @apply rounded-md px-2; }",
+      ".menu > .ok { @apply rounded-sm; }",
+      ".loose { border-radius: 8px; padding: 16px; }",
+      ".loose > .x { border-radius: 2px; }",
+      ".card .descendant { border-radius: 2px; }",
+    ].join("\n");
+    expect((await lint(code)).warnings).toEqual([
+      "2:systemic/concentric-radius:warning",
+      "4:systemic/concentric-radius:warning",
+      "6:systemic/concentric-radius:warning",
+    ]);
+  });
+});

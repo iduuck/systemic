@@ -54,7 +54,7 @@ const CSS_MODULE = /\.module\.(css|scss)$/;
 const STYLESHEET = /\.(css|scss)$/;
 const sheetCache = new Map<string, { mtimeMs: number; sheet: Sheet | null }>();
 
-function resolveSelector(rule: Rule): string {
+export function resolveSelector(rule: Rule): string {
   const parent = rule.parent as ChildNode | undefined;
   if (parent?.type !== "rule") return rule.selector;
   const parentSelector = resolveSelector(parent as Rule);
@@ -64,7 +64,7 @@ function resolveSelector(rule: Rule): string {
     .join(",");
 }
 
-function insideConditionalAtRule(node: ChildNode): boolean {
+export function insideConditionalAtRule(node: ChildNode): boolean {
   let current = node.parent as Container | undefined;
   while (current && current.type !== "root") {
     if (current.type === "atrule" && /^(media|supports|container|starting-style)$/.test((current as AtRule).name)) return true;

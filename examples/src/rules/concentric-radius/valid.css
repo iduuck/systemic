@@ -1,0 +1,8 @@
+.card {
+  border-radius: 12px;
+  padding: 4px;
+}
+
+.card > .media {
+  border-radius: 8px;
+}
