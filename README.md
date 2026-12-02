@@ -69,3 +69,5 @@ pnpm typecheck
 pnpm example      # lint examples/ with both Oxlint presets
 pnpm example:css  # lint examples/ CSS with the Stylelint preset
 ```
+
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs typecheck, lint and tests on every push to `main` and on pull requests.
