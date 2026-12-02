@@ -2,7 +2,8 @@ import path from "node:path";
 import { defineRule, type ESTree } from "@oxlint/plugins";
 import { classMatcher } from "../utils/class-groups.ts";
 import { classLoc, classLiteralsOfAttribute, DEFAULT_ATTRIBUTES, DEFAULT_CALLEES, splitClasses } from "../utils/classes.ts";
-import { type ParsedModule, type ResolveSettings, policyOfComponent } from "../utils/components.ts";
+import { policyOfComponent } from "../utils/components.ts";
+import type { ParsedModule, ResolveSettings } from "../utils/modules.ts";
 
 interface Options {
   attributes?: string[];
