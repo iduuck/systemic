@@ -80,3 +80,24 @@ describe("system/origin-aware-scale (stylelint)", () => {
     expect(strict.warnings).toEqual(["4:system/origin-aware-scale:error"]);
   });
 });
+
+describe("system/input-font-size (stylelint)", () => {
+  it("warns on small text fields on phones", async () => {
+    const code = `
+input, .search { font-size: 14px; }
+textarea { font: 500 0.875rem/1.5 Inter; }
+.form select { @apply text-base max-sm:text-sm; }
+[contenteditable] { font-size: 12px; }
+input[type="checkbox"] { font-size: 12px; }
+@media (min-width: 768px) { input { font-size: 14px; } }
+.field input { font-size: 1rem; }
+.label { font-size: 12px; }
+`;
+    expect((await lint(code)).warnings).toEqual([
+      "2:system/input-font-size:warning",
+      "3:system/input-font-size:warning",
+      "4:system/input-font-size:warning",
+      "5:system/input-font-size:warning",
+    ]);
+  });
+});

@@ -2,6 +2,7 @@ import type { AtRule } from "postcss";
 import stylelint, { type Rule } from "stylelint";
 import { formatClass, parseClass } from "../utils/classes.ts";
 import { indexSheet, type SheetRule } from "../utils/css.ts";
+import { cssLengthToPx, fontShorthandSize, mobileFontSize } from "../utils/font-size.ts";
 
 /**
  * Stylelint counterparts of the Oxlint rules, for `.css` / `.scss` files that Oxlint can't lint.
@@ -206,7 +207,54 @@ originAwareScale.ruleName = ORIGIN_AWARE_SCALE;
 originAwareScale.messages = originMessages;
 originAwareScale.meta = { url: "https://github.com/iduuck/systemic#systemorigin-aware-scale" };
 
+// ---------------------------------------------------------------------------------------------
+// system/input-font-size
+
+const INPUT_FONT_SIZE = "system/input-font-size";
+const FIELD_SELECTOR = /(^|[\s>+~(])(input|textarea|select)(?![\w-])|\[contenteditable/;
+const NON_TEXT_INPUT = /\[type=["']?(checkbox|radio|range|color|file|hidden|submit|button|reset|image)\b/;
+
+const inputMessages = ruleMessages(INPUT_FONT_SIZE, {
+  rejected: (found: string, px: number) =>
+    `\`${found}\` makes text fields ${px}px on phones. iOS Safari zooms in below 16px on focus; use 16px on phones.`,
+});
+
+/** Inside `@media (min-width: …)` / `@container`: doesn't apply on phones. */
+function desktopOnly(node: { parent?: unknown }): boolean {
+  let current = node.parent as { type?: string; name?: string; params?: string; parent?: unknown } | undefined;
+  while (current && current.type !== "root") {
+    if (current.type === "atrule" && (current.name === "container" || (current.name === "media" && /min-width|width\s*>=?/.test(current.params ?? "")))) {
+      return true;
+    }
+    current = current.parent as typeof current;
+  }
+  return false;
+}
+
+const inputFontSize: Rule = (primary) => (root, result) => {
+  if (!validateOptions(result, INPUT_FONT_SIZE, { actual: primary })) return;
+  root.walkRules((rule) => {
+    const parts = rule.selector.split(",").filter((part) => FIELD_SELECTOR.test(part) && !NON_TEXT_INPUT.test(part));
+    if (parts.length === 0 || desktopOnly(rule)) return;
+    for (const child of rule.nodes) {
+      if (child.type === "decl" && (child.prop === "font-size" || child.prop === "font")) {
+        const px = child.prop === "font" ? fontShorthandSize(child.value) : cssLengthToPx(child.value);
+        if (px === null || px >= 16) continue;
+        report({ ruleName: INPUT_FONT_SIZE, result, node: child, message: inputMessages.rejected(`${child.prop}: ${child.value}`, px) });
+      } else if (child.type === "atrule" && child.name === "apply") {
+        const mobile = mobileFontSize(child.params.split(/\s+/).filter(Boolean).map((raw) => parseClass(raw)));
+        if (!mobile || mobile.px >= 16) continue;
+        report({ ruleName: INPUT_FONT_SIZE, result, node: child, word: mobile.token.raw, message: inputMessages.rejected(mobile.token.raw, mobile.px) });
+      }
+    }
+  });
+};
+inputFontSize.ruleName = INPUT_FONT_SIZE;
+inputFontSize.messages = inputMessages;
+inputFontSize.meta = { url: "https://github.com/iduuck/systemic#systeminput-font-size" };
+
 export default [
+  createPlugin(INPUT_FONT_SIZE, inputFontSize),
   createPlugin(FOCUS_VISIBLE, focusVisible),
   createPlugin(PREFER_DVH, preferDvh),
   createPlugin(ORIGIN_AWARE_SCALE, originAwareScale),

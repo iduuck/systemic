@@ -19,6 +19,7 @@ it("reports the expected diagnostics through the oxlint CLI", () => {
     .sort();
 
   expect(summary).toEqual([
+    "form.tsx:2:49 warning system(input-font-size)",
     "menu.tsx:6:7 error system(origin-aware-scale)",
     "menu.tsx:8:8 error system(no-conditional-overlay)",
     "page.tsx:10:7 warning system(tabular-nums)",
@@ -45,6 +46,7 @@ it("reports the expected diagnostics through the stylelint CLI", () => {
   );
   expect(summary.sort()).toEqual([
     "menu.css:11 warning system/prefer-dvh",
+    "menu.css:14 warning system/input-font-size",
     "menu.css:5 error system/origin-aware-scale",
     "menu.css:7 error system/focus-visible",
   ]);

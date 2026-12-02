@@ -7,6 +7,7 @@ export default {
   rules: {
     "system/focus-visible": true,
     "system/origin-aware-scale": true,
+    "system/input-font-size": [true, { severity: "warning" }],
     // Suggestion: never fails CI.
     "system/prefer-dvh": [true, { severity: "warning" }],
   },
