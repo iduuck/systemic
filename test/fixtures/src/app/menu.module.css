@@ -1,0 +1,46 @@
+.content {
+  transition: transform 150ms, opacity 150ms;
+}
+.content[data-state="closed"] {
+  transform: scale(0.95);
+  opacity: 0;
+}
+
+.contentWithOrigin {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+  animation: zoomIn 150ms;
+}
+
+.tooltip {
+  animation: zoomIn 150ms;
+}
+
+@keyframes zoomIn {
+  from { transform: scale(0.9); }
+  to { transform: scale(1); }
+}
+
+.value {
+  font-variant-numeric: tabular-nums;
+}
+
+.spacing {
+  margin-top: 1rem;
+}
+
+.big {
+  height: 52px;
+  background: red;
+}
+
+.applied {
+  @apply mt-2 rounded-full;
+}
+
+/* An icon that scales: not an overlay. */
+.icon {
+  transition: transform 150ms;
+}
+.icon:active {
+  transform: scale(0.9);
+}

@@ -1,0 +1,303 @@
+import { globSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
+import type { Context, ESTree } from "@oxlint/plugins";
+import postcss, { type AtRule, type ChildNode, type Container, type Rule } from "postcss";
+import postcssScss from "postcss-scss";
+import { type ClassToken, classLiteralsOfAttribute, currentModule, resolveSettings, splitClasses } from "./classes.ts";
+import { packageRoot, resolveImport } from "./modules.ts";
+import { toCamelCase } from "./styles.ts";
+
+/**
+ * Stylesheets behind class names: CSS modules (`styles.menu`), stylesheets imported for their side effects
+ * (`import "./menu.css"`) and `settings.system.stylesheets`. Element rules use this to see declarations and
+ * `@apply`'d utilities that don't appear in the JSX.
+ */
+
+export interface CssDeclaration {
+  /** camelCase property, e.g. `transformOrigin`. */
+  prop: string;
+  value: string;
+  /** Inside a pseudo-class, attribute selector, `@media`, `@starting-style` … (a state, not the base style). */
+  conditional: boolean;
+  selector: string;
+  file: string;
+  line: number;
+  /** Class that matched, and whether it came from a CSS module (`styles.menu`) or a global stylesheet. */
+  className?: string;
+  fromModule?: boolean;
+}
+
+interface SheetRule {
+  selector: string;
+  conditional: boolean;
+  declarations: CssDeclaration[];
+  /** Utilities from `@apply`. */
+  applied: string[];
+  line: number;
+}
+
+interface Sheet {
+  file: string;
+  rules: SheetRule[];
+  /** Class name (unescaped) → rules whose selector mentions it. */
+  byClass: Map<string, SheetRule[]>;
+  /** `@keyframes` name → declarations. */
+  keyframes: Map<string, CssDeclaration[]>;
+}
+
+const CSS_MODULE = /\.module\.(css|scss)$/;
+const STYLESHEET = /\.(css|scss)$/;
+const sheetCache = new Map<string, { mtimeMs: number; sheet: Sheet | null }>();
+
+function resolveSelector(rule: Rule): string {
+  const parent = rule.parent as ChildNode | undefined;
+  if (parent?.type !== "rule") return rule.selector;
+  const parentSelector = resolveSelector(parent as Rule);
+  return rule.selector
+    .split(",")
+    .map((part) => (part.includes("&") ? part.replaceAll("&", parentSelector) : `${parentSelector} ${part.trim()}`))
+    .join(",");
+}
+
+function insideConditionalAtRule(node: ChildNode): boolean {
+  let current = node.parent as Container | undefined;
+  while (current && current.type !== "root") {
+    if (current.type === "atrule" && /^(media|supports|container|starting-style)$/.test((current as AtRule).name)) return true;
+    current = current.parent as Container | undefined;
+  }
+  return false;
+}
+
+function loadSheet(file: string): Sheet | null {
+  let mtimeMs: number;
+  try {
+    mtimeMs = statSync(file).mtimeMs;
+  } catch {
+    return null;
+  }
+  const cached = sheetCache.get(file);
+  if (cached?.mtimeMs === mtimeMs) return cached.sheet;
+
+  let sheet: Sheet | null = null;
+  try {
+    const text = readFileSync(file, "utf8");
+    const root = file.endsWith(".scss") ? postcssScss.parse(text, { from: file }) : postcss.parse(text, { from: file });
+    const rules: SheetRule[] = [];
+    const keyframes = new Map<string, CssDeclaration[]>();
+    root.walkRules((rule) => {
+      if (rule.parent?.type === "atrule" && /keyframes$/.test((rule.parent as AtRule).name)) return;
+      const selector = resolveSelector(rule);
+      const conditional = insideConditionalAtRule(rule);
+      const line = rule.source?.start?.line ?? 0;
+      const entry: SheetRule = { selector, conditional, declarations: [], applied: [], line };
+      for (const child of rule.nodes) {
+        if (child.type === "decl") {
+          entry.declarations.push({
+            prop: toCamelCase(child.prop),
+            value: child.value,
+            conditional,
+            selector,
+            file,
+            line: child.source?.start?.line ?? line,
+          });
+        } else if (child.type === "atrule" && child.name === "apply") {
+          entry.applied.push(...child.params.split(/\s+/).filter(Boolean));
+        }
+      }
+      rules.push(entry);
+    });
+    root.walkAtRules(/keyframes$/, (atRule) => {
+      const declarations: CssDeclaration[] = [];
+      atRule.walkDecls((decl) => {
+        declarations.push({
+          prop: toCamelCase(decl.prop),
+          value: decl.value,
+          conditional: true,
+          selector: `@keyframes ${atRule.params}`,
+          file,
+          line: decl.source?.start?.line ?? 0,
+        });
+      });
+      keyframes.set(atRule.params.trim(), declarations);
+    });
+    const byClass = new Map<string, SheetRule[]>();
+    for (const rule of rules) {
+      for (const match of rule.selector.matchAll(/\.((?:\\.|[\w-])+)/g)) {
+        const name = (match[1] as string).replace(/\\(.)/g, "$1");
+        const list = byClass.get(name) ?? [];
+        if (!list.includes(rule)) list.push(rule);
+        byClass.set(name, list);
+      }
+    }
+    sheet = { file, rules, byClass, keyframes };
+  } catch {
+    sheet = null;
+  }
+  sheetCache.set(file, { mtimeMs, sheet });
+  return sheet;
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Escape a class name the way it appears in a selector (`md:p-2` → `md\:p-2`). */
+function cssEscape(name: string): string {
+  return name.replace(/[^\w-]/g, (char) => `\\${char}`);
+}
+
+/** What the stylesheets say about an element. */
+export interface ElementCss {
+  declarations: CssDeclaration[];
+  /** `@apply`'d utilities, parsed like classes in JSX. */
+  applied: ClassToken[];
+  /** Same, with the class they were applied in. */
+  appliedFrom: { token: ClassToken; className: string; fromModule: boolean }[];
+  selectors: string[];
+  /** Declarations of `@keyframes` used by `animation` / `animation-name` on the element. */
+  keyframes: CssDeclaration[];
+  /** CSS module references by class name, for messages (`styles.menu`). */
+  moduleClasses: { name: string; node: ESTree.Node }[];
+}
+
+/** Per-file lookup. Create once per linted file. */
+export class CssLookup {
+  /** Local import name → CSS module file. */
+  private readonly modules = new Map<string, string>();
+  /** Global stylesheets for this file. */
+  private readonly globals: string[] = [];
+  private readonly context: Context;
+
+  constructor(context: Context) {
+    this.context = context;
+    const module = currentModule(context);
+    const settings = resolveSettings(context);
+    for (const statement of module.program.body) {
+      if (statement.type !== "ImportDeclaration") continue;
+      const source = statement.source.value;
+      if (!STYLESHEET.test(source)) continue;
+      const file = resolveImport(context.filename, source, settings);
+      if (!file) continue;
+      const local = statement.specifiers.find((specifier) => specifier.type !== "ImportSpecifier")?.local.name;
+      if (CSS_MODULE.test(source) && local) this.modules.set(local, file);
+      else this.globals.push(file);
+    }
+    const stylesheets = (settings as { stylesheets?: string[] }).stylesheets ?? [];
+    if (stylesheets.length > 0) {
+      const root = packageRoot(path.dirname(context.filename));
+      for (const pattern of stylesheets) {
+        for (const match of globSync(pattern, { cwd: root })) this.globals.push(path.resolve(root, match));
+      }
+    }
+  }
+
+  get isEmpty(): boolean {
+    return this.modules.size === 0 && this.globals.length === 0;
+  }
+
+  /** CSS-module classes referenced in an expression: `styles.menu`, `styles["menu"]`, inside `cn()` etc. */
+  private moduleRefs(node: ESTree.Node | null | undefined, out: { file: string; name: string; node: ESTree.Node }[] = []) {
+    if (!node) return out;
+    switch (node.type) {
+      case "MemberExpression": {
+        if (node.object.type !== "Identifier") break;
+        const file = this.modules.get(node.object.name);
+        if (!file) break;
+        const name =
+          !node.computed && node.property.type === "Identifier"
+            ? node.property.name
+            : node.property.type === "Literal"
+              ? String(node.property.value)
+              : null;
+        if (name) out.push({ file, name, node });
+        break;
+      }
+      case "CallExpression":
+        for (const arg of node.arguments) this.moduleRefs(arg as ESTree.Node, out);
+        break;
+      case "ConditionalExpression":
+        this.moduleRefs(node.consequent, out);
+        this.moduleRefs(node.alternate, out);
+        break;
+      case "LogicalExpression":
+        this.moduleRefs(node.left, out);
+        this.moduleRefs(node.right, out);
+        break;
+      case "ArrayExpression":
+        for (const element of node.elements) this.moduleRefs(element as ESTree.Node | null, out);
+        break;
+      case "TemplateLiteral":
+        for (const expression of node.expressions) this.moduleRefs(expression, out);
+        break;
+      case "ParenthesizedExpression":
+      case "TSAsExpression":
+      case "TSNonNullExpression":
+        this.moduleRefs(node.expression, out);
+        break;
+      default:
+        break;
+    }
+    return out;
+  }
+
+  /** Stylesheet facts for an element, from its class attributes. */
+  ofElement(opening: ESTree.JSXOpeningElement, classAttributes: string[], callees: string[]): ElementCss {
+    const result: ElementCss = { declarations: [], applied: [], appliedFrom: [], selectors: [], keyframes: [], moduleClasses: [] };
+    if (this.isEmpty) return result;
+    const lookups: { file: string; name: string; fromModule: boolean }[] = [];
+
+    for (const attribute of opening.attributes) {
+      if (attribute.type !== "JSXAttribute" || attribute.name.type !== "JSXIdentifier") continue;
+      if (!classAttributes.includes(attribute.name.name)) continue;
+      if (attribute.value?.type === "JSXExpressionContainer") {
+        for (const ref of this.moduleRefs(attribute.value.expression as ESTree.Node)) {
+          lookups.push({ file: ref.file, name: ref.name, fromModule: true });
+          result.moduleClasses.push({ name: ref.name, node: ref.node });
+        }
+      }
+      if (this.globals.length > 0) {
+        for (const literal of classLiteralsOfAttribute(this.context, attribute, callees)) {
+          for (const token of splitClasses(literal.value)) {
+            for (const file of this.globals) lookups.push({ file, name: token.raw, fromModule: false });
+          }
+        }
+      }
+    }
+
+    const animationNames = new Set<string>();
+    const sheets = new Set<Sheet>();
+    for (const { file, name, fromModule } of lookups) {
+      const sheet = loadSheet(file);
+      if (!sheet) continue;
+      sheets.add(sheet);
+      const pattern = new RegExp(`\\.${escapeRegExp(cssEscape(name))}(?![\\w-]|\\\\)`);
+      for (const rule of sheet.byClass.get(name) ?? []) {
+        const parts = rule.selector.split(",").filter((part) => pattern.test(part));
+        if (parts.length === 0) continue;
+        // A state: anything after the class (pseudo, attribute, other class) or an ancestor in the selector.
+        const conditional = rule.conditional || parts.every((part) => part.trim() !== `.${cssEscape(name)}`);
+        result.selectors.push(...parts.map((part) => part.trim()));
+        for (const declaration of rule.declarations) {
+          result.declarations.push({
+            ...declaration,
+            conditional: declaration.conditional || conditional,
+            className: name,
+            fromModule,
+          });
+          if (declaration.prop === "animationName" || declaration.prop === "animation") {
+            for (const word of declaration.value.split(/[\s,]+/)) animationNames.add(word);
+          }
+        }
+        for (const utility of rule.applied) {
+          const token = splitClasses(utility)[0] as ClassToken;
+          result.applied.push(token);
+          result.appliedFrom.push({ token, className: name, fromModule });
+        }
+      }
+    }
+    for (const sheet of sheets) {
+      for (const name of animationNames) result.keyframes.push(...(sheet.keyframes.get(name) ?? []));
+    }
+    return result;
+  }
+}

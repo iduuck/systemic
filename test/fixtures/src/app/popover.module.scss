@@ -1,0 +1,10 @@
+// SCSS with nesting
+.popup {
+  transition: transform 200ms;
+  &[data-starting-style] {
+    transform: scale(0.9);
+  }
+  &[data-side="top"] {
+    margin-bottom: 4px;
+  }
+}

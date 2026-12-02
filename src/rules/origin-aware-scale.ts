@@ -6,6 +6,7 @@ import {
   DEFAULT_CALLEES,
   splitClasses,
 } from "../utils/classes.ts";
+import { CssLookup, type ElementCss } from "../utils/css.ts";
 import { DEFAULT_STYLE_ATTRIBUTES, StyleResolver, staticStyleValue, styleEntries } from "../utils/styles.ts";
 
 interface Options {
@@ -156,6 +157,17 @@ export default defineRule({
     const styleAttributes = options.styleAttributes ?? DEFAULT_STYLE_ATTRIBUTES;
     const program = context.sourceCode.ast as unknown as ESTree.Program;
     const styles = new StyleResolver(program);
+    const css = new CssLookup(context);
+    const cssCache = new Map<ESTree.JSXOpeningElement, ElementCss>();
+    const cssOf = (opening: ESTree.JSXOpeningElement): ElementCss => {
+      let result = cssCache.get(opening);
+      if (!result) {
+        result = css.ofElement(opening, classAttributes, callees);
+        cssCache.set(opening, result);
+      }
+      return result;
+    };
+    const SCALE_FN = /\bscale(3d|X|Y|Z)?\(/;
 
     /** Local name → import source. */
     const imports = new Map<string, string>();
@@ -178,8 +190,18 @@ export default defineRule({
       if (overlays.has(name) || overlayPattern.test(name)) return true;
       const role = expressionOf(attribute(opening, "role"));
       if (role && staticStyleValue(role) !== null && roles.includes(staticStyleValue(role) as string)) return true;
-      return classLiterals(opening).some((literal) =>
-        splitClasses(literal.value).some((token) => token.variants.some((variant) => SIDE_VARIANT.test(variant))),
+      if (
+        classLiterals(opening).some((literal) =>
+          splitClasses(literal.value).some((token) => token.variants.some((variant) => SIDE_VARIANT.test(variant))),
+        )
+      ) {
+        return true;
+      }
+      // Stylesheets: `.menu[data-side="bottom"]`, or `@apply data-[side=bottom]:…`.
+      const sheet = cssOf(opening);
+      return (
+        sheet.selectors.some((selector) => /\[data-side/.test(selector)) ||
+        sheet.applied.some((token) => token.variants.some((variant) => SIDE_VARIANT.test(variant)))
       );
     }
 
@@ -213,14 +235,26 @@ export default defineRule({
 
     function scales(parts: ESTree.JSXOpeningElement[]): boolean {
       for (const opening of parts) {
-        // Tailwind
-        const tokens = classLiterals(opening).flatMap((literal) => splitClasses(literal.value));
+        // Tailwind, including utilities `@apply`'d in stylesheets.
+        const sheet = cssOf(opening);
+        const tokens = [...classLiterals(opening).flatMap((literal) => splitClasses(literal.value)), ...sheet.applied];
         const transitions = tokens.some((token) => TRANSITION_CLASS.test(token.utility));
         if (
           tokens.some(
             (token) =>
               ZOOM_CLASS.test(token.utility) || (SCALE_CLASS.test(token.utility) && (token.variants.length > 0 || transitions)),
           )
+        ) {
+          return true;
+        }
+        // Stylesheets (CSS modules, imported or configured stylesheets)
+        const cssTransition = sheet.declarations.some((d) => d.prop === "transition" || d.prop === "transitionProperty");
+        if (
+          sheet.declarations.some(
+            (d) =>
+              (d.prop === "scale" || (d.prop === "transform" && SCALE_FN.test(d.value))) && (d.conditional || cssTransition),
+          ) ||
+          sheet.keyframes.some((d) => d.prop === "scale" || (d.prop === "transform" && SCALE_FN.test(d.value)))
         ) {
           return true;
         }
@@ -284,6 +318,9 @@ export default defineRule({
             return true;
           }
         }
+        const sheet = cssOf(opening);
+        if (sheet.applied.some((token) => ORIGIN_CLASS.test(token.utility) && acceptsValue(token.utility))) return true;
+        if (sheet.declarations.some((d) => d.prop === "transformOrigin" && acceptsValue(d.value))) return true;
         const motionStyle = expressionOf(attribute(opening, "style"));
         const objects = styles.objectsOfElement(opening, styleAttributes);
         if (motionStyle?.type === "ObjectExpression" && !objects.includes(motionStyle)) objects.push(motionStyle);

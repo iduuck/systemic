@@ -2,6 +2,7 @@ import { defineRule, type ESTree, type Fixer, type Node } from "@oxlint/plugins"
 import { classLiteralsOfAttribute, DEFAULT_ATTRIBUTES, DEFAULT_CALLEES, splitClasses } from "../utils/classes.ts";
 import type { ParsedModule, ResolveSettings } from "../utils/modules.ts";
 import { NumericInference } from "../utils/numeric.ts";
+import { CssLookup } from "../utils/css.ts";
 import { DEFAULT_STYLE_ATTRIBUTES, StyleResolver, staticStyleValue, styleEntries } from "../utils/styles.ts";
 
 interface Options {
@@ -69,6 +70,7 @@ export default defineRule({
     const settings = ((context.settings as Record<string, unknown>).system ?? {}) as ResolveSettings;
     const program = context.sourceCode.ast as unknown as ESTree.Program;
     const styles = new StyleResolver(program);
+    const css = new CssLookup(context);
 
     const module: ParsedModule = {
       file: context.filename,
@@ -88,6 +90,18 @@ export default defineRule({
         for (const literal of classLiteralsOfAttribute(context, attribute, callees)) {
           if (splitClasses(literal.value).some((token) => TABULAR_CLASS.test(token.utility))) return true;
         }
+      }
+      const sheet = css.ofElement(opening, classAttributes, callees);
+      if (sheet.applied.some((token) => TABULAR_CLASS.test(token.utility))) return true;
+      if (
+        sheet.declarations.some(
+          (d) =>
+            !d.conditional &&
+            ((d.prop === "fontVariantNumeric" && /tabular-nums|normal/.test(d.value)) ||
+              (d.prop === "fontFeatureSettings" && /tnum/.test(d.value))),
+        )
+      ) {
+        return true;
       }
       for (const object of styles.objectsOfElement(opening, styleAttributes)) {
         for (const entry of styleEntries(object)) {

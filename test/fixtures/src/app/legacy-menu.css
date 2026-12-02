@@ -1,0 +1,6 @@
+.legacy-menu {
+  @apply data-[state=open]:zoom-in-95;
+}
+.legacy-menu-origin {
+  @apply origin-(--radix-dropdown-menu-content-transform-origin);
+}

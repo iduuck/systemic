@@ -3,6 +3,7 @@ import { defineRule, type ESTree } from "@oxlint/plugins";
 import { classMatcher, styleMatcher } from "../utils/class-groups.ts";
 import { classLoc, classLiteralsOfAttribute, DEFAULT_ATTRIBUTES, DEFAULT_CALLEES, splitClasses } from "../utils/classes.ts";
 import { policyOfComponent } from "../utils/components.ts";
+import { CssLookup } from "../utils/css.ts";
 import type { ParsedModule, ResolveSettings } from "../utils/modules.ts";
 import { DEFAULT_STYLE_ATTRIBUTES, isStylexProps, StyleResolver, styleEntries } from "../utils/styles.ts";
 
@@ -62,6 +63,7 @@ export default defineRule({
     const callees = options.callees ?? DEFAULT_CALLEES;
     const styleAttributes = options.styleAttributes ?? DEFAULT_STYLE_ATTRIBUTES;
     const styles = new StyleResolver(context.sourceCode.ast as unknown as ESTree.Program);
+    const css = new CssLookup(context);
     const settings = ((context.settings as Record<string, unknown>).system ?? {}) as ResolveSettings;
     const cwd = context.cwd;
 
@@ -103,6 +105,33 @@ export default defineRule({
             data: { component, property: entry.name, prop, allowed: list(allowed) },
           });
         }
+      }
+    }
+
+    /**
+     * CSS-module classes (`className={styles.big}`): the declarations behind them must fit the same groups,
+     * e.g. `placement` allows `margin-top` but not `height`. `@apply`'d utilities are checked like classes.
+     */
+    function checkModuleClasses(
+      opening: ESTree.JSXOpeningElement,
+      attribute: ESTree.JSXAttribute,
+      allowed: string[],
+      component: string,
+    ) {
+      const sheet = css.ofElement({ ...opening, attributes: [attribute] } as ESTree.JSXOpeningElement, classAttributes, callees);
+      const matchesStyle = styleMatcher(allowed);
+      const matchesClass = classMatcher(allowed);
+      const reported = new Set<string>();
+      const report = (found: string) => {
+        if (reported.has(found)) return;
+        reported.add(found);
+        context.report({ messageId: "classNotAllowed", node: attribute, data: { component, allowed: list(allowed), found } });
+      };
+      for (const declaration of sheet.declarations) {
+        if (declaration.fromModule && !matchesStyle(declaration.prop)) report(`.${declaration.className} { ${declaration.prop} }`);
+      }
+      for (const { token, className, fromModule } of sheet.appliedFrom) {
+        if (fromModule && !matchesClass(token.utility)) report(`.${className} { @apply ${token.raw} }`);
       }
     }
 
@@ -149,6 +178,7 @@ export default defineRule({
                 });
               }
             }
+            checkModuleClasses(node, attribute, allowed, component);
             continue;
           }
 
