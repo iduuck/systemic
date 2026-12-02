@@ -6,15 +6,54 @@ The plugin is called `system`, so every rule is `system/<rule>`.
 
 ## Styling
 
-Every rule that looks at styles checks all three ways to write them:
+Every rule that looks at styles checks all the ways to write them:
 
-- **Tailwind classes** in `className` / `class` and class helpers (`cn`, `clsx`, `cva`, …).
+- **Tailwind classes** in `className` / `class` and class helpers (`cn`, `clsx`, `cva`, `tv`, …).
 - **Inline styles**: `style={{ ... }}` (camelCase or kebab-case keys).
 - **StyleX**: `stylex.create(...)`, resolved through `stylex.props(...)` spreads and `style` / `xstyle` props.
+- **Stylesheets**: CSS modules (`className={styles.menu}`), stylesheets imported for their side effects (`import "./menu.css"`) and `settings.system.stylesheets`, including `@apply`.
+- **`.css` / `.scss` files themselves**: through the Stylelint plugin (Oxlint can't lint CSS).
 
 `system/animated-icon-swap` doesn't depend on styling.
 
 Shared options: `attributes` (class attributes), `callees` (class helpers), `styleAttributes` (default `["style", "xstyle"]`).
+
+### Class strings behind references
+
+Class strings are followed through:
+
+- `const` variables: `const ring = "focus:ring-2"; <button className={ring} />`
+- `cva` / `tv` definitions and functions returning classes: `className={buttonVariants({ size })}`
+- object maps: `sizes[size]`, `classes.root` (also `as const`)
+- imports from other files and packages, same resolution as `component-overrides`.
+
+Rules that fix strings (`focus-visible`, `prefer-dvh`) report them where they are defined, once, and leave strings in other files to the lint run of that file. Element rules (`component-overrides`, `origin-aware-scale`, `tabular-nums`) see everything an element gets and report on the element.
+
+### Stylesheets
+
+```jsonc
+"settings": {
+  "system": {
+    // Global stylesheets whose classes are used by name (globs, relative to the package root).
+    "stylesheets": ["src/styles/*.css"]
+  }
+}
+```
+
+CSS modules and imported stylesheets are found automatically. Plain CSS and SCSS are parsed (nesting is resolved). For an element, the rules read the declarations of its classes, the `@keyframes` they use and their `@apply`'d utilities. A declaration counts as a state (like a variant) when the selector adds anything to the class (`.menu[data-state=closed]`, `.icon:active`) or sits in `@media` / `@starting-style`.
+
+### Stylelint
+
+```js
+// stylelint.config.mjs
+export default { extends: ["systemic/configs/stylelint.mjs"] };
+```
+
+| Rule | Default | What it catches |
+| --- | --- | --- |
+| `system/focus-visible` | error | `:focus` in selectors and `focus:` in `@apply`. Autofix. `input`, `textarea`, `select` are ignored (`ignoreSelectors`). |
+| `system/origin-aware-scale` | error | A class with an overlay selector (`[data-side]`, `[role=menu\|listbox\|tooltip]`, popper wrappers) or `@apply data-[side=…]` that scales (state rule, transition, keyframes, `zoom-*`) without `transform-origin`. `requireVariable` as in Oxlint. |
+| `system/prefer-dvh` | warning | `100vh` in heights and `@apply h-screen`. No autofix. |
 
 ## Categories
 
@@ -84,7 +123,7 @@ Class groups, matched against the utility without variants, `!` and leading `-`:
 
 The same groups work for `style`, matched against camelCase CSS properties (`marginTop`, `position`, `gridColumn`, `width`, `aspectRatio`, …).
 
-The rule follows relative and aliased imports, package imports, barrel files (`export *`, `export { X } from`) and default exports. Computed values (`className={classes}`) are not checked.
+The rule follows relative and aliased imports, package imports, barrel files (`export *`, `export { X } from`) and default exports. Class strings behind variables, `cva` and imports are checked (see "Class strings behind references"), and CSS-module classes must only set CSS properties from the allowed groups (`.big { height }` breaks `placement`). Values only known at runtime are not checked.
 
 ### Design system as a package
 
