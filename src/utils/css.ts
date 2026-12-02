@@ -85,7 +85,7 @@ function loadSheet(file: string): Sheet | null {
     const rules: SheetRule[] = [];
     const keyframes = new Map<string, CssDeclaration[]>();
     root.walkRules((rule) => {
-      if (rule.parent?.type === "atrule" && /keyframes$/.test((rule.parent as AtRule).name)) return;
+      if (rule.parent?.type === "atrule" && (rule.parent as AtRule).name.endsWith("keyframes")) return;
       const selector = resolveSelector(rule);
       const conditional = insideConditionalAtRule(rule);
       const line = rule.source?.start?.line ?? 0;
