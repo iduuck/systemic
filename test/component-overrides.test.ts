@@ -36,10 +36,55 @@ ruleTester.run("component-overrides", rule, {
       filename,
       code: `/** @system-allow className none */\nfunction Box() { return null; }\nconst el = <Box />;`,
     },
-    // Unrelated imports are not followed.
+    // Packages that aren't installed are skipped.
     { filename, code: `import { Button } from "some-package";\n<Button className="bg-red-500" />` },
+    // Packages outside the allow-list are not followed.
+    {
+      filename,
+      code: `import { Button } from "@acme/ui";\n<Button className="bg-red-500" />`,
+      settings: { system: { packages: ["@company/*"] } },
+    },
+    { filename, code: `import { Button } from "@acme/ui";\n<Button className="mt-2" />` },
+    { filename, code: `import { Chip } from "@acme/source-ui";\n<Chip tone="neutral" />` },
   ],
   invalid: [
+    // Published package: `exports` → `types` condition, re-export with `.js` extension → `.d.ts`.
+    {
+      filename,
+      code: `import { Button } from "@acme/ui";\n<Button className="mt-2 bg-red-500" />`,
+      errors: [{ messageId: "classNotAllowed" }],
+    },
+    // `./*` subpath pattern.
+    {
+      filename,
+      code: `import { Button } from "@acme/ui/components/button";\n<Button className="rounded-full" />`,
+      errors: [{ messageId: "classNotAllowed" }],
+    },
+    // Workspace package: `source` condition, `export *` into a `.tsx` file.
+    {
+      filename,
+      code: `import { Chip } from "@acme/source-ui";\n<Chip tone="danger" />`,
+      errors: [{ messageId: "valueNotAllowed" }],
+    },
+    // `source` points to files that aren't published, so `types` is used.
+    {
+      filename,
+      code: `import { Avatar } from "@acme/published";\n<Avatar className="mt-2" />`,
+      errors: [{ messageId: "propNotAllowed" }],
+    },
+    // No `exports`: `types` field, `declare const` + export list.
+    {
+      filename,
+      code: `import { Panel } from "legacy-ui";\n<Panel style={{ height: 10 }} />`,
+      errors: [{ messageId: "propNotAllowed" }],
+    },
+    // Allow-list match.
+    {
+      filename,
+      code: `import { Button } from "@acme/ui";\n<Button className="bg-red-500" />`,
+      settings: { system: { packages: ["@acme/*"] } },
+      errors: [{ messageId: "classNotAllowed" }],
+    },
     {
       filename,
       code: ds + `<Button className="mt-2 h-[52px] bg-red-500" />`,

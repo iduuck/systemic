@@ -68,7 +68,27 @@ Class groups, matched against the utility without variants, `!` and leading `-`:
 - `sizing`: `w-*`, `h-*`, `size-*`, `min-*`/`max-*`, `aspect-*`.
 - `layout`: `placement` + `sizing`.
 
-The rule follows relative and aliased imports, barrel files (`export *`, `export { X } from`) and default exports. It does not follow bare package imports. Computed values (`className={classes}`) are not checked.
+The rule follows relative and aliased imports, package imports, barrel files (`export *`, `export { X } from`) and default exports. Computed values (`className={classes}`) are not checked.
+
+### Design system as a package
+
+Package imports (`import { Button } from "@acme/ui"`) are resolved through `node_modules` and the package's `exports` (including `./*` patterns), or `source` / `types` / `module` / `main` without `exports`. Conditions are tried in this order: `source`, `types`, `import`, `module`, `default`, `require`. A condition whose file doesn't exist is skipped.
+
+- **Workspace packages:** add a `source` condition pointing to the sources, and the annotations are read straight from the `.tsx` files.
+- **Published packages:** annotations are read from the `.d.ts` files. `tsc` keeps JSDoc comments there unless `removeComments` is on. For `./button.js` imports, `button.d.ts` / `button.tsx` next to it are tried first.
+
+```jsonc
+"settings": {
+  "system": {
+    // Only follow these packages (globs). Default: every installed package.
+    "packages": ["@acme/*"],
+    // `exports` conditions, in order.
+    "conditions": ["source", "types", "import", "module", "default", "require"]
+  }
+}
+```
+
+Setting `packages` is recommended: otherwise any capitalised import from a large library (icon sets) has its declaration file parsed once per lint run, just to find no annotations.
 
 Annotations are read from other files, so after changing one, the editor only updates call sites in other files when they are linted again. CI is not affected.
 

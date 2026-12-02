@@ -3,8 +3,12 @@ import path from "node:path";
 import type { ESTree } from "@oxlint/plugins";
 import { parseSync } from "oxc-parser";
 import { type Policy, policyAbove } from "./annotations.ts";
+import { followsPackage, resolvePackage, splitSpecifier } from "./packages.ts";
 
-const EXTENSIONS = [".tsx", ".ts", ".jsx", ".js", ".mts", ".mjs"];
+const EXTENSIONS = [".tsx", ".ts", ".d.ts", ".jsx", ".js", ".mts", ".d.mts", ".mjs"];
+/** For a `.js` path, try the source / declaration file next to it first. */
+const TS_SIBLINGS = [".tsx", ".ts", ".d.ts", ".mts", ".d.mts"];
+const JS_EXTENSION = /\.(m|c)?jsx?$/;
 const MAX_DEPTH = 8;
 
 interface CommentLike {
@@ -31,6 +35,10 @@ export interface ResolvedPolicy {
 export interface ResolveSettings {
   /** Import alias prefix → folder relative to the package root. Default `{ "@/": "src/" }`. */
   alias?: Record<string, string>;
+  /** Packages (globs) whose components are checked. Default: every installed package. */
+  packages?: string[];
+  /** `exports` conditions, in order. Default `["source", "types", "import", "module", "default", "require"]`. */
+  conditions?: string[];
 }
 
 const moduleCache = new Map<string, { mtimeMs: number; module: ParsedModule | null }>();
@@ -76,7 +84,14 @@ export function packageRoot(dir: string): string {
 }
 
 function withExtension(base: string): string | null {
-  for (const candidate of [base, ...EXTENSIONS.map((ext) => base + ext), ...EXTENSIONS.map((ext) => path.join(base, `index${ext}`))]) {
+  const stem = base.replace(JS_EXTENSION, "");
+  const candidates = [
+    ...(stem !== base ? TS_SIBLINGS.map((ext) => stem + ext) : []),
+    base,
+    ...EXTENSIONS.map((ext) => base + ext),
+    ...EXTENSIONS.map((ext) => path.join(base, `index${ext}`)),
+  ];
+  for (const candidate of candidates) {
     try {
       if (statSync(candidate).isFile()) return candidate;
     } catch {
@@ -86,7 +101,7 @@ function withExtension(base: string): string | null {
   return null;
 }
 
-/** Resolve a relative or aliased import to a file. Bare package imports are not followed. */
+/** Resolve a relative, aliased or package import to a file. */
 export function resolveImport(fromFile: string, specifier: string, settings: ResolveSettings): string | null {
   const dir = path.dirname(fromFile);
   if (specifier.startsWith("./") || specifier.startsWith("../")) return withExtension(path.resolve(dir, specifier));
@@ -96,7 +111,9 @@ export function resolveImport(fromFile: string, specifier: string, settings: Res
       return withExtension(path.resolve(packageRoot(dir), target, specifier.slice(prefix.length)));
     }
   }
-  return null;
+  const parsed = splitSpecifier(specifier);
+  if (!parsed || !followsPackage(parsed.name, settings.packages)) return null;
+  return resolvePackage(fromFile, specifier, withExtension, settings.conditions);
 }
 
 type Statement = ESTree.Program["body"][number];
@@ -119,7 +136,12 @@ function declarationOf(statement: Statement): ESTree.Node | null {
 }
 
 function declares(node: ESTree.Node, name: string): boolean {
-  if ((node.type === "FunctionDeclaration" || node.type === "ClassDeclaration") && node.id?.name === name) return true;
+  if (
+    (node.type === "FunctionDeclaration" || node.type === "TSDeclareFunction" || node.type === "ClassDeclaration") &&
+    node.id?.name === name
+  ) {
+    return true;
+  }
   if (node.type === "VariableDeclaration") {
     return node.declarations.some((declarator) => declarator.id.type === "Identifier" && declarator.id.name === name);
   }
