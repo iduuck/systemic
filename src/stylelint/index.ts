@@ -26,6 +26,18 @@ import {
   parseRadiusClass,
 } from "../utils/radius.ts";
 import { toCamelCase } from "../utils/styles.ts";
+import {
+  DEFAULT_MIN_SIZE,
+  INTERACTIVE_ROLES,
+  type PseudoName,
+  type Target,
+  applyClasses as applyHitClasses,
+  applyDeclaration as applyHitDeclaration,
+  emptyTarget,
+  hitArea,
+  isInteractiveName,
+  slopStep,
+} from "../utils/hit-slop.ts";
 
 /**
  * Stylelint counterparts of the Oxlint rules, for `.css` / `.scss` files that Oxlint can't lint.
@@ -467,6 +479,91 @@ concentricRadius.ruleName = CONCENTRIC_RADIUS;
 concentricRadius.messages = concentricMessages;
 concentricRadius.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/concentric-radius.md" };
 
+// ---------------------------------------------------------------------------------------------
+// systemic/hit-slop
+
+const HIT_SLOP = "systemic/hit-slop";
+
+const hitSlopMessages = ruleMessages(HIT_SLOP, {
+  missing: (selector: string, size: string, min: number, replacement: string) =>
+    `\`${selector}\` is ${size}: too small to hit reliably. Extend its hit area to ${min}px with a pseudo-element, without changing how it looks: \`${replacement}\`.`,
+  tooSmall: (selector: string, size: string, area: string, min: number) =>
+    `\`${selector}\` is ${size} and its hit area only reaches ${area}, under ${min}px. Grow the pseudo-element's negative inset.`,
+  notPositioned: (selector: string) =>
+    `\`${selector}\` has a hit area pseudo-element, but isn't positioned itself: the pseudo-element is placed against another ancestor. Add \`position: relative\`.`,
+});
+
+/** The last compound of a selector names a control: `button`, `a`, `[role=switch]`, `.icon-button`, `.color-knob`. */
+function interactiveSelector(compound: string): boolean {
+  if (/^(button|a|input|select|summary)(?![\w-])/.test(compound)) return true;
+  const role = /\[role=["']?([\w-]+)/.exec(compound)?.[1];
+  if (role && INTERACTIVE_ROLES.has(role)) return true;
+  return [...compound.matchAll(/\.([\w-]+)/g)].some((match) => isInteractiveName(match[1] as string));
+}
+
+/** Small controls (`width` / `height` under 24px) need a `::after` / `::before` hit area in the same stylesheet. */
+const hitSlop: Rule = (primary, secondary: { minSize?: number; spacing?: number } = {}) => (root, result) => {
+  if (
+    !validateOptions(result, HIT_SLOP, { actual: primary }, {
+      actual: secondary,
+      possible: { minSize: [(value: unknown) => typeof value === "number"], spacing: [(value: unknown) => typeof value === "number"] },
+      optional: true,
+    })
+  ) {
+    return;
+  }
+  const minSize = secondary?.minSize ?? DEFAULT_MIN_SIZE;
+  const spacing = secondary?.spacing ?? 4;
+  const targets = new Map<string, { target: Target; rule: CssRule }>();
+  const entry = (selector: string, rule: CssRule) => {
+    const found = targets.get(selector) ?? { target: emptyTarget(), rule };
+    targets.set(selector, found);
+    return found.target;
+  };
+
+  root.walkRules((rule) => {
+    if (insideConditionalAtRule(rule)) return;
+    for (const raw of resolveSelector(rule).split(",")) {
+      const selector = raw.trim().replace(/\s+/g, " ");
+      const pseudoMatch = /^(.*?)::?(after|before)$/.exec(selector);
+      const base = pseudoMatch ? (pseudoMatch[1] as string) : selector;
+      // States (`:hover`, `[data-active]`) aren't the base size.
+      if (/:(?!:?(after|before)$)/.test(selector)) continue;
+      const pseudo = pseudoMatch?.[2] as PseudoName | undefined;
+      const target = entry(base, rule);
+      for (const child of rule.nodes ?? []) {
+        if (child.type === "decl") applyHitDeclaration(target, toCamelCase(child.prop), child.value, pseudo);
+        if (child.type === "atrule" && child.name === "apply") {
+          const tokens = child.params.split(/\s+/).filter(Boolean).map((token) => parseClass(token));
+          applyHitClasses(target, pseudo ? tokens.map((token) => ({ ...token, variants: [pseudo, ...token.variants] })) : tokens, spacing);
+        }
+      }
+    }
+  });
+
+  for (const [selector, { target, rule }] of targets) {
+    const compound = selector.split(/\s*[\s>+~]\s*/).at(-1) ?? "";
+    if (!interactiveSelector(compound)) continue;
+    const area = hitArea(target, minSize);
+    if (!area) continue;
+    const enough = area.pseudo !== null && area.width >= minSize && area.height >= minSize;
+    if (enough) {
+      if (!target.positioned) report({ ruleName: HIT_SLOP, result, node: rule, message: hitSlopMessages.notPositioned(selector) });
+      continue;
+    }
+    if (area.pseudo) {
+      report({ ruleName: HIT_SLOP, result, node: rule, message: hitSlopMessages.tooSmall(selector, area.size, `${area.width}×${area.height}px`, minSize) });
+      continue;
+    }
+    const inset = Number(slopStep(target, minSize, spacing)) * spacing;
+    const replacement = `${target.positioned ? "" : "position: relative; "}${selector}::after { content: ""; position: absolute; inset: -${inset}px; }`;
+    report({ ruleName: HIT_SLOP, result, node: rule, message: hitSlopMessages.missing(selector, area.size, minSize, replacement) });
+  }
+};
+hitSlop.ruleName = HIT_SLOP;
+hitSlop.messages = hitSlopMessages;
+hitSlop.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/hit-slop.md" };
+
 export default [
   createPlugin(INPUT_FONT_SIZE, inputFontSize),
   createPlugin(FOCUS_VISIBLE, focusVisible),
@@ -475,4 +572,5 @@ export default [
   createPlugin(ANIMATION_DURATION, animationDuration),
   createPlugin(DROPDOWN_SCROLL_PADDING, dropdownScrollPadding),
   createPlugin(CONCENTRIC_RADIUS, concentricRadius),
+  createPlugin(HIT_SLOP, hitSlop),
 ];

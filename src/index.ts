@@ -5,6 +5,7 @@ import concentricRadius from "./rules/concentric-radius.ts";
 import componentOverrides from "./rules/component-overrides.ts";
 import dropdownScrollPadding from "./rules/dropdown-scroll-padding.ts";
 import focusVisible from "./rules/focus-visible.ts";
+import hitSlop from "./rules/hit-slop.ts";
 import inputFontSize from "./rules/input-font-size.ts";
 import noConditionalOverlay from "./rules/no-conditional-overlay.ts";
 import noHardcodedValues from "./rules/no-hardcoded-values.ts";
@@ -24,6 +25,7 @@ const plugin = definePlugin({
     "concentric-radius": concentricRadius,
     "dropdown-scroll-padding": dropdownScrollPadding,
     "focus-visible": focusVisible,
+    "hit-slop": hitSlop,
     "input-font-size": inputFontSize,
     "no-conditional-overlay": noConditionalOverlay,
     "no-hardcoded-values": noHardcodedValues,

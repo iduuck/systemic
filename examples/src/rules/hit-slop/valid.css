@@ -1,0 +1,11 @@
+.color-knob {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+}
+
+.color-knob::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}

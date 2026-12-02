@@ -171,3 +171,23 @@ describe("systemic/concentric-radius (stylelint)", () => {
     ]);
   });
 });
+
+describe("systemic/hit-slop (stylelint)", () => {
+  it("reports small controls without a hit area pseudo-element", async () => {
+    const code = [
+      ".color-knob { width: 12px; height: 12px; }",
+      ".icon-button { position: relative; width: 16px; height: 16px; }",
+      ".icon-button::after { content: ''; position: absolute; inset: -4px; }",
+      ".close-button { width: 16px; height: 16px; &::after { content: ''; position: absolute; inset: -4px; } }",
+      ".thumb { position: relative; @apply size-3 after:absolute after:-inset-1; }",
+      ".avatar { width: 16px; height: 16px; }",
+      "button.small { width: 32px; height: 32px; }",
+      ".icon-button:hover { width: 12px; }",
+    ].join("\n");
+    expect((await lint(code)).warnings).toEqual([
+      "1:systemic/hit-slop:warning",
+      "4:systemic/hit-slop:warning",
+      "5:systemic/hit-slop:warning",
+    ]);
+  });
+});
