@@ -68,8 +68,6 @@ Each rule has its own page in [docs/rules](docs/rules) with examples, what is an
 
 Many of these rules started from [Outtrue](https://jakub.kr/outtrue) by [Jakub Krehel](https://jakub.kr), a collection of lint rules for UI quality. `required-parts` and `no-hardcoded-values` are based on its `complete-composition` and `no-raw-values`. systemic adds annotations on the components themselves (`@systemic-allow`, `@systemic-parts`, `@systemic-overlay`) and checks inline styles, StyleX and stylesheets alongside Tailwind.
 
-`dropdown-scroll-padding` comes from a [design engineering tip by nick](https://x.com/n___vc/status/2120560915552842188) ([nick.qa](https://nick.qa)).
-
 ## Development
 
 ```sh

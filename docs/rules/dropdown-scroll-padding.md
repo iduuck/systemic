@@ -32,5 +32,3 @@ In CSS (Stylelint), the same check runs per rule whose selector names a dropdown
 | --- | --- |
 | `components` | `[]`: extra dropdown component names |
 | `attributes`, `callees`, `styleAttributes` | see [styling](../styling.md) |
-
-From a [design engineering tip by nick](https://x.com/n___vc/status/2120560915552842188) ([nick.qa](https://nick.qa)).
