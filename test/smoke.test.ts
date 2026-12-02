@@ -19,6 +19,8 @@ it("reports the expected diagnostics through the oxlint CLI", () => {
     .sort();
 
   expect(summary).toEqual([
+    "dates.ts:1:1 warning systemic(prefer-temporal-over-libraries)",
+    "dates.ts:3:24 warning systemic(prefer-temporal)",
     "form.tsx:2:49 warning systemic(input-font-size)",
     "menu.tsx:6:7 error systemic(origin-aware-scale)",
     "menu.tsx:8:8 error systemic(no-conditional-overlay)",

@@ -7,6 +7,8 @@
     "systemic/origin-aware-scale": "error",
     "systemic/animated-icon-swap": "warn",
     "systemic/tabular-nums": "warn",
-    "systemic/input-font-size": "warn"
+    "systemic/input-font-size": "warn",
+    "systemic/prefer-temporal": "warn",
+    "systemic/prefer-temporal-over-libraries": "warn"
   }
 }
