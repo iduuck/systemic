@@ -12,6 +12,7 @@ export default {
     "systemic/dropdown-scroll-padding": [true, { severity: "warning" }],
     "systemic/concentric-radius": [true, { severity: "warning" }],
     "systemic/hit-slop": [true, { severity: "warning" }],
+    "systemic/max-blur": [true, { severity: "warning" }],
     // Suggestion: never fails CI.
     "systemic/prefer-dvh": [true, { severity: "warning" }],
   },

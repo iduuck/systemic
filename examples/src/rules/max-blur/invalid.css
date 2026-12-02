@@ -1,0 +1,4 @@
+.glass {
+  /* expect-next-line: systemic/max-blur */
+  backdrop-filter: blur(40px) saturate(1.8);
+}

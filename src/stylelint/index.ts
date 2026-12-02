@@ -26,6 +26,7 @@ import {
   parseRadiusClass,
 } from "../utils/radius.ts";
 import { toCamelCase } from "../utils/styles.ts";
+import { BLUR_LABELS, type BlurKind, DEFAULT_BLUR_LIMITS, TAILWIND_BLURS, blurClass, blurKindOfProperty, blursInValue, largestStepWithin } from "../utils/blur.ts";
 import {
   DEFAULT_MIN_SIZE,
   INTERACTIVE_ROLES,
@@ -564,6 +565,70 @@ hitSlop.ruleName = HIT_SLOP;
 hitSlop.messages = hitSlopMessages;
 hitSlop.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/hit-slop.md" };
 
+// ---------------------------------------------------------------------------------------------
+// systemic/max-blur
+
+const MAX_BLUR = "systemic/max-blur";
+
+const blurMessages = ruleMessages(MAX_BLUR, {
+  tooHigh: (found: string, px: number, kind: BlurKind, limit: number) =>
+    `\`${found}\` blurs ${px}px. Large blur radii are expensive to paint (especially in Safari and over large areas): keep ${BLUR_LABELS[kind]} at or under ${limit}px.`,
+});
+
+/** `filter` / `backdrop-filter` / `-webkit-backdrop-filter` with `blur()` over the limit, and `@apply blur-*`. Fixes to the limit. */
+const maxBlur: Rule = (primary, secondary: { limits?: Partial<Record<BlurKind, number>>; blurs?: Record<string, number> } = {}) => (root, result) => {
+  if (
+    !validateOptions(result, MAX_BLUR, { actual: primary }, {
+      actual: secondary,
+      possible: { limits: [(value: unknown) => typeof value === "object"], blurs: [(value: unknown) => typeof value === "object"] },
+      optional: true,
+    })
+  ) {
+    return;
+  }
+  const limits = { ...DEFAULT_BLUR_LIMITS, ...secondary?.limits };
+  const scale = { ...TAILWIND_BLURS, ...secondary?.blurs };
+  root.walkDecls((decl) => {
+    const kind = blurKindOfProperty(decl.prop);
+    if (!kind) return;
+    for (const found of blursInValue(decl.value)) {
+      if (found.px <= limits[kind]) continue;
+      report({
+        ruleName: MAX_BLUR,
+        result,
+        node: decl,
+        word: found.raw,
+        message: blurMessages.tooHigh(`${decl.prop}: ${decl.value}`, found.px, kind, limits[kind]),
+        fix: () => {
+          decl.value = decl.value.replace(found.raw, `blur(${limits[kind]}px)`);
+        },
+      });
+    }
+  });
+  root.walkAtRules("apply", (atRule) => {
+    for (const raw of atRule.params.split(/\s+/).filter(Boolean)) {
+      const token = parseClass(raw);
+      const blur = blurClass(token.utility, scale);
+      if (!blur || blur.px === null || blur.px <= limits[blur.kind]) continue;
+      const step = largestStepWithin(limits[blur.kind], scale);
+      const replacement = formatClass({ ...token, utility: `${blur.prefix}-${step ?? `[${limits[blur.kind]}px]`}` });
+      report({
+        ruleName: MAX_BLUR,
+        result,
+        node: atRule,
+        word: raw,
+        message: blurMessages.tooHigh(raw, blur.px, blur.kind, limits[blur.kind]),
+        fix: () => {
+          atRule.params = atRule.params.split(/\s+/).map((part) => (part === raw ? replacement : part)).join(" ");
+        },
+      });
+    }
+  });
+};
+maxBlur.ruleName = MAX_BLUR;
+maxBlur.messages = blurMessages;
+maxBlur.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/max-blur.md", fixable: true };
+
 export default [
   createPlugin(INPUT_FONT_SIZE, inputFontSize),
   createPlugin(FOCUS_VISIBLE, focusVisible),
@@ -573,4 +638,5 @@ export default [
   createPlugin(DROPDOWN_SCROLL_PADDING, dropdownScrollPadding),
   createPlugin(CONCENTRIC_RADIUS, concentricRadius),
   createPlugin(HIT_SLOP, hitSlop),
+  createPlugin(MAX_BLUR, maxBlur),
 ];

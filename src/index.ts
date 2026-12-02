@@ -7,6 +7,7 @@ import dropdownScrollPadding from "./rules/dropdown-scroll-padding.ts";
 import focusVisible from "./rules/focus-visible.ts";
 import hitSlop from "./rules/hit-slop.ts";
 import inputFontSize from "./rules/input-font-size.ts";
+import maxBlur from "./rules/max-blur.ts";
 import noConditionalOverlay from "./rules/no-conditional-overlay.ts";
 import noHardcodedValues from "./rules/no-hardcoded-values.ts";
 import originAwareScale from "./rules/origin-aware-scale.ts";
@@ -27,6 +28,7 @@ const plugin = definePlugin({
     "focus-visible": focusVisible,
     "hit-slop": hitSlop,
     "input-font-size": inputFontSize,
+    "max-blur": maxBlur,
     "no-conditional-overlay": noConditionalOverlay,
     "no-hardcoded-values": noHardcodedValues,
     "origin-aware-scale": originAwareScale,

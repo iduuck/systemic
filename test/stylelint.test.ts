@@ -191,3 +191,23 @@ describe("systemic/hit-slop (stylelint)", () => {
     ]);
   });
 });
+
+describe("systemic/max-blur (stylelint)", () => {
+  it("reports and fixes blur radii over the limit", async () => {
+    const code = [
+      ".glass { backdrop-filter: blur(40px) saturate(1.8); -webkit-backdrop-filter: blur(40px) saturate(1.8); }",
+      ".glow { filter: blur(16px); }",
+      ".hero { @apply blur-3xl backdrop-blur-sm; }",
+      ".token { filter: blur(var(--blur)); }",
+    ].join("\n");
+    expect((await lint(code)).warnings).toEqual(["1:systemic/max-blur:warning", "1:systemic/max-blur:warning", "3:systemic/max-blur:warning"]);
+    expect((await lint(code, { fix: true })).code).toBe(
+      [
+        ".glass { backdrop-filter: blur(20px) saturate(1.8); -webkit-backdrop-filter: blur(20px) saturate(1.8); }",
+        ".glow { filter: blur(16px); }",
+        ".hero { @apply blur-lg backdrop-blur-sm; }",
+        ".token { filter: blur(var(--blur)); }",
+      ].join("\n"),
+    );
+  });
+});
