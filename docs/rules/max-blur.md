@@ -4,7 +4,7 @@
 
 | Category | Default | Stylelint |
 | --- | --- | --- |
-| Rule | `warn` | yes (`warning`, autofix) |
+| Suggestion | `warn` | yes (`warning`, autofix) |
 
 `filter: blur()` and `backdrop-filter: blur()` get expensive fast as the radius grows, especially in Safari, over large areas (full-screen overlays, sticky headers) and while animating. Keep blur radii at or under 20px. For softening a crossfade or reveal, 2–5px is enough.
 

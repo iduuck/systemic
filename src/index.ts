@@ -7,7 +7,7 @@ import dropdownScrollPadding from "./rules/dropdown-scroll-padding.ts";
 import focusVisible from "./rules/focus-visible.ts";
 import hitSlop from "./rules/hit-slop.ts";
 import inputFontSize from "./rules/input-font-size.ts";
-import maxBlur from "./rules/max-blur.ts";
+import maxBlur from "./suggestions/max-blur.ts";
 import noConditionalOverlay from "./rules/no-conditional-overlay.ts";
 import noHardcodedValues from "./rules/no-hardcoded-values.ts";
 import originAwareScale from "./rules/origin-aware-scale.ts";

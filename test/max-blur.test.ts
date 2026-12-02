@@ -1,4 +1,4 @@
-import rule from "../src/rules/max-blur.ts";
+import rule from "../src/suggestions/max-blur.ts";
 import { ruleTester } from "./rule-tester.ts";
 
 const stylex = `import * as stylex from "@stylexjs/stylex";\n`;
