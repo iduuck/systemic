@@ -29,3 +29,31 @@ export function componentHasTag(current: ParsedModule, local: string, tag: strin
     return comment !== null && pattern.test(comment);
   });
 }
+
+/**
+ * Values of a tag like `@systemic-parts A B|C` in the comment above a component's declaration,
+ * one array per tag line. `null` when the component has no such tag.
+ */
+export function componentTagValues(
+  current: ParsedModule,
+  local: string,
+  tag: string,
+  settings: ResolveSettings,
+): { values: string[]; file: string } | null {
+  const found = findDeclaration(current, local, settings);
+  if (!found) return null;
+  const pattern = new RegExp(`${tag.replace(/[-]/g, "\\-")}(?![\\w-])([^\\n]*)`, "g");
+  for (const anchor of found.anchors) {
+    const comment = commentAbove(found.module.text, found.module.comments, anchor);
+    if (comment === null) continue;
+    const values = [...comment.matchAll(pattern)].flatMap((match) =>
+      (match[1] ?? "")
+        .replace(/\*\/.*$/, "")
+        .replace(/^\s*\*?/, "")
+        .split(/[\s,]+/)
+        .filter(Boolean),
+    );
+    if (values.length > 0) return { values, file: found.module.file };
+  }
+  return null;
+}

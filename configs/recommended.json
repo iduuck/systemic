@@ -5,9 +5,11 @@
     "systemic/focus-visible": "error",
     "systemic/no-conditional-overlay": "error",
     "systemic/origin-aware-scale": "error",
+    "systemic/required-parts": "error",
     "systemic/animated-icon-swap": "warn",
     "systemic/tabular-nums": "warn",
     "systemic/input-font-size": "warn",
+    "systemic/no-hardcoded-values": "warn",
     "systemic/prefer-temporal": "warn",
     "systemic/prefer-temporal-over-libraries": "warn"
   }

@@ -1,0 +1,88 @@
+import path from "node:path";
+import rule from "../src/rules/required-parts.ts";
+import { ruleTester } from "./rule-tester.ts";
+
+const filename = path.join(import.meta.dirname, "fixtures/src/app/page.tsx");
+const parts = {
+  Accordion: ["AccordionItem", "AccordionTrigger", "AccordionPanel"],
+  Dialog: [["DialogContent", "DialogPopup"]],
+  "Select.Root": ["Select.Trigger", "Select.Content"],
+};
+const options = [{ parts }];
+const tabs = `import { Tabs, TabsList, TabsTrigger, TabsPanel, TabsContent } from "@/design-system";\n`;
+
+ruleTester.run("required-parts", rule, {
+  valid: [
+    {
+      options,
+      code: `<Accordion><AccordionItem><AccordionTrigger>Q</AccordionTrigger><AccordionPanel>A</AccordionPanel></AccordionItem></Accordion>`,
+    },
+    // Parts inside a map or a condition.
+    {
+      options,
+      code: `<Accordion>{faqs.map((faq) => <AccordionItem key={faq.id}><AccordionTrigger>{faq.q}</AccordionTrigger>{faq.a && <AccordionPanel>{faq.a}</AccordionPanel>}</AccordionItem>)}</Accordion>`,
+    },
+    // One of the alternatives.
+    { options, code: `<Dialog><DialogPopup /></Dialog>` },
+    { options, code: `<Dialog><DialogContent /></Dialog>` },
+    // Member names.
+    { options, code: `<Select.Root><Select.Trigger /><Select.Content /></Select.Root>` },
+    // Aliased imports are matched by their imported name.
+    {
+      options,
+      code: `import { AccordionItem as Item, AccordionTrigger as Trigger, AccordionPanel as Panel } from "@acme/accordion";\n<Accordion><Item><Trigger /><Panel /></Item></Accordion>`,
+    },
+    // The parts come from a component rendered inside (resolved through imports).
+    { options, filename, code: `import { FaqItem } from "./faq-item";\n<Accordion><FaqItem question="Q" answer="A" /></Accordion>` },
+    {
+      options,
+      code: `function Row() { return <AccordionItem><AccordionTrigger /><AccordionPanel /></AccordionItem>; }\n<Accordion><Row /></Accordion>`,
+    },
+    // Content that can't be seen: wrappers passing children or props through.
+    { options, code: `function Faq({ children }) { return <Accordion>{children}</Accordion>; }` },
+    { options, code: `function Faq(props) { return <Accordion {...props} />; }` },
+    { options, code: `function Faq({ items }) { return <Accordion>{items}</Accordion>; }` },
+    { options, code: `<Accordion>{renderItems()}</Accordion>` },
+    { options, code: `const items = <AccordionItem />;\n<Accordion>{items}</Accordion>` },
+    // Not configured.
+    { options, code: `<Tabs><TabsList /></Tabs>` },
+    { code: `<Accordion><AccordionItem /></Accordion>` },
+    // `@systemic-parts` annotation, with alternatives (`TabsPanel|TabsContent`).
+    { filename, code: tabs + `<Tabs><TabsList><TabsTrigger value="a" /></TabsList><TabsContent value="a" /></Tabs>` },
+  ],
+  invalid: [
+    {
+      options,
+      code: `<Accordion>\n  <AccordionItem>\n    <AccordionTrigger>Can I cancel anytime?</AccordionTrigger>\n  </AccordionItem>\n</Accordion>`,
+      errors: [{ messageId: "missing", data: { name: "Accordion", missing: "`AccordionPanel`" }, line: 1 }],
+    },
+    {
+      options,
+      code: `<Dialog><DialogTitle /></Dialog>`,
+      errors: [{ messageId: "missing", data: { name: "Dialog", missing: "`DialogContent` or `DialogPopup`" } }],
+    },
+    {
+      options,
+      code: `<Select.Root><Select.Value /></Select.Root>`,
+      errors: [{ messageId: "missing", data: { name: "Select.Root", missing: "`Select.Trigger`, `Select.Content`" } }],
+    },
+    // A string variable is not elements.
+    {
+      options,
+      code: `const label = "Q";\n<Accordion><AccordionItem><AccordionTrigger>{label}</AccordionTrigger></AccordionItem></Accordion>`,
+      errors: [{ messageId: "missing", data: { name: "Accordion", missing: "`AccordionPanel`" } }],
+    },
+    // A rendered component that doesn't contain the part.
+    {
+      options,
+      code: `function Header() { return <AccordionTrigger />; }\n<Accordion><AccordionItem><Header /></AccordionItem></Accordion>`,
+      errors: [{ messageId: "missing", data: { name: "Accordion", missing: "`AccordionPanel`" } }],
+    },
+    // From the `@systemic-parts` annotation on the design-system component.
+    {
+      filename,
+      code: tabs + `<Tabs><TabsList><TabsTrigger value="a" /></TabsList></Tabs>`,
+      errors: [{ messageId: "missing", data: { name: "Tabs", missing: "`TabsPanel` or `TabsContent`" } }],
+    },
+  ],
+});

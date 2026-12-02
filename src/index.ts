@@ -4,9 +4,11 @@ import componentOverrides from "./rules/component-overrides.ts";
 import focusVisible from "./rules/focus-visible.ts";
 import inputFontSize from "./rules/input-font-size.ts";
 import noConditionalOverlay from "./rules/no-conditional-overlay.ts";
+import noHardcodedValues from "./rules/no-hardcoded-values.ts";
 import originAwareScale from "./rules/origin-aware-scale.ts";
 import preferTemporal from "./rules/prefer-temporal.ts";
 import preferTemporalOverLibraries from "./rules/prefer-temporal-over-libraries.ts";
+import requiredParts from "./rules/required-parts.ts";
 import tabularNums from "./rules/tabular-nums.ts";
 import preferDvh from "./suggestions/prefer-dvh.ts";
 
@@ -18,10 +20,12 @@ const plugin = definePlugin({
     "focus-visible": focusVisible,
     "input-font-size": inputFontSize,
     "no-conditional-overlay": noConditionalOverlay,
+    "no-hardcoded-values": noHardcodedValues,
     "origin-aware-scale": originAwareScale,
     "prefer-dvh": preferDvh,
     "prefer-temporal": preferTemporal,
     "prefer-temporal-over-libraries": preferTemporalOverLibraries,
+    "required-parts": requiredParts,
     "tabular-nums": tabularNums,
   },
 });

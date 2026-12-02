@@ -4,3 +4,4 @@ export { default as Card } from "./components/card";
 export { Input } from "./components/input";
 export { Surface } from "./components/surface";
 export { Confirm } from "./components/confirm";
+export * from "./components/tabs";

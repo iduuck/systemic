@@ -1,0 +1,55 @@
+# `systemic/no-hardcoded-values`
+
+[← All rules](../../README.md#rules)
+
+| Category | Default | Stylelint |
+| --- | --- | --- |
+| Rule | `warn` | no |
+
+Lengths and colors come from the design system's scales and tokens, not from one-off values. `oxlint --fix` rewrites a length that is on the scale.
+
+```tsx
+<div className="rounded-xl p-[12px]" />   // reported, fixed to `p-3`
+```
+
+> `p-[12px]` hardcodes a length. 12px is `p-3` on the spacing scale.
+
+Reported:
+
+- **Tailwind arbitrary values** with `px` / `rem` lengths or colors: `p-[12px]`, `text-[13px]`, `rounded-[10px]`, `w-[calc(100%-12px)]`, `[height:52px]`, `bg-[#fafafa]`, `text-[rgb(0_0_0/50%)]`, `shadow-[0_1px_2px_rgba(…)]`.
+- **Inline styles and StyleX** (`stylex.create`, including conditional values and pseudo blocks): non-zero numbers and `px` / `rem` strings in length properties (`padding: 12`, `marginTop: "8px"`, `fontSize: "0.875rem"`), and colors (`color: "red"`, `backgroundColor: "#fff"`, `boxShadow: "0 1px 2px #0003"`).
+- **Color attributes**: `fill="#ff0000"`, `stroke`, `color`, `stopColor`, ….
+
+Autofix (classes only), when the value is on the scale:
+
+| Found | Fixed to | Scale |
+| --- | --- | --- |
+| `p-[12px]`, `gap-[0.5rem]`, `mt-[-4px]`, `h-[1px]` | `p-3`, `gap-2`, `-mt-1`, `h-px` | spacing (`spacing` px per step, whole and half steps) |
+| `ring-[3px]`, `border-[1px]`, `border-t-[2px]` | `ring-3`, `border`, `border-t-2` | widths |
+| `rounded-[8px]` | `rounded-lg` | radius (Tailwind's, plus `radii`) |
+| `text-[14px]` | `text-sm` | font size (Tailwind's, plus `fontSizes`) |
+
+Not reported:
+
+- Tokens: `var(…)`, `theme(…)`, `p-(--gutter)`, `calc(100% - var(--sidebar))`, `stylex.defineVars` / token references.
+- Relative and unitless values: `%`, `em`, viewport units, `0`, `z-[60]`, `leading-[1.2]`, `lineHeight: 1.5`, durations.
+- Keywords: `currentColor`, `transparent`, `inherit`, `none`.
+- Plain objects that aren't styles (`const config = { padding: 12 }`).
+
+The design system itself has to define raw values somewhere. Exclude it with `ignore`:
+
+```jsonc
+"systemic/no-hardcoded-values": ["warn", { "ignore": ["src/design-system/**"], "allow": ["h-[1px]"] }]
+```
+
+| Option | Default |
+| --- | --- |
+| `spacing` | `4` (px per spacing step) |
+| `radii` | `{}`, merged over Tailwind's radius scale |
+| `fontSizes` | `{}`, merged over Tailwind's font sizes |
+| `lengths` / `colors` | `true` |
+| `allow` | `[]`: classes or values, `*` wildcards |
+| `ignore` | `[]`: file globs relative to the package root |
+| `attributes`, `callees`, `styleAttributes` | see [styling](../styling.md) |
+
+Inspired by `no-raw-values` from [Outtrue](https://jakub.kr/outtrue) by Jakub Krehel.
