@@ -19,6 +19,7 @@ it("reports the expected diagnostics through the oxlint CLI", () => {
     .sort();
 
   expect(summary).toEqual([
+    "10:7 warning system(tabular-nums)",
     "6:22 warning system(prefer-dvh)",
     "7:31 error system(component-overrides)",
     "7:40 error system(component-overrides)",
