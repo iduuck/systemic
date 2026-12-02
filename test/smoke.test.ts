@@ -12,20 +12,21 @@ it("reports the expected diagnostics through the oxlint CLI", () => {
     { cwd: root, encoding: "utf8" },
   );
   const { diagnostics } = JSON.parse(result.stdout) as {
-    diagnostics: { code: string; severity: string; labels: { span: { line: number; column: number } }[] }[];
+    diagnostics: { code: string; severity: string; filename: string; labels: { span: { line: number; column: number } }[] }[];
   };
   const summary = diagnostics
-    .map((d) => `${d.labels[0]?.span.line}:${d.labels[0]?.span.column} ${d.severity} ${d.code}`)
+    .map((d) => `${path.basename(d.filename)}:${d.labels[0]?.span.line}:${d.labels[0]?.span.column} ${d.severity} ${d.code}`)
     .sort();
 
   expect(summary).toEqual([
-    "10:7 warning system(tabular-nums)",
-    "6:22 warning system(prefer-dvh)",
-    "7:31 error system(component-overrides)",
-    "7:40 error system(component-overrides)",
-    "7:51 error system(component-overrides)",
-    "7:51 error system(focus-visible)",
-    "7:65 error system(component-overrides)",
-    "8:10 warning system(animated-icon-swap)",
+    "menu.tsx:6:7 error system(origin-aware-scale)",
+    "page.tsx:10:7 warning system(tabular-nums)",
+    "page.tsx:6:22 warning system(prefer-dvh)",
+    "page.tsx:7:31 error system(component-overrides)",
+    "page.tsx:7:40 error system(component-overrides)",
+    "page.tsx:7:51 error system(component-overrides)",
+    "page.tsx:7:51 error system(focus-visible)",
+    "page.tsx:7:65 error system(component-overrides)",
+    "page.tsx:8:10 warning system(animated-icon-swap)",
   ]);
 });
