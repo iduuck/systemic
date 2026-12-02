@@ -143,7 +143,8 @@ export default defineRule({
                 if (matches(token.utility)) continue;
                 context.report({
                   messageId: "classNotAllowed",
-                  loc: classLoc(context, literal, token),
+                  // Report where the classes are passed, not where a shared variable defines them.
+                  loc: literal.via ? literal.via.loc : classLoc(context, literal, token),
                   data: { component, allowed: list(allowed), found: token.raw },
                 });
               }
