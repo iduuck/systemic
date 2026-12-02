@@ -1,0 +1,7 @@
+.menu[data-side] {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+  transition: transform 150ms;
+}
+.menu[data-state="closed"] {
+  transform: scale(0.95);
+}

@@ -1,0 +1,4 @@
+.page {
+  /* expect-next-line: systemic/prefer-dvh */
+  min-height: 100vh;
+}

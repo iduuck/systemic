@@ -64,10 +64,20 @@ Each rule has its own page in [docs/rules](docs/rules) with examples, what is an
 
 ```sh
 pnpm install
-pnpm test         # rule tests + Oxlint / Stylelint CLI smoke tests on examples/
+pnpm test         # rule tests + the examples check below
+pnpm examples     # run Oxlint and Stylelint on examples/ and compare with the expected diagnostics
 pnpm typecheck
 pnpm example      # lint examples/ with both Oxlint presets
 pnpm example:css  # lint examples/ CSS with the Stylelint preset
 ```
 
-CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs typecheck, lint and tests on every push to `main` and on pull requests.
+Every rule has a folder in [`examples/src/rules`](examples/src/rules) with `invalid.*` and `valid.*` files (plus `.css` for rules with a Stylelint counterpart). Each expected diagnostic is marked on the line above:
+
+```tsx
+{/* expect-next-line: systemic/component-overrides */}
+<Button className="bg-red-500">Save</Button>
+```
+
+`pnpm examples` fails when a diagnostic is missing, when one shows up without a comment (so `valid.*` files must stay clean), or when a rule has no examples.
+
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs typecheck, lint, tests and the examples check on every push to `main` and on pull requests.

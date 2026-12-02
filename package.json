@@ -13,7 +13,8 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "NODE_OPTIONS=--max-old-space-size=8192 tsc --noEmit",
-    "lint": "oxlint src test",
+    "lint": "oxlint src test scripts",
+    "examples": "node scripts/check-examples.ts",
     "example": "oxlint -c examples/.oxlintrc.json examples",
     "example:css": "stylelint --config examples/stylelint.config.mjs 'examples/**/*.css'"
   },

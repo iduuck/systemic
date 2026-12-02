@@ -1,0 +1,7 @@
+.menu[data-side] {
+  transition: transform 150ms;
+}
+.menu[data-state="closed"] {
+  /* expect-next-line: systemic/origin-aware-scale */
+  transform: scale(0.95);
+}

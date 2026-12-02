@@ -1,0 +1,4 @@
+.search input {
+  /* expect-next-line: systemic/input-font-size */
+  font-size: 14px;
+}
