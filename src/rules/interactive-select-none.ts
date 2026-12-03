@@ -2,7 +2,7 @@ import { defineRule, type ESTree } from "@oxlint/plugins";
 import { type ClassOptions, DEFAULT_ATTRIBUTES, DEFAULT_CALLEES, classLiteralsOfAttribute, splitClasses } from "../utils/classes.ts";
 import { fileMatches } from "../utils/files.ts";
 import { INTERACTIVE_ROLES } from "../utils/hit-slop.ts";
-import { appendClassFix, attribute, classAttributeOf, hasClickHandler, mayCarryClasses, stringAttribute } from "../utils/jsx.ts";
+import { appendClassFix, attribute, classAttributeOf, mayCarryClasses, stringAttribute } from "../utils/jsx.ts";
 import { DEFAULT_STYLE_ATTRIBUTES, type StyleOptions, StyleResolver, propertyKey } from "../utils/styles.ts";
 
 interface Options extends ClassOptions, StyleOptions {
@@ -51,20 +51,20 @@ export default defineRule({
 
     /**
      * Intrinsic elements with a label you click: `"control"` for buttons, summaries, links without
-     * `href` and interactive roles, `"handler"` for any other element with `onClick`. Components set
-     * it where they render the element.
+     * `href` and interactive roles, `"handler"` for any other element with `onClick`. Only `onClick`:
+     * `onMouseDown` / `onPointerDown` alone are usually wrappers that stop propagation. Components
+     * set it where they render the element.
      */
     function clickable(element: ESTree.JSXOpeningElement): "control" | "handler" | null {
       if (element.name.type !== "JSXIdentifier" || !/^[a-z]/.test(element.name.name)) return null;
       const tag = element.name.name;
       if (stringAttribute(element, "aria-hidden") === "true") return null;
       // Links with `href` are content: their text stays copyable. Inputs and selects have no label to select.
-      if (tag === "a") return !attribute(element, "href") && hasClickHandler(element) ? "control" : null;
+      if (tag === "a") return !attribute(element, "href") && attribute(element, "onClick") ? "control" : null;
       if (tag === "input" || tag === "select" || tag === "textarea" || tag === "option") return null;
       if (tag === "button" || tag === "summary") return "control";
       const role = stringAttribute(element, "role");
       if (role && INTERACTIVE_ROLES.has(role)) return SKIPPED_ROLES.has(role) ? null : "control";
-      // Only `onClick`: `onMouseDown` / `onPointerDown` alone are usually wrappers that stop propagation.
       return attribute(element, "onClick") ? "handler" : null;
     }
 

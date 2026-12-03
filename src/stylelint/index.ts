@@ -720,6 +720,8 @@ const interactiveSelectNone: Rule = (primary) => (root, result) => {
   const controls = new Map<string, { rule: CssRule | null; rank: number; userSelect: boolean }>();
   /** Rules with a selector that isn't a control (`.icon-button, .nav-link`): a fix there would reach it too. */
   const mixed = new Set<CssRule>();
+  /** The control classes each rule styles. */
+  const ruleControls = new Map<CssRule, string[]>();
   /** Where a fix applies most widely: outside `@media` / `@supports`, then the bare class over `.toolbar .icon-button`. */
   const rankOf = (rule: CssRule, raw: string, compound: string) => (insideConditionalAtRule(rule) ? 0 : 2) + (raw.trim() === compound ? 1 : 0);
 
@@ -732,6 +734,7 @@ const interactiveSelectNone: Rule = (primary) => (root, result) => {
         mixed.add(rule);
         continue;
       }
+      ruleControls.set(rule, [...(ruleControls.get(rule) ?? []), base]);
       const declared = (rule.nodes ?? []).some((child) => child.type === "decl" && /^(-webkit-)?user-select$/.test(child.prop));
       const applied = (rule.nodes ?? []).some(
         (child) => child.type === "atrule" && child.name === "apply" && child.params.split(/\s+/).some((token) => /^select-(none|text|all|auto)$/.test(parseClass(token).utility)),
@@ -754,8 +757,9 @@ const interactiveSelectNone: Rule = (primary) => (root, result) => {
     missing.set(rule, [...(missing.get(rule) ?? []), selector]);
   }
   for (const [rule, selectors] of missing) {
-    // A rule that also styles something else (`.icon-button, .nav-link`) is reported without a fix: it would reach the link too.
-    const others = mixed.has(rule);
+    // No fix for a rule that also styles a link (`.icon-button, .nav-link`) or a control with its own
+    // `user-select` (`.copy-button { user-select: text }`): the fix would override it.
+    const others = mixed.has(rule) || (ruleControls.get(rule) ?? []).some((base) => controls.get(base)?.userSelect);
     report({
       ruleName: INTERACTIVE_SELECT_NONE,
       result,

@@ -28,6 +28,7 @@ ruleTester.run("interactive-select-none", rule, {
     `<span aria-hidden="true" onClick={close} />`,
     // Pointer and mouse handlers alone are usually wrappers that stop propagation.
     `<div onMouseDown={(event) => event.stopPropagation()}>Content</div>`,
+    `<a onMouseDown={stop}>Content</a>`,
     // Classes from props, or props spread after the class attribute.
     `function Trigger({ className, ...props }) { return <button className={cn("px-3", className)} {...props} />; }`,
     `function Trigger(props) { return <button className={props.className} />; }`,

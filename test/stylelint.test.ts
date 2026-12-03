@@ -278,6 +278,8 @@ describe("systomic/interactive-select-none (stylelint)", () => {
     expect((await lint(grouped, { rules, fix: true })).code).toBe(".icon-button, .close-button { width: 32px; -webkit-user-select: none; user-select: none; }");
     const withLink = ".icon-button, .nav-link { width: 32px; }";
     expect((await lint(withLink, { rules, fix: true })).code).toBe(withLink);
+    const withCopy = ".copy-button { user-select: text; }\n.copy-button, .close-button { padding: 4px; }";
+    expect((await lint(withCopy, { rules, fix: true })).code).toBe(withCopy);
     const withState = ".icon-button, .icon-button:hover { width: 32px; }";
     expect((await lint(withState, { rules, fix: true })).code).toBe(".icon-button, .icon-button:hover { width: 32px; -webkit-user-select: none; user-select: none; }");
   });
