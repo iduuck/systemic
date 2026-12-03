@@ -5,7 +5,7 @@
 
 import { CLAUDE_LOGO } from "./brand-icons";
 
-const SITE = (import.meta.env.SITE ?? "https://systemic.dev").replace(/\/$/, "");
+const SITE = (import.meta.env.SITE ?? "https://systomic.dev").replace(/\/$/, "");
 
 export const AGENT_PROMPT = `Set up systomic in this project. systomic is an Oxlint plugin (with a Stylelint companion) that checks UI code against the design system. Docs for agents: ${SITE}/llms.txt (every page is also available as Markdown at its URL + ".md"). Read ${SITE}/installation.md and ${SITE}/configuration.md before you change anything.
 
