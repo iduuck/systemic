@@ -696,6 +696,94 @@ interactiveCursor.ruleName = INTERACTIVE_CURSOR;
 interactiveCursor.messages = cursorMessages;
 interactiveCursor.meta = { url: "https://github.com/iduuck/systomic/blob/main/docs/rules/interactive-cursor.md", fixable: true };
 
+// ---------------------------------------------------------------------------------------------
+// systomic/interactive-select-none
+
+const INTERACTIVE_SELECT_NONE = "systomic/interactive-select-none";
+
+const selectNoneMessages = ruleMessages(INTERACTIVE_SELECT_NONE, {
+  missingSelectNone: (selector: string) =>
+    `\`${selector}\` styles a clickable element but sets no \`user-select\`. A double click or a drag across it selects its label: add \`-webkit-user-select: none; user-select: none\` (Safari needs the prefix).`,
+});
+
+/**
+ * The class in a compound that names a control other than a link, without a BEM modifier
+ * (`.button--primary` → `.button`). Link text is content people copy, so `.nav-link` stays
+ * selectable; a class with another control word is a control: `.link-button`, `.btn-link`.
+ */
+const selectNoneControl = (compound: string): string | null => {
+  for (const [, name] of compound.matchAll(/\.([\w-]+)/g)) {
+    if (isInteractiveName(kebabName(name as string).replace(/(^|-)link(?=-|$)/g, "$1x"))) return `.${(name as string).replace(/--.*$/, "")}`;
+  }
+  return null;
+};
+
+/** Class selectors that name a control (`.icon-button`, `.tab-trigger`) need `user-select` in one of their rules. */
+const interactiveSelectNone: Rule = (primary) => (root, result) => {
+  if (!validateOptions(result, INTERACTIVE_SELECT_NONE, { actual: primary })) return;
+  /** Class compound without states (`.icon-button`) → its stateless rule, if any, and whether any of its rules sets `user-select`. */
+  const controls = new Map<string, { rule: CssRule | null; rank: number; userSelect: boolean }>();
+  /** Rules with a selector that isn't a control (`.icon-button, .nav-link`): a fix there would reach it too. */
+  const mixed = new Set<CssRule>();
+  /** The control classes each rule styles. */
+  const ruleControls = new Map<CssRule, string[]>();
+  /** Where a fix applies most widely: outside `@media` / `@supports`, then the bare class over `.toolbar .icon-button`. */
+  const rankOf = (rule: CssRule, raw: string, compound: string) => (insideConditionalAtRule(rule) ? 0 : 2) + (raw.trim() === compound ? 1 : 0);
+
+  root.walkRules((rule) => {
+    for (const raw of resolveSelector(rule).split(",")) {
+      const compound = raw.trim().split(/\s*[\s>+~]\s*/).at(-1) ?? "";
+      // Only class selectors; `button` / `[role=…]` rules are resets that may live in another file.
+      // Modifiers count toward their control: `.icon-button.is-active`, `.button--primary` and
+      // `.icon-button:hover` are states of `.icon-button`, not controls of their own.
+      const base = selectNoneControl(compound.replace(/::?[\w-]+(\([^)]*\))?/g, "").replace(/\[[^\]]*\]/g, ""));
+      if (!base) {
+        mixed.add(rule);
+        continue;
+      }
+      ruleControls.set(rule, [...(ruleControls.get(rule) ?? []), base]);
+      const declared = (rule.nodes ?? []).some((child) => child.type === "decl" && /^(-webkit-)?user-select$/.test(child.prop));
+      const applied = (rule.nodes ?? []).some(
+        (child) => child.type === "atrule" && child.name === "apply" && child.params.split(/\s+/).some((token) => /^select-(none|text|all|auto)$/.test(parseClass(token).utility)),
+      );
+      const entry = controls.get(base) ?? { rule: null, rank: -1, userSelect: false };
+      if (base === compound && rankOf(rule, raw, compound) > entry.rank) {
+        entry.rule = rule;
+        entry.rank = rankOf(rule, raw, compound);
+      }
+      entry.userSelect ||= declared || applied;
+      controls.set(base, entry);
+    }
+  });
+
+  /** One report per CSS rule, naming its unset control selectors (`.icon-button, .close-button { … }`). */
+  const missing = new Map<CssRule, string[]>();
+  for (const [selector, { rule, userSelect }] of controls) {
+    // Only selectors with a stateless rule here: `.button:focus` alone styles a state of a control defined elsewhere.
+    if (!rule || userSelect) continue;
+    missing.set(rule, [...(missing.get(rule) ?? []), selector]);
+  }
+  for (const [rule, selectors] of missing) {
+    // No fix for a rule that also styles a link (`.icon-button, .nav-link`) or a control with its own
+    // `user-select` (`.copy-button { user-select: text }`): the fix would override it.
+    const others = mixed.has(rule) || (ruleControls.get(rule) ?? []).some((base) => controls.get(base)?.userSelect);
+    report({
+      ruleName: INTERACTIVE_SELECT_NONE,
+      result,
+      node: rule,
+      message: selectNoneMessages.missingSelectNone(selectors.join(", ")),
+      fix: others
+        ? undefined
+        : () => {
+            rule.append({ prop: "-webkit-user-select", value: "none" }, { prop: "user-select", value: "none" });
+          },
+    });
+  }
+};
+interactiveSelectNone.ruleName = INTERACTIVE_SELECT_NONE;
+interactiveSelectNone.messages = selectNoneMessages;
+interactiveSelectNone.meta = { url: "https://github.com/iduuck/systomic/blob/main/docs/rules/interactive-select-none.md", fixable: true };
+
 export default [
   createPlugin(INPUT_FONT_SIZE, inputFontSize),
   createPlugin(FOCUS_VISIBLE, focusVisible),
@@ -707,4 +795,5 @@ export default [
   createPlugin(HIT_SLOP, hitSlop),
   createPlugin(MAX_BLUR, maxBlur),
   createPlugin(INTERACTIVE_CURSOR, interactiveCursor),
+  createPlugin(INTERACTIVE_SELECT_NONE, interactiveSelectNone),
 ];

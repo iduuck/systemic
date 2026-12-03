@@ -9,6 +9,7 @@ import enforceSkeleton from "./rules/enforce-skeleton.ts";
 import focusVisible from "./rules/focus-visible.ts";
 import hitSlop from "./rules/hit-slop.ts";
 import interactiveCursor from "./rules/interactive-cursor.ts";
+import interactiveSelectNone from "./rules/interactive-select-none.ts";
 import inputFontSize from "./rules/input-font-size.ts";
 import maxBlur from "./suggestions/max-blur.ts";
 import noConditionalOverlay from "./rules/no-conditional-overlay.ts";
@@ -34,6 +35,7 @@ const plugin = definePlugin({
     "hit-slop": hitSlop,
     "input-font-size": inputFontSize,
     "interactive-cursor": interactiveCursor,
+    "interactive-select-none": interactiveSelectNone,
     "max-blur": maxBlur,
     "no-conditional-overlay": noConditionalOverlay,
     "no-hardcoded-values": noHardcodedValues,

@@ -202,10 +202,26 @@ export const rules: Rule[] = [
     fix: "autofix",
     summary: "Clickable elements with a cursor that doesn't match the rest of the product.",
     lede: "Some products show the hand on everything you can click, others keep the arrow like native buttons. Either works; a mix of both doesn't. Pick one and every clickable element follows it.",
-    related: ["hit-slop", "focus-visible"],
+    related: ["hit-slop", "interactive-select-none"],
     demo: {
       before: 'className="px-3 py-1.5"',
       after: 'className="px-3 py-1.5 cursor-pointer"',
+    },
+  },
+  {
+    id: "interactive-select-none",
+    title: "Interactive select none",
+    group: "styling",
+    preset: "rule",
+    severity: "warn",
+    stylelint: false,
+    fix: "autofix",
+    summary: "Clickable elements whose label a double click selects.",
+    lede: "Double-click a button or drag across a tab and its label turns blue, like text in a document. Native controls never do that. `select-none` keeps it a control.",
+    related: ["interactive-cursor", "hit-slop"],
+    demo: {
+      before: 'className="px-3 py-1.5"',
+      after: 'className="px-3 py-1.5 select-none"',
     },
   },
   {

@@ -249,3 +249,52 @@ describe("systomic/interactive-cursor (stylelint)", () => {
     );
   });
 });
+
+describe("systomic/interactive-select-none (stylelint)", () => {
+  it("control classes need user-select in one of their rules", async () => {
+    const code = [
+      ".icon-button { width: 32px; }",
+      ".tab-trigger { padding: 4px; }",
+      ".tab-trigger:active { -webkit-user-select: none; user-select: none; }",
+      ".menu-trigger { @apply px-2 select-none; }",
+      ".copy-button { user-select: text; }",
+      ".card { padding: 16px; }",
+      "button { font: inherit; }",
+      ".close-button:disabled { opacity: 0.5; }",
+      ".nav-link { color: blue; }",
+      ".footerLink { color: blue; }",
+      ".link-button { color: blue; }",
+    ].join("\n");
+    // Opt-in: not in the preset, since a global reset may set it. Links are content: their text stays selectable.
+    const rules = { "systomic/interactive-select-none": [true, { severity: "warning" }] };
+    expect((await lint(code, { rules })).warnings).toEqual(["1:systomic/interactive-select-none:warning", "11:systomic/interactive-select-none:warning"]);
+    expect((await lint(".icon-button { width: 32px; }", { rules, fix: true })).code).toBe(".icon-button { width: 32px; -webkit-user-select: none; user-select: none; }");
+  });
+
+  it("reports a rule once, fixes it once, and not when it also styles a link", async () => {
+    const rules = { "systomic/interactive-select-none": [true, { severity: "warning" }] };
+    const grouped = ".icon-button, .close-button { width: 32px; }";
+    expect((await lint(grouped, { rules })).warnings).toEqual(["1:systomic/interactive-select-none:warning"]);
+    expect((await lint(grouped, { rules, fix: true })).code).toBe(".icon-button, .close-button { width: 32px; -webkit-user-select: none; user-select: none; }");
+    const withLink = ".icon-button, .nav-link { width: 32px; }";
+    expect((await lint(withLink, { rules, fix: true })).code).toBe(withLink);
+    const withCopy = ".copy-button { user-select: text; }\n.copy-button, .close-button { padding: 4px; }";
+    expect((await lint(withCopy, { rules, fix: true })).code).toBe(withCopy);
+    const withState = ".icon-button, .icon-button:hover { width: 32px; }";
+    expect((await lint(withState, { rules, fix: true })).code).toBe(".icon-button, .icon-button:hover { width: 32px; -webkit-user-select: none; user-select: none; }");
+  });
+
+  it("counts modifier classes toward their control", async () => {
+    const rules = { "systomic/interactive-select-none": [true, { severity: "warning" }] };
+    const code = [".icon-button { width: 32px; user-select: none; }", ".icon-button.is-active { color: red; }", ".button--primary { color: red; }", ".button { padding: 4px; }"].join("\n");
+    expect((await lint(code, { rules })).warnings).toEqual(["4:systomic/interactive-select-none:warning"]);
+  });
+
+  it("fixes the bare top-level rule, not one inside @media or under a parent", async () => {
+    const rules = { "systomic/interactive-select-none": [true, { severity: "warning" }] };
+    const code = ".toolbar .icon-button { width: 28px; }\n@media (min-width: 640px) { .icon-button { width: 40px; } }\n.icon-button { width: 32px; }";
+    expect((await lint(code, { rules, fix: true })).code).toBe(
+      ".toolbar .icon-button { width: 28px; }\n@media (min-width: 640px) { .icon-button { width: 40px; } }\n.icon-button { width: 32px; -webkit-user-select: none; user-select: none; }",
+    );
+  });
+});

@@ -2,6 +2,7 @@ import { defineRule, type ESTree, type Fixer, type Node } from "@oxlint/plugins"
 import { type ClassLiteral, type ClassOptions, DEFAULT_ATTRIBUTES, DEFAULT_CALLEES, classLiteralsOfAttribute, classLoc, splitClasses } from "../utils/classes.ts";
 import { fileMatches } from "../utils/files.ts";
 import { INTERACTIVE_ROLES } from "../utils/hit-slop.ts";
+import { appendClassFix, attribute, classAttributeOf, hasClickHandler, mayCarryClasses, stringAttribute } from "../utils/jsx.ts";
 import { DEFAULT_STYLE_ATTRIBUTES, type StyleOptions, StyleResolver, propertyKey, staticStyleValue } from "../utils/styles.ts";
 
 type Cursor = "pointer" | "default";
@@ -13,37 +14,9 @@ interface Options extends ClassOptions, StyleOptions {
   ignore?: string[];
 }
 
-export const CLICK_HANDLERS = new Set(["onClick", "onPointerDown", "onPointerUp", "onMouseDown", "onMouseUp"]);
 /** Input types you click; text-like inputs keep their text cursor. */
 const CLICKABLE_INPUTS = new Set(["checkbox", "radio", "submit", "button", "reset", "file", "range", "color", "image"]);
-/** Props a component passes its classes through (`className={className}`): what they hold isn't visible here. */
-const PASSTHROUGH = /^(className|class|classes|classNames)$/;
 const CURSOR_CLASS = /^cursor-(.+)$/;
-
-function attribute(element: ESTree.JSXOpeningElement, name: string): ESTree.JSXAttribute | null {
-  for (const attr of element.attributes) {
-    if (attr.type === "JSXAttribute" && attr.name.type === "JSXIdentifier" && attr.name.name === name) return attr;
-  }
-  return null;
-}
-
-function stringAttribute(element: ESTree.JSXOpeningElement, name: string): string | null {
-  const value = attribute(element, name)?.value;
-  return value?.type === "Literal" && typeof value.value === "string" ? value.value : null;
-}
-
-/** Whether an expression passes classes through from props (`className`, `props.className`), anywhere but as a callee. */
-function passesThrough(node: ESTree.Node | null | undefined): boolean {
-  if (!node || typeof node !== "object") return false;
-  if (node.type === "Identifier") return PASSTHROUGH.test(node.name);
-  if (node.type === "MemberExpression") return (!node.computed && node.property.type === "Identifier" && PASSTHROUGH.test(node.property.name)) || passesThrough(node.object);
-  for (const [key, value] of Object.entries(node)) {
-    if (key === "parent" || key === "loc" || key === "range" || key === "callee") continue;
-    const children = Array.isArray(value) ? value : [value];
-    if (children.some((child) => child && typeof child === "object" && typeof child.type === "string" && passesThrough(child))) return true;
-  }
-  return false;
-}
 
 export default defineRule({
   meta: {
@@ -86,12 +59,12 @@ export default defineRule({
       const tag = element.name.name;
       if (stringAttribute(element, "aria-hidden") === "true") return false;
       // Links with `href` already get the pointer from the browser.
-      if (tag === "a") return !attribute(element, "href") && element.attributes.some((attr) => attr.type === "JSXAttribute" && attr.name.type === "JSXIdentifier" && CLICK_HANDLERS.has(attr.name.name));
+      if (tag === "a") return !attribute(element, "href") && hasClickHandler(element);
       if (tag === "button" || tag === "select" || tag === "summary") return true;
       if (tag === "input") return CLICKABLE_INPUTS.has(stringAttribute(element, "type") ?? "text");
       const role = stringAttribute(element, "role");
       if (role && INTERACTIVE_ROLES.has(role) && role !== "scrollbar") return true;
-      return element.attributes.some((attr) => attr.type === "JSXAttribute" && attr.name.type === "JSXIdentifier" && CLICK_HANDLERS.has(attr.name.name));
+      return hasClickHandler(element);
     }
 
     /** Cursor values set through `style` / StyleX on the element, with their nodes. */
@@ -134,7 +107,7 @@ export default defineRule({
       JSXOpeningElement(element: ESTree.JSXOpeningElement) {
         if (!isClickable(element)) return;
         const name = (element.name as ESTree.JSXIdentifier).name;
-        const classAttribute = attributes.map((attr) => attribute(element, attr)).find(Boolean) ?? null;
+        const classAttribute = classAttributeOf(element, attributes);
         const literals = classAttribute ? classLiteralsOfAttribute(context, classAttribute, callees) : [];
         const cursorTokens = literals.flatMap((literal) =>
           splitClasses(literal.value)
@@ -162,20 +135,8 @@ export default defineRule({
 
         // Pointer: any cursor class or style counts as a decision (`cursor-grab` on a handle, `cursor-not-allowed`).
         if (cursorTokens.length > 0 || cursors.length > 0) return;
-        // Classes passed in from props, or spread props after the class attribute, may set it.
-        const classExpression = classAttribute?.value?.type === "JSXExpressionContainer" ? (classAttribute.value.expression as ESTree.Node) : null;
-        if (passesThrough(classExpression)) return;
-        const attributeIndex = classAttribute ? element.attributes.indexOf(classAttribute) : -1;
-        if (element.attributes.some((attr, index) => attr.type === "JSXSpreadAttribute" && index > attributeIndex && !styles.objectsOf(attr.argument).length)) return;
-
-        const value = classAttribute?.value;
-        let fix: ((fixer: Fixer) => ReturnType<Fixer["insertTextAfter"]>) | undefined;
-        if (value?.type === "Literal" && typeof value.value === "string") {
-          const separator = value.value.trim() === "" ? "" : " ";
-          fix = (fixer) => fixer.insertTextBeforeRange([value.end - 1, value.end - 1], `${separator}cursor-pointer`);
-        } else if (!classAttribute) {
-          fix = (fixer) => fixer.insertTextAfter(element.name as Node, ` ${attributes[0] ?? "className"}="cursor-pointer"`);
-        }
+        if (mayCarryClasses(element, classAttribute, styles)) return;
+        const fix = appendClassFix(element, classAttribute, attributes, "cursor-pointer");
         context.report({ messageId: "missingPointer", node: element.name, data: { name }, fix });
       },
     };

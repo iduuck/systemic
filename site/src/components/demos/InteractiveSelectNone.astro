@@ -1,0 +1,188 @@
+---
+import BeforeAfter from "../BeforeAfter.astro";
+import { ruleById } from "../../lib/rules";
+
+// A toolbar of three controls. A cursor double-clicks each one in turn. Before: every double
+// click selects the label, like text in a document. After: the controls stay controls. The real
+// controls carry the same user-select, so double-clicking them yourself shows the same thing.
+const rule = ruleById.get("interactive-select-none")!;
+const controls = ["Undo", "Preview", "Publish"];
+---
+
+<BeforeAfter rule={rule} motion>
+  {
+    (["before", "after"] as const).map((slot) => (
+      <div slot={slot} class:list={["isn-scene", slot]} data-isn>
+        <div class="isn-bar">
+          {controls.map((label) => (
+            <button type="button" class="isn-control" data-isn-target>
+              <span class="isn-label">{label}</span>
+            </button>
+          ))}
+        </div>
+        <span class="isn-cursor" aria-hidden="true">
+          <svg viewBox="0 0 16 20">
+            <path
+              d="M1.5 1.5v14.2l3.6-3.4 2.4 5.6 2.5-1.1-2.4-5.5h5z"
+              fill="var(--text)"
+              stroke="var(--surface)"
+              stroke-width="1.2"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </span>
+      </div>
+    ))
+  }
+</BeforeAfter>
+
+<style>
+  .isn-scene {
+    position: relative;
+    padding: var(--space-6) var(--space-4);
+  }
+
+  .isn-bar {
+    display: flex;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .isn-control {
+    height: 30px;
+    padding: 0 var(--space-3);
+    /* Concentric with the bar: 14px − 4px. */
+    border-radius: calc(var(--radius-lg) - var(--space-1));
+    background: none;
+    color: var(--text-2);
+    font: inherit;
+    font-size: var(--text-sm);
+    cursor: pointer;
+    transition: transform calc(80ms * var(--demo-speed, 1)) var(--ease-out);
+  }
+
+  .isn-control:hover,
+  .isn-control[data-hover] {
+    background: var(--muted);
+  }
+
+  .isn-control[data-press] {
+    transform: scale(0.96);
+  }
+
+  /* Before: the label is text you can select. After: it isn't. */
+  .before .isn-control {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  .after .isn-control {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .isn-label[data-selected] {
+    background: var(--accent-soft);
+    color: var(--text);
+  }
+
+  .isn-cursor {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 16px;
+    height: 20px;
+    pointer-events: none;
+    transform: translate(var(--x, 0), var(--y, 0));
+    transition: transform calc(450ms * var(--demo-speed, 1)) var(--ease-in-out);
+    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.2));
+  }
+
+  .isn-cursor svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .isn-cursor,
+    .isn-control {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  for (const demo of document.querySelectorAll<HTMLElement>("[data-demo]")) {
+    const scenes = [...demo.querySelectorAll<HTMLElement>("[data-isn]")];
+    if (!scenes.length) continue;
+
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    let visible = false;
+    let index = -1;
+    const speed = () => (demo.dataset.slow === "true" ? 4 : 1);
+    const clear = () => {
+      timers.forEach(clearTimeout);
+      timers = [];
+    };
+    const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms * speed()));
+
+    const reset = (scene: HTMLElement) => {
+      for (const target of scene.querySelectorAll<HTMLElement>("[data-isn-target]")) {
+        target.removeAttribute("data-hover");
+        target.removeAttribute("data-press");
+        target.querySelector(".isn-label")!.removeAttribute("data-selected");
+      }
+    };
+
+    // Moves each scene's fake cursor onto a control and double-clicks it. The label shows as
+    // selected only where the control's real user-select would allow it.
+    function doubleClick(i: number) {
+      for (const scene of scenes) {
+        reset(scene);
+        const target = scene.querySelectorAll<HTMLElement>("[data-isn-target]")[i];
+        const cursor = scene.querySelector<HTMLElement>(".isn-cursor")!;
+        const box = scene.getBoundingClientRect();
+        const r = target.getBoundingClientRect();
+        cursor.style.setProperty("--x", `${r.left - box.left + r.width * 0.5}px`);
+        cursor.style.setProperty("--y", `${r.top - box.top + r.height * 0.45}px`);
+        later(() => target.toggleAttribute("data-hover", true), 420);
+        for (const at of [500, 640]) {
+          later(() => target.toggleAttribute("data-press", true), at);
+          later(() => target.removeAttribute("data-press"), at + 80);
+        }
+        later(() => {
+          const style = getComputedStyle(target) as CSSStyleDeclaration & { webkitUserSelect?: string };
+          const selectable = (style.userSelect || style.webkitUserSelect) !== "none";
+          target.querySelector(".isn-label")!.toggleAttribute("data-selected", selectable);
+        }, 720);
+      }
+    }
+
+    const cycle = () => {
+      if (!visible) return;
+      index = (index + 1) % scenes[0].querySelectorAll("[data-isn-target]").length;
+      doubleClick(index);
+      later(cycle, 1600);
+    };
+
+    const restart = () => {
+      clear();
+      index = -1;
+      scenes.forEach(reset);
+      later(cycle, 300);
+    };
+
+    demo.addEventListener("demo:replay", restart);
+    demo.addEventListener("demo:speed", () => visible && restart());
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) restart();
+      else clear();
+    }).observe(demo);
+  }
+</script>
