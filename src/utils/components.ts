@@ -8,7 +8,7 @@ export interface ResolvedPolicy {
   file: string;
 }
 
-/** `@systemic-allow` policy of a component used in `current`, declared locally or imported. */
+/** `@systomic-allow` policy of a component used in `current`, declared locally or imported. */
 export function policyOfComponent(current: ParsedModule, local: string, settings: ResolveSettings): ResolvedPolicy | null {
   const found = findDeclaration(current, local, settings);
   if (!found) return null;
@@ -19,7 +19,7 @@ export function policyOfComponent(current: ParsedModule, local: string, settings
   return null;
 }
 
-/** Whether a component used in `current` carries a tag like `@systemic-overlay` in the comment above its declaration. */
+/** Whether a component used in `current` carries a tag like `@systomic-overlay` in the comment above its declaration. */
 export function componentHasTag(current: ParsedModule, local: string, tag: string, settings: ResolveSettings): boolean {
   const found = findDeclaration(current, local, settings);
   if (!found) return false;
@@ -31,7 +31,7 @@ export function componentHasTag(current: ParsedModule, local: string, tag: strin
 }
 
 /**
- * Values of a tag like `@systemic-parts A B|C` in the comment above a component's declaration,
+ * Values of a tag like `@systomic-parts A B|C` in the comment above a component's declaration,
  * one array per tag line. `null` when the component has no such tag.
  */
 export function componentTagValues(

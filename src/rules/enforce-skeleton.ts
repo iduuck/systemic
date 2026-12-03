@@ -107,7 +107,7 @@ export default defineRule({
   meta: {
     type: "suggestion",
     docs: {
-      url: "https://github.com/iduuck/systemic/blob/main/docs/rules/enforce-skeleton.md",
+      url: "https://github.com/iduuck/systomic/blob/main/docs/rules/enforce-skeleton.md",
       description: "Loading content renders a skeleton with its final size, not nothing: content that pops in shifts the layout.",
     },
     messages: {

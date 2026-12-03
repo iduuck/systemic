@@ -70,7 +70,7 @@ export default defineRule({
   meta: {
     type: "suggestion",
     docs: {
-      url: "https://github.com/iduuck/systemic/blob/main/docs/rules/hit-slop.md",
+      url: "https://github.com/iduuck/systomic/blob/main/docs/rules/hit-slop.md",
       description: "Small buttons, links and controls get a hit area of at least 24px through a pseudo-element, without changing how they look.",
     },
     hasSuggestions: true,

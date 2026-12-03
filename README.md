@@ -1,32 +1,29 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.svg">
-    <img src="assets/header-light.svg" alt="systemic" width="640">
-  </picture>
+  <img src="assets/header.png" alt="Ship it with systomic." width="640">
 </p>
 
-# systemic
+# systomic
 
 Oxlint rules (JS plugin) that keep UI code aligned with the design system.
 
-The plugin is called `systemic`, so every rule is `systemic/<rule>`, and settings live under `settings.systemic`.
+The plugin is called `systomic`, so every rule is `systomic/<rule>`, and settings live under `settings.systomic`.
 
 ## Usage
 
 ```jsonc
 // .oxlintrc.json
 {
-  "extends": ["./node_modules/systemic/configs/recommended.json", "./node_modules/systemic/configs/suggestions.json"],
+  "extends": ["./node_modules/systomic/configs/recommended.json", "./node_modules/systomic/configs/suggestions.json"],
   "settings": {
     // Import alias prefix → folder relative to the nearest package.json. This is the default.
-    "systemic": { "alias": { "@/": "src/" } }
+    "systomic": { "alias": { "@/": "src/" } }
   }
 }
 ```
 
 ```js
 // stylelint.config.mjs: the same rules for .css / .scss files
-export default { extends: ["systemic/configs/stylelint.mjs"] };
+export default { extends: ["systomic/configs/stylelint.mjs"] };
 ```
 
 Two presets:
@@ -38,11 +35,11 @@ Two presets:
 
 | Rule | Default | Stylelint | What it catches |
 | --- | --- | :---: | --- |
-| [`component-overrides`](docs/rules/component-overrides.md) | error | | Props, classes and styles a component doesn't allow, based on its `@systemic-allow` annotation. |
+| [`component-overrides`](docs/rules/component-overrides.md) | error | | Props, classes and styles a component doesn't allow, based on its `@systomic-allow` annotation. |
 | [`focus-visible`](docs/rules/focus-visible.md) | error | ✓ | `focus:` / `:focus` instead of `focus-visible`. Autofix. |
 | [`no-conditional-overlay`](docs/rules/no-conditional-overlay.md) | error | | Dialogs, sheets, popovers and menus rendered conditionally instead of opened through `open`. |
 | [`origin-aware-scale`](docs/rules/origin-aware-scale.md) | error | ✓ | Dropdowns, popovers, menus and tooltips that scale in from their center instead of their trigger. |
-| [`required-parts`](docs/rules/required-parts.md) | error | | Accordion, Dialog, Tabs, … without a required part, based on `@systemic-parts` or the `parts` option. |
+| [`required-parts`](docs/rules/required-parts.md) | error | | Accordion, Dialog, Tabs, … without a required part, based on `@systomic-parts` or the `parts` option. |
 | [`animated-icon-swap`](docs/rules/animated-icon-swap.md) | warn | | `{on ? <IconA /> : <IconB />}` without animation. |
 | [`animation-duration`](docs/rules/animation-duration.md) | warn | ✓ | Animations longer than their element allows: 160ms press, 200ms tooltip, 250ms dropdown, 300ms default, 400ms toast, 500ms modal. |
 | [`concentric-radius`](docs/rules/concentric-radius.md) | warn | ✓ | Nested rounded corners that aren't concentric: the inner radius should be the outer radius minus padding and border. |
@@ -71,7 +68,7 @@ Each rule has its own page in [docs/rules](docs/rules) with examples, what is an
 
 ## Inspiration
 
-Many of these rules started from [Outtrue](https://jakub.kr/outtrue) by [Jakub Krehel](https://jakub.kr), a collection of lint rules for UI quality. `required-parts` and `no-hardcoded-values` are based on its `complete-composition` and `no-raw-values`. systemic adds annotations on the components themselves (`@systemic-allow`, `@systemic-parts`, `@systemic-overlay`) and checks inline styles, StyleX and stylesheets alongside Tailwind.
+Many of these rules started from [Outtrue](https://jakub.kr/outtrue) by [Jakub Krehel](https://jakub.kr), a collection of lint rules for UI quality. `required-parts` and `no-hardcoded-values` are based on its `complete-composition` and `no-raw-values`. systomic adds annotations on the components themselves (`@systomic-allow`, `@systomic-parts`, `@systomic-overlay`) and checks inline styles, StyleX and stylesheets alongside Tailwind.
 
 ## Development
 
@@ -87,7 +84,7 @@ pnpm example:css  # lint examples/ CSS with the Stylelint preset
 Every rule has a folder in [`examples/src/rules`](examples/src/rules) with `invalid.*` and `valid.*` files (plus `.css` for rules with a Stylelint counterpart). Each expected diagnostic is marked on the line above:
 
 ```tsx
-{/* expect-next-line: systemic/component-overrides */}
+{/* expect-next-line: systomic/component-overrides */}
 <Button className="bg-red-500">Save</Button>
 ```
 

@@ -32,7 +32,7 @@ export default defineRule({
   meta: {
     type: "suggestion",
     docs: {
-      url: "https://github.com/iduuck/systemic/blob/main/docs/rules/prefer-temporal.md",
+      url: "https://github.com/iduuck/systomic/blob/main/docs/rules/prefer-temporal.md",
       description: "Use Temporal instead of `Date`: immutable, 1-based months, explicit time zones and calendar dates.",
     },
     fixable: "code",

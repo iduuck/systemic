@@ -4,15 +4,15 @@ title: Annotations
 lede: Components describe their own contract in a comment above the declaration. Call sites in any file, or any package, are checked against it.
 ---
 
-## `@systemic-allow`
+## `@systomic-allow`
 
 What a call site may pass. One line per prop; props without a line aren't checked. Used by [`component-overrides`](/rules/component-overrides).
 
 ```tsx
 /**
- * @systemic-allow className placement
- * @systemic-allow style none
- * @systemic-allow tone neutral danger
+ * @systomic-allow className placement
+ * @systomic-allow style none
+ * @systomic-allow tone neutral danger
  */
 export function Button(props: ButtonProps) {}
 ```
@@ -28,26 +28,26 @@ export function Button(props: ButtonProps) {}
 | `style`, `xstyle` | `none`, `*`, property groups, CSS properties or globs (`width margin*`). |
 | any other prop | `none`, `*`, or the allowed literal values. |
 
-## `@systemic-parts`
+## `@systomic-parts`
 
 The parts a composable component needs. `|` lists alternatives. Used by [`required-parts`](/rules/required-parts).
 
 ```tsx
 /**
- * @systemic-parts AccordionItem AccordionTrigger AccordionPanel
+ * @systomic-parts AccordionItem AccordionTrigger AccordionPanel
  */
 export function Accordion(props: AccordionProps) {}
 
-/** @systemic-parts DialogContent|DialogPopup DialogTitle */
+/** @systomic-parts DialogContent|DialogPopup DialogTitle */
 export function Dialog(props: DialogProps) {}
 ```
 
-## `@systemic-overlay`
+## `@systomic-overlay`
 
 Marks an app component as an overlay that must stay mounted and open through `open`. Components ending in `Dialog`, `Modal`, `Sheet`, `Drawer` or `Popover` are overlays without it. Used by [`no-conditional-overlay`](/rules/no-conditional-overlay).
 
 ```tsx
-/** @systemic-overlay */
+/** @systomic-overlay */
 export function Confirm(props: ConfirmProps) {}
 ```
 

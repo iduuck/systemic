@@ -1,8 +1,8 @@
 .card {
-  /* expect-next-line: systemic/animation-duration */
+  /* expect-next-line: systomic/animation-duration */
   transition: transform 400ms ease-out;
 }
 .tooltip {
-  /* expect-next-line: systemic/animation-duration */
+  /* expect-next-line: systomic/animation-duration */
   transition-duration: 250ms;
 }

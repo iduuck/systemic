@@ -3,18 +3,18 @@
  *
  * ```tsx
  * /**
- *  * @systemic-allow className placement
- *  * @systemic-allow style none
- *  * @systemic-allow tone neutral danger
+ *  * @systomic-allow className placement
+ *  * @systomic-allow style none
+ *  * @systomic-allow tone neutral danger
  *  *\/
  * export function Button(props: ButtonProps) {}
  * ```
  *
- * Each `@systemic-allow <prop> <values...>` line restricts one prop. Props without a line are not checked.
+ * Each `@systomic-allow <prop> <values...>` line restricts one prop. Props without a line are not checked.
  */
 export type Policy = Map<string, string[]>;
 
-const ALLOW = /@systemic-allow\s+([\w:-]+)([^\n]*)/g;
+const ALLOW = /@systomic-allow\s+([\w:-]+)([^\n]*)/g;
 
 export function parsePolicy(comment: string): Policy {
   const policy: Policy = new Map();

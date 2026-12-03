@@ -4,6 +4,6 @@
 }
 
 .card > .media {
-  /* expect-next-line: systemic/concentric-radius */
+  /* expect-next-line: systomic/concentric-radius */
   border-radius: 6px;
 }

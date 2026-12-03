@@ -84,7 +84,7 @@ export default defineRule({
   meta: {
     type: "suggestion",
     docs: {
-      url: "https://github.com/iduuck/systemic/blob/main/docs/rules/no-hardcoded-values.md",
+      url: "https://github.com/iduuck/systomic/blob/main/docs/rules/no-hardcoded-values.md",
       description: "Hardcoded lengths and colors in classes, inline styles, StyleX and color attributes. Autofix to the scale where it fits.",
     },
     fixable: "code",

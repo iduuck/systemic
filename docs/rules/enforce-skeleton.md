@@ -1,4 +1,4 @@
-# `systemic/enforce-skeleton`
+# `systomic/enforce-skeleton`
 
 [← All rules](../../README.md#rules)
 

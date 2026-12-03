@@ -1,4 +1,4 @@
-# `systemic/hit-slop`
+# `systomic/hit-slop`
 
 [← All rules](../../README.md#rules)
 

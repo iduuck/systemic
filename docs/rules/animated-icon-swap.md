@@ -1,4 +1,4 @@
-# `systemic/animated-icon-swap`
+# `systomic/animated-icon-swap`
 
 [← All rules](../../README.md#rules)
 

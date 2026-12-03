@@ -10,7 +10,7 @@ const ds = `import { Button, Card, Input, Tag } from "@/design-system";\n`;
 
 describe("parsePolicy", () => {
   it("reads one line per prop and merges repeats", () => {
-    const policy = parsePolicy("*\n * @systemic-allow className placement w-*\n * @systemic-allow style none\n * @systemic-allow className h-8 ");
+    const policy = parsePolicy("*\n * @systomic-allow className placement w-*\n * @systomic-allow style none\n * @systomic-allow className h-8 ");
     expect(Object.fromEntries(policy)).toEqual({ className: ["placement", "w-*", "h-8"], style: ["none"] });
   });
 });
@@ -34,7 +34,7 @@ ruleTester.run("component-overrides", rule, {
     // Locally declared components.
     {
       filename,
-      code: `/** @systemic-allow className none */\nfunction Box() { return null; }\nconst el = <Box />;`,
+      code: `/** @systomic-allow className none */\nfunction Box() { return null; }\nconst el = <Box />;`,
     },
     // Packages that aren't installed are skipped.
     { filename, code: `import { Button } from "some-package";\n<Button className="bg-red-500" />` },
@@ -42,7 +42,7 @@ ruleTester.run("component-overrides", rule, {
     {
       filename,
       code: `import { Button } from "@acme/ui";\n<Button className="bg-red-500" />`,
-      settings: { systemic: { packages: ["@company/*"] } },
+      settings: { systomic: { packages: ["@company/*"] } },
     },
     { filename, code: `import { Button } from "@acme/ui";\n<Button className="mt-2" />` },
     { filename, code: `import { Chip } from "@acme/source-ui";\n<Chip tone="neutral" />` },
@@ -82,7 +82,7 @@ ruleTester.run("component-overrides", rule, {
     {
       filename,
       code: `import { Button } from "@acme/ui";\n<Button className="bg-red-500" />`,
-      settings: { systemic: { packages: ["@acme/*"] } },
+      settings: { systomic: { packages: ["@acme/*"] } },
       errors: [{ messageId: "classNotAllowed" }],
     },
     {
@@ -119,7 +119,7 @@ ruleTester.run("component-overrides", rule, {
     },
     {
       filename,
-      code: `/** @systemic-allow className none */\nexport const Box = () => null;\nconst el = <Box className="p-2" />;`,
+      code: `/** @systomic-allow className none */\nexport const Box = () => null;\nconst el = <Box className="p-2" />;`,
       errors: [{ messageId: "propNotAllowed" }],
     },
   ],

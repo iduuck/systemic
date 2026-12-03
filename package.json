@@ -1,5 +1,5 @@
 {
-  "name": "systemic",
+  "name": "systomic",
   "version": "0.0.0",
   "private": true,
   "description": "Oxlint rules that keep UI code aligned with the design system.",

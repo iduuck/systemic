@@ -1,4 +1,4 @@
-/* expect-next-line: systemic/focus-visible */
+/* expect-next-line: systomic/focus-visible */
 .menu-item:focus {
   background: var(--accent);
 }

@@ -1,6 +1,6 @@
 /**
  * Every item needs a trigger and a panel.
- * @systemic-parts AccordionItem AccordionTrigger AccordionPanel
+ * @systomic-parts AccordionItem AccordionTrigger AccordionPanel
  */
 export function Accordion(props: { children?: unknown }) {
   return <div {...props} />;

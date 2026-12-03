@@ -108,7 +108,7 @@ export default defineRule({
   meta: {
     type: "suggestion",
     docs: {
-      url: "https://github.com/iduuck/systemic/blob/main/docs/rules/concentric-radius.md",
+      url: "https://github.com/iduuck/systomic/blob/main/docs/rules/concentric-radius.md",
       description: "Nested rounded corners stay concentric: the inner radius is the outer radius minus the padding (and border) between them.",
     },
     hasSuggestions: true,

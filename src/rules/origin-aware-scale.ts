@@ -121,7 +121,7 @@ export default defineRule({
   meta: {
     type: "problem",
     docs: {
-      url: "https://github.com/iduuck/systemic/blob/main/docs/rules/origin-aware-scale.md",
+      url: "https://github.com/iduuck/systomic/blob/main/docs/rules/origin-aware-scale.md",
       description:
         "Positioned overlays (dropdowns, popovers, menus, tooltips) that scale in must scale from their trigger: set `transform-origin`. Covers Tailwind, inline styles, StyleX and Motion.",
     },

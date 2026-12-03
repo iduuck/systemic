@@ -1,13 +1,13 @@
 ---
 layout: ../layouts/GuideLayout.astro
 title: Installation
-lede: systemic is an Oxlint JS plugin with a Stylelint companion. Install it next to Oxlint, extend a preset, and every rule runs on your next lint.
+lede: systomic is an Oxlint JS plugin with a Stylelint companion. Install it next to Oxlint, extend a preset, and every rule runs on your next lint.
 ---
 
 ## Install
 
 ```sh
-pnpm add -D systemic oxlint
+pnpm add -D systomic oxlint
 ```
 
 <!-- agent-prompt -->
@@ -26,8 +26,8 @@ Extend one or both presets in `.oxlintrc.json`. They register the plugin, so the
 // .oxlintrc.json
 {
   "extends": [
-    "./node_modules/systemic/configs/recommended.json",
-    "./node_modules/systemic/configs/suggestions.json"
+    "./node_modules/systomic/configs/recommended.json",
+    "./node_modules/systomic/configs/suggestions.json"
   ]
 }
 ```
@@ -41,7 +41,7 @@ The CSS counterparts of [`focus-visible`](/rules/focus-visible), [`origin-aware-
 
 ```js
 // stylelint.config.mjs
-export default { extends: ["systemic/configs/stylelint.mjs"] };
+export default { extends: ["systomic/configs/stylelint.mjs"] };
 ```
 
 ## Run it
@@ -53,4 +53,4 @@ pnpm stylelint "src/**/*.css"
 
 Rules with an autofix (`focus-visible`, `no-hardcoded-values`) apply it with `oxlint --fix`. Quick-fixes and suggestions show up in editors with the Oxc extension.
 
-Next: tell systemic where your components live in [Configuration](/configuration).
+Next: tell systomic where your components live in [Configuration](/configuration).

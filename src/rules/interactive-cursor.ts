@@ -49,7 +49,7 @@ export default defineRule({
   meta: {
     type: "suggestion",
     docs: {
-      url: "https://github.com/iduuck/systemic/blob/main/docs/rules/interactive-cursor.md",
+      url: "https://github.com/iduuck/systomic/blob/main/docs/rules/interactive-cursor.md",
       description: "Clickable elements use one cursor across the product: `cursor-pointer` everywhere, or the default arrow everywhere.",
     },
     fixable: "code",

@@ -2,9 +2,9 @@
  * Runs the real Oxlint and Stylelint CLIs on `examples/` and compares their diagnostics with the
  * `expect-next-line:` comments in the example files.
  *
- *   // expect-next-line: systemic/prefer-temporal
- *   {/* expect-next-line: systemic/component-overrides systemic/component-overrides *\/}
- *   /* expect-next-line: systemic/focus-visible *\/
+ *   // expect-next-line: systomic/prefer-temporal
+ *   {/* expect-next-line: systomic/component-overrides systomic/component-overrides *\/}
+ *   /* expect-next-line: systomic/focus-visible *\/
  *
  * List a rule once per diagnostic you expect on the next line. Any diagnostic without a matching
  * comment fails, so files without comments (`valid.*`) must stay clean. Every rule also needs
@@ -25,7 +25,7 @@ const rulesDir = path.join(examples, "src/rules");
 const EXPECT = /expect-next-line:\s*([^*}\n]+)/;
 const SOURCE = /\.(tsx?|jsx?|css|scss)$/;
 
-/** `file:line rule`, file relative to `examples/`, rule as `systemic/<name>`. */
+/** `file:line rule`, file relative to `examples/`, rule as `systomic/<name>`. */
 type Diagnostic = string;
 
 function filesIn(dir: string): string[] {
@@ -62,7 +62,7 @@ function oxlintDiagnostics(): Diagnostic[] {
     diagnostics: { code: string; filename: string; labels: { span: { line: number } }[] }[];
   };
   return diagnostics.map((d) =>
-    // `systemic(rule)` → `systemic/rule`; other plugins keep their code.
+    // `systomic(rule)` → `systomic/rule`; other plugins keep their code.
     key(path.resolve(root, d.filename), d.labels[0]?.span.line ?? 0, d.code.replace(/^(\w[\w-]*)\((.+)\)$/, "$1/$2")),
   );
 }
@@ -102,12 +102,12 @@ export interface ExampleCheck {
 export function checkExamples(): ExampleCheck {
   const expected = expectedDiagnostics();
   const actual = [...oxlintDiagnostics(), ...stylelintDiagnostics()];
-  const oxlintRules = Object.keys(plugin.rules).map((name) => `systemic/${name}`);
+  const oxlintRules = Object.keys(plugin.rules).map((name) => `systomic/${name}`);
   const stylelintRules = Object.keys(stylelintPreset.rules);
   const cssExpected = expected.filter((d) => /\.s?css:/.test(d));
   const uncovered: string[] = [];
   for (const rule of oxlintRules) {
-    const folder = path.join(rulesDir, rule.slice("systemic/".length));
+    const folder = path.join(rulesDir, rule.slice("systomic/".length));
     const hasFolder = statSync(folder, { throwIfNoEntry: false })?.isDirectory() ?? false;
     if (!hasFolder) uncovered.push(`${rule}: no examples/src/rules/${path.basename(folder)}/ folder`);
     else if (!readdirSync(folder).some((name) => name.startsWith("valid."))) uncovered.push(`${rule}: no valid.* example`);

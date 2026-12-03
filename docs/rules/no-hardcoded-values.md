@@ -1,4 +1,4 @@
-# `systemic/no-hardcoded-values`
+# `systomic/no-hardcoded-values`
 
 [← All rules](../../README.md#rules)
 
@@ -39,7 +39,7 @@ Not reported:
 The design system itself has to define raw values somewhere. Exclude it with `ignore`:
 
 ```jsonc
-"systemic/no-hardcoded-values": ["warn", { "ignore": ["src/design-system/**"], "allow": ["h-[1px]"] }]
+"systomic/no-hardcoded-values": ["warn", { "ignore": ["src/design-system/**"], "allow": ["h-[1px]"] }]
 ```
 
 | Option | Default |

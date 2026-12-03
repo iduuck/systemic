@@ -14,7 +14,7 @@ const root = path.resolve(process.cwd(), "..");
 const pagesDir = path.join(process.cwd(), "src/pages");
 
 export const INTRO =
-  "systemic is an Oxlint plugin that keeps UI code aligned with your design system: components used the way they're built, motion that feels right, styles from the scale, focus rings only for keyboards.";
+  "systomic is an Oxlint plugin that keeps UI code aligned with your design system: components used the way they're built, motion that feels right, styles from the scale, focus rings only for keyboards.";
 
 /** Site route → its Markdown URL. "/" → "/index.md", "/rules/x#a" → "/rules/x.md#a". */
 export function markdownHref(href: string) {
@@ -88,7 +88,7 @@ function exampleSection(title: string, examples: Example[], empty: string) {
 function rulePage(rule: Rule) {
   const { invalid, valid } = examplesFor(rule.id);
   const meta = [
-    `- Rule: \`systemic/${rule.id}\``,
+    `- Rule: \`systomic/${rule.id}\``,
     `- Preset: ${rule.preset === "suggestion" ? "`suggestions` (good practice, only warns)" : "`recommended`"}`,
     `- Default severity: \`${rule.severity}\``,
     `- Stylelint: ${rule.stylelint ? "yes, the same check runs on .css/.scss files" : "no"}`,
@@ -99,7 +99,7 @@ function rulePage(rule: Rule) {
   ]
     .filter(Boolean)
     .join("\n");
-  const config = fence(`"systemic/${rule.id}": "${rule.severity}"`, "jsonc");
+  const config = fence(`"systomic/${rule.id}": "${rule.severity}"`, "jsonc");
   return page(
     rule.title,
     rule.lede.replace(/\n/g, " "),
@@ -142,14 +142,14 @@ function homePage() {
     .map((item) => `- [${item.title}](${markdownHref(item.href)})`)
     .join("\n");
   return page(
-    "systemic: lint rules for the design system",
+    "systomic: lint rules for the design system",
     INTRO,
     [
-      `Install:\n\n${fence("pnpm add -D systemic oxlint", "sh")}`,
+      `Install:\n\n${fence("pnpm add -D systomic oxlint", "sh")}`,
       `## How it works
 
 1. **Extend a preset.** [Install](/installation.md) the plugin and extend \`recommended\`, \`suggestions\` or both.
-2. **Annotate components.** Comments like \`@systemic-allow\` and \`@systemic-parts\` describe each component's [contract](/annotations.md).
+2. **Annotate components.** Comments like \`@systomic-allow\` and \`@systomic-parts\` describe each component's [contract](/annotations.md).
 3. **Lint every call site.** Classes are followed through variables, \`cva\`, imports and stylesheets. See [Styling](/styling.md).`,
       `## Pages\n\n${pages}`,
       `## Rules\n\n${rulesList("###")}`,
@@ -193,5 +193,5 @@ export function llmsTxt() {
     .map((item) => `- [${item.title}](${markdownHref(item.href)})`)
     .join("\n");
   const rules = orderedRules.map((r) => `- [${r.title}](/rules/${r.id}.md): ${r.summary.replace(/`/g, "")}`).join("\n");
-  return `# systemic\n\n> ${INTRO}\n\nEvery page is also available as Markdown: append \`.md\` to its URL (\`/index.md\` for the home page).\n\n## Docs\n\n${guides}\n\n## Rules\n\n${rules}\n`;
+  return `# systomic\n\n> ${INTRO}\n\nEvery page is also available as Markdown: append \`.md\` to its URL (\`/index.md\` for the home page).\n\n## Docs\n\n${guides}\n\n## Rules\n\n${rules}\n`;
 }

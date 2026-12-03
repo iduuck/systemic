@@ -1,6 +1,6 @@
 /**
  * Tabs need a list with triggers and at least one panel.
- * @systemic-parts TabsList TabsTrigger TabsPanel|TabsContent
+ * @systomic-parts TabsList TabsTrigger TabsPanel|TabsContent
  */
 export function Tabs(props: { children?: unknown; defaultValue?: string }) {
   return <div {...props} />;

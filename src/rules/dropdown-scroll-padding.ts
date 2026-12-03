@@ -44,7 +44,7 @@ export default defineRule({
   meta: {
     type: "suggestion",
     docs: {
-      url: "https://github.com/iduuck/systemic/blob/main/docs/rules/dropdown-scroll-padding.md",
+      url: "https://github.com/iduuck/systomic/blob/main/docs/rules/dropdown-scroll-padding.md",
       description:
         "Scrolling dropdown lists (select, combobox, menu) with vertical padding need matching scroll padding, so items scrolled into view keep the gap to the edge.",
     },

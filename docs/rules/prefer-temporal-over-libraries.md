@@ -1,4 +1,4 @@
-# `systemic/prefer-temporal-over-libraries`
+# `systomic/prefer-temporal-over-libraries`
 
 [← All rules](../../README.md#rules)
 

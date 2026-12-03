@@ -28,7 +28,7 @@ const related = rule.related.map((id) => ruleById.get(id)!).filter(Boolean);
 const examples = examplesFor(rule.id);
 const subEntries = (prefix: string, groups: ReturnType<typeof byLinter>) =>
   groups.length > 1 ? groups.map((g) => ({ slug: `${prefix}-${g.id}`, text: g.title, depth: 3 })) : [];
-const configLine = `"systemic/${rule.id}": "${rule.severity}"`;
+const configLine = `"systomic/${rule.id}": "${rule.severity}"`;
 // The rule line in its place in .oxlintrc.json; the surrounding lines are dimmed context.
 const configHTML = await renderCode({
   name: ".oxlintrc.json",
@@ -123,9 +123,9 @@ const sourceFile = rule.preset === "suggestion" ? `src/suggestions/${rule.id}.ts
     </div>
 
     <div class="rail-block links">
-      <a href={`https://github.com/iduuck/systemic/blob/main/${sourceFile}`}>Source</a>
-      <a href={`https://github.com/iduuck/systemic/tree/main/examples/src/rules/${rule.id}`}>Examples</a>
-      <a href={`https://github.com/iduuck/systemic/edit/main/docs/rules/${rule.id}.md`}>Edit this page</a>
+      <a href={`https://github.com/iduuck/systomic/blob/main/${sourceFile}`}>Source</a>
+      <a href={`https://github.com/iduuck/systomic/tree/main/examples/src/rules/${rule.id}`}>Examples</a>
+      <a href={`https://github.com/iduuck/systomic/edit/main/docs/rules/${rule.id}.md`}>Edit this page</a>
     </div>
   </div>
 </DocsLayout>

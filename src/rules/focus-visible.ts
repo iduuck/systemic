@@ -33,7 +33,7 @@ export default defineRule({
   meta: {
     type: "problem",
     docs: {
-      url: "https://github.com/iduuck/systemic/blob/main/docs/rules/focus-visible.md",
+      url: "https://github.com/iduuck/systomic/blob/main/docs/rules/focus-visible.md",
       description:
         "Use `focus-visible` instead of `focus` so focus styles only show for keyboard users. Covers Tailwind variants and StyleX pseudo keys.",
     },

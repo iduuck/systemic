@@ -1,4 +1,4 @@
-# `systemic/prefer-dvh`
+# `systomic/prefer-dvh`
 
 [← All rules](../../README.md#rules)
 

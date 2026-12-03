@@ -1,4 +1,4 @@
-# `systemic/interactive-cursor`
+# `systomic/interactive-cursor`
 
 [← All rules](../../README.md#rules)
 
@@ -9,8 +9,8 @@
 Clickable elements use one cursor across the product. Some teams want the pointer (hand) on everything you can click, others keep the default arrow like native buttons do. Either is fine; mixing both is not. Pick one with the `cursor` option.
 
 ```jsonc
-"systemic/interactive-cursor": ["warn", { "cursor": "pointer" }] // default
-"systemic/interactive-cursor": ["warn", { "cursor": "default" }]
+"systomic/interactive-cursor": ["warn", { "cursor": "pointer" }] // default
+"systomic/interactive-cursor": ["warn", { "cursor": "default" }]
 ```
 
 ## `cursor: "pointer"`
@@ -52,7 +52,7 @@ Not reported: `aria-hidden="true"` elements, and elements whose classes come fro
 Not in the Stylelint preset: a stylesheet can't see a global reset in another file (`button { cursor: pointer }`) or classes on the element. Enable it when components are styled in CSS:
 
 ```js
-"systemic/interactive-cursor": [true, { cursor: "pointer", severity: "warning" }]
+"systomic/interactive-cursor": [true, { cursor: "pointer", severity: "warning" }]
 ```
 
 - `pointer`: a stateless rule for a class that names a control (`.icon-button`, `.tab-trigger`, `.menu-item`) needs a `cursor` in one of that class's rules (`:hover` and `@apply cursor-*` count).

@@ -1,4 +1,4 @@
-# `systemic/concentric-radius`
+# `systomic/concentric-radius`
 
 [← All rules](../../README.md#rules)
 

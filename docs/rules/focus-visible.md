@@ -1,4 +1,4 @@
-# `systemic/focus-visible`
+# `systomic/focus-visible`
 
 [← All rules](../../README.md#rules)
 

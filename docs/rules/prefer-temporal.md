@@ -1,4 +1,4 @@
-# `systemic/prefer-temporal`
+# `systomic/prefer-temporal`
 
 [← All rules](../../README.md#rules)
 
@@ -35,7 +35,7 @@ Chrome / Edge 144+, Firefox 139+ and Node 26+ ship Temporal. Stable Safari, and 
 With `source`, the global `Temporal` is reported and the autofix adds the import:
 
 ```jsonc
-"systemic/prefer-temporal": ["warn", { "source": "temporal-polyfill" }]
+"systomic/prefer-temporal": ["warn", { "source": "temporal-polyfill" }]
 ```
 
 ## Comparing Temporal values

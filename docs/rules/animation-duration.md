@@ -1,4 +1,4 @@
-# `systemic/animation-duration`
+# `systomic/animation-duration`
 
 [← All rules](../../README.md#rules)
 
@@ -50,4 +50,4 @@ A suggestion shortens the value to the limit (`duration-300`, `duration: 0.3`, `
 | `ignore` | `[]`: file globs relative to the package root (marketing pages, onboarding) |
 | `attributes`, `callees`, `styleAttributes` | see [styling](../styling.md) |
 
-Stylelint takes `limits` too: `"systemic/animation-duration": [true, { limits: { default: 250 } }]`.
+Stylelint takes `limits` too: `"systomic/animation-duration": [true, { limits: { default: 250 } }]`.

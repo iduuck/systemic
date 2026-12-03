@@ -1,4 +1,4 @@
-# `systemic/no-conditional-overlay`
+# `systomic/no-conditional-overlay`
 
 [← All rules](../../README.md#rules)
 
@@ -29,10 +29,10 @@ Not reported:
 - Picking an overlay: `isMobile ? <Drawer /> : <Dialog />`.
 - Early returns on data (`if (!user) return null`).
 
-What is an overlay: library roots and parts (`Dialog`, `AlertDialog.Root`, `Sheet`, `Drawer`, `Popover.Popup`, `DropdownMenu.Content`, `Tooltip`, `Select`, …), app components ending in `Dialog`, `Modal`, `Sheet`, `Drawer` or `Popover` (`ConfirmDialog`), names in `overlays`, and components annotated with `@systemic-overlay`:
+What is an overlay: library roots and parts (`Dialog`, `AlertDialog.Root`, `Sheet`, `Drawer`, `Popover.Popup`, `DropdownMenu.Content`, `Tooltip`, `Select`, …), app components ending in `Dialog`, `Modal`, `Sheet`, `Drawer` or `Popover` (`ConfirmDialog`), names in `overlays`, and components annotated with `@systomic-overlay`:
 
 ```tsx
-/** @systemic-overlay */
+/** @systomic-overlay */
 export function Confirm(props: ConfirmProps) {}
 ```
 

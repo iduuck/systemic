@@ -18,7 +18,7 @@ interface Options {
 const DEFAULT_OVERLAY_PATTERN =
   "^(Dialog|AlertDialog|Sheet|Drawer|Modal|Popover|DropdownMenu|ContextMenu|Menubar|Tooltip|HoverCard|PreviewCard|Select|Combobox|CommandDialog)(\\.?(Root|Portal|Content|Popup|Positioner|Backdrop|Overlay))?$|[a-z0-9](Dialog|Modal|Sheet|Drawer|Popover)$";
 const DEFAULT_OPEN_STATE = "(^is|^show|open|visible|shown|^selected|^active|^editing)";
-const TAG = "@systemic-overlay";
+const TAG = "@systomic-overlay";
 
 function jsxName(name: ESTree.JSXElementName): string {
   switch (name.type) {
@@ -111,7 +111,7 @@ export default defineRule({
   meta: {
     type: "problem",
     docs: {
-      url: "https://github.com/iduuck/systemic/blob/main/docs/rules/no-conditional-overlay.md",
+      url: "https://github.com/iduuck/systomic/blob/main/docs/rules/no-conditional-overlay.md",
       description:
         "Dialogs, sheets, popovers and menus stay mounted and open through `open`, instead of being rendered conditionally, so they can animate out and restore focus.",
     },

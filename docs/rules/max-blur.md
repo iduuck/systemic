@@ -1,4 +1,4 @@
-# `systemic/max-blur`
+# `systomic/max-blur`
 
 [← All rules](../../README.md#rules)
 

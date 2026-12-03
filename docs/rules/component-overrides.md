@@ -1,4 +1,4 @@
-# `systemic/component-overrides`
+# `systomic/component-overrides`
 
 [← All rules](../../README.md#rules)
 
@@ -10,9 +10,9 @@ A component declares what call sites may pass in a block comment directly above 
 
 ```tsx
 /**
- * @systemic-allow className placement
- * @systemic-allow style none
- * @systemic-allow tone neutral danger
+ * @systomic-allow className placement
+ * @systomic-allow style none
+ * @systomic-allow tone neutral danger
  */
 export function Button(props: ButtonProps) {}
 ```
@@ -22,7 +22,7 @@ export function Button(props: ButtonProps) {}
 //                      ^^^^^^^^ ^^^^^^^^^^  ^^^^^                  ^^^^^^^^^^^^^^
 ```
 
-One line per prop: `@systemic-allow <prop> <values...>`. Props without a line are not checked.
+One line per prop: `@systomic-allow <prop> <values...>`. Props without a line are not checked.
 
 | Prop | Values |
 | --- | --- |
@@ -49,7 +49,7 @@ Package imports (`import { Button } from "@acme/ui"`) are resolved through `node
 
 ```jsonc
 "settings": {
-  "systemic": {
+  "systomic": {
     // Only follow these packages (globs). Default: every installed package.
     "packages": ["@acme/*"],
     // `exports` conditions, in order.

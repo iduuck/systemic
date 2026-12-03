@@ -2,7 +2,7 @@ import { Accordion, AccordionItem, AccordionTrigger } from "@/design-system/acco
 
 export function Faq() {
   return (
-    // expect-next-line: systemic/required-parts
+    // expect-next-line: systomic/required-parts
     <Accordion>
       <AccordionItem>
         <AccordionTrigger>Can I cancel anytime?</AccordionTrigger>

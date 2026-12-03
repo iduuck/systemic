@@ -1,7 +1,7 @@
 ---
 layout: ../layouts/GuideLayout.astro
 title: Configuration
-lede: Settings shared by every rule live under `settings.systemic`. Rule options go next to the rule, like any other Oxlint rule.
+lede: Settings shared by every rule live under `settings.systomic`. Rule options go next to the rule, like any other Oxlint rule.
 ---
 
 ## Shared settings
@@ -9,9 +9,9 @@ lede: Settings shared by every rule live under `settings.systemic`. Rule options
 ```jsonc
 // .oxlintrc.json
 {
-  "extends": ["./node_modules/systemic/configs/recommended.json"],
+  "extends": ["./node_modules/systomic/configs/recommended.json"],
   "settings": {
-    "systemic": {
+    "systomic": {
       // Import alias prefix → folder relative to the nearest package.json. This is the default.
       "alias": { "@/": "src/" },
       // Only follow these packages for annotations (globs). Default: every installed package.
@@ -36,9 +36,9 @@ Every rule page lists its options at the end. Pass them as the second item:
 
 ```jsonc
 "rules": {
-  "systemic/animation-duration": ["warn", { "limits": { "dropdown": 200 } }],
-  "systemic/no-hardcoded-values": ["warn", { "ignore": ["src/design-system/**"] }],
-  "systemic/required-parts": ["error", {
+  "systomic/animation-duration": ["warn", { "limits": { "dropdown": 200 } }],
+  "systomic/no-hardcoded-values": ["warn", { "ignore": ["src/design-system/**"] }],
+  "systomic/required-parts": ["error", {
     "parts": { "Dialog": [["DialogContent", "DialogPopup"], "DialogTitle"] }
   }]
 }
@@ -52,8 +52,8 @@ The presets pick a severity per rule. Override it like any Oxlint rule, or switc
 
 ```jsonc
 "rules": {
-  "systemic/tabular-nums": "error",
-  "systemic/prefer-temporal": "off"
+  "systomic/tabular-nums": "error",
+  "systomic/prefer-temporal": "off"
 }
 ```
 
@@ -64,9 +64,9 @@ Stylelint rules take the same options:
 ```js
 // stylelint.config.mjs
 export default {
-  extends: ["systemic/configs/stylelint.mjs"],
+  extends: ["systomic/configs/stylelint.mjs"],
   rules: {
-    "systemic/animation-duration": [true, { limits: { default: 250 } }],
+    "systomic/animation-duration": [true, { limits: { default: 250 } }],
   },
 };
 ```

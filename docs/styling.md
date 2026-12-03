@@ -7,7 +7,7 @@ Every rule that looks at styles checks all the ways to write them:
 - **Tailwind classes** in `className` / `class` and class helpers (`cn`, `clsx`, `cva`, `tv`, …).
 - **Inline styles**: `style={{ ... }}` (camelCase or kebab-case keys).
 - **StyleX**: `stylex.create(...)`, resolved through `stylex.props(...)` spreads and `style` / `xstyle` props.
-- **Stylesheets**: CSS modules (`className={styles.menu}`), stylesheets imported for their side effects (`import "./menu.css"`) and `settings.systemic.stylesheets`, including `@apply`.
+- **Stylesheets**: CSS modules (`className={styles.menu}`), stylesheets imported for their side effects (`import "./menu.css"`) and `settings.systomic.stylesheets`, including `@apply`.
 - **`.css` / `.scss` files themselves**: through the Stylelint plugin (Oxlint can't lint CSS).
 
 [`animated-icon-swap`](rules/animated-icon-swap.md) and [`no-conditional-overlay`](rules/no-conditional-overlay.md) don't depend on styling.
@@ -29,7 +29,7 @@ Rules that fix strings (`focus-visible`, `prefer-dvh`) report them where they ar
 
 ```jsonc
 "settings": {
-  "systemic": {
+  "systomic": {
     // Global stylesheets whose classes are used by name (globs, relative to the package root).
     "stylesheets": ["src/styles/*.css"]
   }
@@ -42,12 +42,12 @@ CSS modules and imported stylesheets are found automatically. Plain CSS and SCSS
 
 ```js
 // stylelint.config.mjs
-export default { extends: ["systemic/configs/stylelint.mjs"] };
+export default { extends: ["systomic/configs/stylelint.mjs"] };
 ```
 
 | Rule | Default |
 | --- | --- |
-| [`systemic/focus-visible`](rules/focus-visible.md#stylelint) | `error` |
-| [`systemic/origin-aware-scale`](rules/origin-aware-scale.md#stylelint) | `error` |
-| [`systemic/input-font-size`](rules/input-font-size.md#stylelint) | `warning` |
-| [`systemic/prefer-dvh`](rules/prefer-dvh.md#stylelint) | `warning` |
+| [`systomic/focus-visible`](rules/focus-visible.md#stylelint) | `error` |
+| [`systomic/origin-aware-scale`](rules/origin-aware-scale.md#stylelint) | `error` |
+| [`systomic/input-font-size`](rules/input-font-size.md#stylelint) | `warning` |
+| [`systomic/prefer-dvh`](rules/prefer-dvh.md#stylelint) | `warning` |

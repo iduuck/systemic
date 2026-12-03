@@ -70,7 +70,7 @@ export default defineRule({
   meta: {
     type: "problem",
     docs: {
-      url: "https://github.com/iduuck/systemic/blob/main/docs/rules/input-font-size.md",
+      url: "https://github.com/iduuck/systomic/blob/main/docs/rules/input-font-size.md",
       description:
         "Text fields need at least 16px text on phones: iOS Safari zooms into inputs below 16px when they get focus. Checks Tailwind, inline styles, StyleX and stylesheets.",
     },

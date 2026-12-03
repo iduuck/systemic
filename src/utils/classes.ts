@@ -163,7 +163,7 @@ export function currentModule(context: Context): ParsedModule {
 }
 
 export function resolveSettings(context: Context): ResolveSettings {
-  return ((context.settings as Record<string, unknown>).systemic ?? {}) as ResolveSettings;
+  return ((context.settings as Record<string, unknown>).systomic ?? {}) as ResolveSettings;
 }
 
 /** What a name refers to: the node initializing it and the module that node lives in. */

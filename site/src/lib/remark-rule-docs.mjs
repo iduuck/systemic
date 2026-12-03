@@ -20,7 +20,7 @@ export function rewriteDocLink(url) {
   const rule = url.match(RULE_LINK);
   if (rule) return `/rules/${rule[1]}${rule[2] ?? ""}`;
   // Anything else in the repo (examples/, .github/) points at GitHub.
-  return `https://github.com/iduuck/systemic/blob/main/${url.replace(/^(\.\.\/)+/, "")}`;
+  return `https://github.com/iduuck/systomic/blob/main/${url.replace(/^(\.\.\/)+/, "")}`;
 }
 
 /** @param {any} node */

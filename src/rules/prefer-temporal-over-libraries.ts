@@ -46,7 +46,7 @@ export default defineRule({
   meta: {
     type: "suggestion",
     docs: {
-      url: "https://github.com/iduuck/systemic/blob/main/docs/rules/prefer-temporal-over-libraries.md",
+      url: "https://github.com/iduuck/systomic/blob/main/docs/rules/prefer-temporal-over-libraries.md",
       description: "Use Temporal instead of date libraries (moment, dayjs, date-fns, luxon, …).",
     },
     messages: {

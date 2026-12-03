@@ -4,15 +4,15 @@
     {
       // Keep each rule's examples focused on that rule: hardcoded values and cursors only count in their own folder.
       "files": ["src/rules/**"],
-      "rules": { "systemic/no-hardcoded-values": "off", "systemic/interactive-cursor": "off" }
+      "rules": { "systomic/no-hardcoded-values": "off", "systomic/interactive-cursor": "off" }
     },
     {
       "files": ["src/rules/no-hardcoded-values/**"],
-      "rules": { "systemic/no-hardcoded-values": "warn" }
+      "rules": { "systomic/no-hardcoded-values": "warn" }
     },
     {
       "files": ["src/rules/interactive-cursor/**"],
-      "rules": { "systemic/interactive-cursor": "warn" }
+      "rules": { "systomic/interactive-cursor": "warn" }
     }
   ]
 }

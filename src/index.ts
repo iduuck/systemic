@@ -20,7 +20,7 @@ import tabularNums from "./rules/tabular-nums.ts";
 import preferDvh from "./suggestions/prefer-dvh.ts";
 
 const plugin = definePlugin({
-  meta: { name: "systemic" },
+  meta: { name: "systomic" },
   rules: {
     "animated-icon-swap": animatedIconSwap,
     "animation-duration": animationDuration,

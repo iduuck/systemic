@@ -1,7 +1,7 @@
 {
   "jsPlugins": ["../src/index.ts"],
   "rules": {
-    "systemic/max-blur": "warn",
-    "systemic/prefer-dvh": "warn"
+    "systomic/max-blur": "warn",
+    "systomic/prefer-dvh": "warn"
   }
 }

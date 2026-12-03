@@ -42,7 +42,7 @@ import {
 
 /**
  * Stylelint counterparts of the Oxlint rules, for `.css` / `.scss` files that Oxlint can't lint.
- * Same names, same `systemic/` prefix.
+ * Same names, same `systomic/` prefix.
  */
 
 const {
@@ -53,9 +53,9 @@ const {
 const isString = (value: unknown) => typeof value === "string";
 
 // ---------------------------------------------------------------------------------------------
-// systemic/focus-visible
+// systomic/focus-visible
 
-const FOCUS_VISIBLE = "systemic/focus-visible";
+const FOCUS_VISIBLE = "systomic/focus-visible";
 const FOCUS_PSEUDO = /([^\s>+~,()]*):focus(?![-\w])/g;
 const FOCUS_VARIANT = /^((?:group|peer)-)?focus(\/.+)?$/;
 const DEFAULT_IGNORE = ["^(input|textarea|select)\\b"];
@@ -123,12 +123,12 @@ const focusVisible: Rule = (primary, secondary: { ignoreSelectors?: string[] } =
 };
 focusVisible.ruleName = FOCUS_VISIBLE;
 focusVisible.messages = focusMessages;
-focusVisible.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/focus-visible.md", fixable: true };
+focusVisible.meta = { url: "https://github.com/iduuck/systomic/blob/main/docs/rules/focus-visible.md", fixable: true };
 
 // ---------------------------------------------------------------------------------------------
-// systemic/prefer-dvh
+// systomic/prefer-dvh
 
-const PREFER_DVH = "systemic/prefer-dvh";
+const PREFER_DVH = "systomic/prefer-dvh";
 const HEIGHT_PROPERTIES = /^(min-|max-)?(height|block-size)$/;
 const VH = /(?<![\w.])100vh\b/;
 const SCREEN_CLASSES: Record<string, string> = { "h-screen": "h-dvh", "min-h-screen": "min-h-dvh", "max-h-screen": "max-h-dvh" };
@@ -168,12 +168,12 @@ const preferDvh: Rule = (primary) => (root, result) => {
 };
 preferDvh.ruleName = PREFER_DVH;
 preferDvh.messages = dvhMessages;
-preferDvh.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/prefer-dvh.md" };
+preferDvh.meta = { url: "https://github.com/iduuck/systomic/blob/main/docs/rules/prefer-dvh.md" };
 
 // ---------------------------------------------------------------------------------------------
-// systemic/origin-aware-scale
+// systomic/origin-aware-scale
 
-const ORIGIN_AWARE_SCALE = "systemic/origin-aware-scale";
+const ORIGIN_AWARE_SCALE = "systomic/origin-aware-scale";
 const SCALE_FN = /\bscale(3d|X|Y|Z)?\(/;
 const OVERLAY_SELECTOR = /\[data-side|\[role=["']?(menu|listbox|tooltip)\b|data-radix-popper|\[data-popper/;
 const SIDE_VARIANT = /^(data-\[side[=\]]|data-side|group-data-\[side)/;
@@ -241,12 +241,12 @@ const originAwareScale: Rule = (primary, secondary: { requireVariable?: boolean 
 };
 originAwareScale.ruleName = ORIGIN_AWARE_SCALE;
 originAwareScale.messages = originMessages;
-originAwareScale.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/origin-aware-scale.md" };
+originAwareScale.meta = { url: "https://github.com/iduuck/systomic/blob/main/docs/rules/origin-aware-scale.md" };
 
 // ---------------------------------------------------------------------------------------------
-// systemic/input-font-size
+// systomic/input-font-size
 
-const INPUT_FONT_SIZE = "systemic/input-font-size";
+const INPUT_FONT_SIZE = "systomic/input-font-size";
 const FIELD_SELECTOR = /(^|[\s>+~(])(input|textarea|select)(?![\w-])|\[contenteditable/;
 const NON_TEXT_INPUT = /\[type=["']?(checkbox|radio|range|color|file|hidden|submit|button|reset|image)\b/;
 
@@ -287,12 +287,12 @@ const inputFontSize: Rule = (primary) => (root, result) => {
 };
 inputFontSize.ruleName = INPUT_FONT_SIZE;
 inputFontSize.messages = inputMessages;
-inputFontSize.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/input-font-size.md" };
+inputFontSize.meta = { url: "https://github.com/iduuck/systomic/blob/main/docs/rules/input-font-size.md" };
 
 // ---------------------------------------------------------------------------------------------
-// systemic/animation-duration
+// systomic/animation-duration
 
-const ANIMATION_DURATION = "systemic/animation-duration";
+const ANIMATION_DURATION = "systomic/animation-duration";
 const CSS_DURATION_PROPERTIES = /^(transition|transition-duration|animation|animation-duration)$/;
 
 const durationMessages = ruleMessages(ANIMATION_DURATION, {
@@ -355,12 +355,12 @@ const animationDuration: Rule = (primary, secondary: { limits?: Partial<Record<D
 };
 animationDuration.ruleName = ANIMATION_DURATION;
 animationDuration.messages = durationMessages;
-animationDuration.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/animation-duration.md" };
+animationDuration.meta = { url: "https://github.com/iduuck/systomic/blob/main/docs/rules/animation-duration.md" };
 
 // ---------------------------------------------------------------------------------------------
-// systemic/dropdown-scroll-padding
+// systomic/dropdown-scroll-padding
 
-const DROPDOWN_SCROLL_PADDING = "systemic/dropdown-scroll-padding";
+const DROPDOWN_SCROLL_PADDING = "systomic/dropdown-scroll-padding";
 
 const scrollPaddingMessages = ruleMessages(DROPDOWN_SCROLL_PADDING, {
   rejected: (selector: string, padding: string, replacement: string) =>
@@ -406,12 +406,12 @@ const dropdownScrollPadding: Rule = (primary) => (root, result) => {
 };
 dropdownScrollPadding.ruleName = DROPDOWN_SCROLL_PADDING;
 dropdownScrollPadding.messages = scrollPaddingMessages;
-dropdownScrollPadding.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/dropdown-scroll-padding.md" };
+dropdownScrollPadding.meta = { url: "https://github.com/iduuck/systomic/blob/main/docs/rules/dropdown-scroll-padding.md" };
 
 // ---------------------------------------------------------------------------------------------
-// systemic/concentric-radius
+// systomic/concentric-radius
 
-const CONCENTRIC_RADIUS = "systemic/concentric-radius";
+const CONCENTRIC_RADIUS = "systomic/concentric-radius";
 
 const concentricMessages = ruleMessages(CONCENTRIC_RADIUS, {
   rejected: (found: string, px: string, outer: string, inset: string, expected: string, replacement: string) =>
@@ -478,12 +478,12 @@ const concentricRadius: Rule = (primary, secondary: { spacing?: number; radii?: 
 };
 concentricRadius.ruleName = CONCENTRIC_RADIUS;
 concentricRadius.messages = concentricMessages;
-concentricRadius.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/concentric-radius.md" };
+concentricRadius.meta = { url: "https://github.com/iduuck/systomic/blob/main/docs/rules/concentric-radius.md" };
 
 // ---------------------------------------------------------------------------------------------
-// systemic/hit-slop
+// systomic/hit-slop
 
-const HIT_SLOP = "systemic/hit-slop";
+const HIT_SLOP = "systomic/hit-slop";
 
 const hitSlopMessages = ruleMessages(HIT_SLOP, {
   missing: (selector: string, size: string, min: number, replacement: string) =>
@@ -563,12 +563,12 @@ const hitSlop: Rule = (primary, secondary: { minSize?: number; spacing?: number 
 };
 hitSlop.ruleName = HIT_SLOP;
 hitSlop.messages = hitSlopMessages;
-hitSlop.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/hit-slop.md" };
+hitSlop.meta = { url: "https://github.com/iduuck/systomic/blob/main/docs/rules/hit-slop.md" };
 
 // ---------------------------------------------------------------------------------------------
-// systemic/max-blur
+// systomic/max-blur
 
-const MAX_BLUR = "systemic/max-blur";
+const MAX_BLUR = "systomic/max-blur";
 
 const blurMessages = ruleMessages(MAX_BLUR, {
   tooHigh: (found: string, px: number, kind: BlurKind, limit: number) =>
@@ -627,12 +627,12 @@ const maxBlur: Rule = (primary, secondary: { limits?: Partial<Record<BlurKind, n
 };
 maxBlur.ruleName = MAX_BLUR;
 maxBlur.messages = blurMessages;
-maxBlur.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/max-blur.md", fixable: true };
+maxBlur.meta = { url: "https://github.com/iduuck/systomic/blob/main/docs/rules/max-blur.md", fixable: true };
 
 // ---------------------------------------------------------------------------------------------
-// systemic/interactive-cursor
+// systomic/interactive-cursor
 
-const INTERACTIVE_CURSOR = "systemic/interactive-cursor";
+const INTERACTIVE_CURSOR = "systomic/interactive-cursor";
 
 const cursorMessages = ruleMessages(INTERACTIVE_CURSOR, {
   missingPointer: (selector: string) =>
@@ -693,7 +693,7 @@ const interactiveCursor: Rule = (primary, secondary: { cursor?: "pointer" | "def
 };
 interactiveCursor.ruleName = INTERACTIVE_CURSOR;
 interactiveCursor.messages = cursorMessages;
-interactiveCursor.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/interactive-cursor.md", fixable: true };
+interactiveCursor.meta = { url: "https://github.com/iduuck/systomic/blob/main/docs/rules/interactive-cursor.md", fixable: true };
 
 export default [
   createPlugin(INPUT_FONT_SIZE, inputFontSize),

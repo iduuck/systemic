@@ -47,7 +47,7 @@ ruleTester.run("required-parts", rule, {
     // Not configured.
     { options, code: `<Tabs><TabsList /></Tabs>` },
     { code: `<Accordion><AccordionItem /></Accordion>` },
-    // `@systemic-parts` annotation, with alternatives (`TabsPanel|TabsContent`).
+    // `@systomic-parts` annotation, with alternatives (`TabsPanel|TabsContent`).
     { filename, code: tabs + `<Tabs><TabsList><TabsTrigger value="a" /></TabsList><TabsContent value="a" /></Tabs>` },
   ],
   invalid: [
@@ -78,7 +78,7 @@ ruleTester.run("required-parts", rule, {
       code: `function Header() { return <AccordionTrigger />; }\n<Accordion><AccordionItem><Header /></AccordionItem></Accordion>`,
       errors: [{ messageId: "missing", data: { name: "Accordion", missing: "`AccordionPanel`" } }],
     },
-    // From the `@systemic-parts` annotation on the design-system component.
+    // From the `@systomic-parts` annotation on the design-system component.
     {
       filename,
       code: tabs + `<Tabs><TabsList><TabsTrigger value="a" /></TabsList></Tabs>`,

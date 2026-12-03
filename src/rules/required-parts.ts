@@ -11,7 +11,7 @@ interface Options {
   parts?: Record<string, Part[]>;
 }
 
-const TAG = "@systemic-parts";
+const TAG = "@systomic-parts";
 /** How deep to look into other components rendered inside a composite (`<FaqItem>` rendering `<AccordionItem>`). */
 const MAX_COMPONENT_DEPTH = 2;
 
@@ -97,7 +97,7 @@ export default defineRule({
   meta: {
     type: "problem",
     docs: {
-      url: "https://github.com/iduuck/systemic/blob/main/docs/rules/required-parts.md",
+      url: "https://github.com/iduuck/systomic/blob/main/docs/rules/required-parts.md",
       description: "Composable components (Accordion, Dialog, Tabs, …) must contain every required part.",
     },
     messages: {
@@ -133,7 +133,7 @@ export default defineRule({
       const { local, canonical } = elementName(name, imports);
       const fromOptions = configured[canonical] ?? configured[local];
       if (fromOptions) return fromOptions;
-      // `@systemic-parts` on the component's declaration (local, imported or from a package).
+      // `@systomic-parts` on the component's declaration (local, imported or from a package).
       if (name.type !== "JSXIdentifier" || !/^[A-Z]/.test(local)) return null;
       if (!annotated.has(local)) {
         const tag = componentTagValues(current(), local, TAG, settings);

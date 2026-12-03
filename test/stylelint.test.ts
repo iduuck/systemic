@@ -17,10 +17,10 @@ async function lint(code: string, options: { fix?: boolean; scss?: boolean; rule
   };
 }
 
-describe("systemic/focus-visible (stylelint)", () => {
+describe("systomic/focus-visible (stylelint)", () => {
   it("reports and fixes :focus", async () => {
     const code = ".button:focus { outline: 2px solid; }\n.link:hover:focus, .x:focus-within, input:focus { color: red; }";
-    expect((await lint(code)).warnings).toEqual(["1:systemic/focus-visible:error", "2:systemic/focus-visible:error"]);
+    expect((await lint(code)).warnings).toEqual(["1:systomic/focus-visible:error", "2:systomic/focus-visible:error"]);
     expect((await lint(code, { fix: true })).code).toBe(
       ".button:focus-visible { outline: 2px solid; }\n.link:hover:focus-visible, .x:focus-within, input:focus { color: red; }",
     );
@@ -33,16 +33,16 @@ describe("systemic/focus-visible (stylelint)", () => {
   });
 });
 
-describe("systemic/prefer-dvh (stylelint)", () => {
+describe("systomic/prefer-dvh (stylelint)", () => {
   it("warns on 100vh heights and h-screen, without fixing", async () => {
     const code = ".page { min-height: 100vh; width: 100vw; }\n.hero { height: calc(100vh - 4rem); }\n.full { @apply h-screen; }";
     const result = await lint(code, { fix: true });
-    expect(result.warnings).toEqual(["1:systemic/prefer-dvh:warning", "2:systemic/prefer-dvh:warning", "3:systemic/prefer-dvh:warning"]);
+    expect(result.warnings).toEqual(["1:systomic/prefer-dvh:warning", "2:systomic/prefer-dvh:warning", "3:systomic/prefer-dvh:warning"]);
     expect(result.code).toBe(code);
   });
 });
 
-describe("systemic/origin-aware-scale (stylelint)", () => {
+describe("systomic/origin-aware-scale (stylelint)", () => {
   it("reports positioned overlays that scale without an origin", async () => {
     const code = `
 .menu[data-side] { transition: transform 150ms; }
@@ -54,9 +54,9 @@ describe("systemic/origin-aware-scale (stylelint)", () => {
 .popover { @apply data-[side=bottom]:slide-in-from-top-2 data-[state=open]:zoom-in-95; }
 `;
     expect((await lint(code)).warnings).toEqual([
-      "3:systemic/origin-aware-scale:error",
-      "5:systemic/origin-aware-scale:error",
-      "8:systemic/origin-aware-scale:error",
+      "3:systomic/origin-aware-scale:error",
+      "5:systomic/origin-aware-scale:error",
+      "8:systomic/origin-aware-scale:error",
     ]);
   });
 
@@ -76,12 +76,12 @@ describe("systemic/origin-aware-scale (stylelint)", () => {
   it("requires a variable when configured, and reads SCSS nesting", async () => {
     const code = `.popup {\n  transform-origin: top;\n  &[data-side="bottom"] { transition: transform 150ms; }\n  &[data-starting-style] { transform: scale(0.9); }\n}`;
     expect((await lint(code, { scss: true })).warnings).toEqual([]);
-    const strict = await lint(code, { scss: true, rules: { "systemic/origin-aware-scale": [true, { requireVariable: true }] } });
-    expect(strict.warnings).toEqual(["4:systemic/origin-aware-scale:error"]);
+    const strict = await lint(code, { scss: true, rules: { "systomic/origin-aware-scale": [true, { requireVariable: true }] } });
+    expect(strict.warnings).toEqual(["4:systomic/origin-aware-scale:error"]);
   });
 });
 
-describe("systemic/input-font-size (stylelint)", () => {
+describe("systomic/input-font-size (stylelint)", () => {
   it("warns on small text fields on phones", async () => {
     const code = `
 input, .search { font-size: 14px; }
@@ -94,15 +94,15 @@ input[type="checkbox"] { font-size: 12px; }
 .label { font-size: 12px; }
 `;
     expect((await lint(code)).warnings).toEqual([
-      "2:systemic/input-font-size:warning",
-      "3:systemic/input-font-size:warning",
-      "4:systemic/input-font-size:warning",
-      "5:systemic/input-font-size:warning",
+      "2:systomic/input-font-size:warning",
+      "3:systomic/input-font-size:warning",
+      "4:systomic/input-font-size:warning",
+      "5:systomic/input-font-size:warning",
     ]);
   });
 });
 
-describe("systemic/animation-duration (stylelint)", () => {
+describe("systomic/animation-duration (stylelint)", () => {
   it("applies the limit of what the selector animates", async () => {
     const code = [
       ".card { transition: opacity 200ms ease 500ms; }",
@@ -116,21 +116,21 @@ describe("systemic/animation-duration (stylelint)", () => {
       ":root { --duration-slow: 800ms; }",
     ].join("\n");
     expect((await lint(code)).warnings).toEqual([
-      "2:systemic/animation-duration:warning",
-      "4:systemic/animation-duration:warning",
-      "5:systemic/animation-duration:warning",
-      "8:systemic/animation-duration:warning",
+      "2:systomic/animation-duration:warning",
+      "4:systomic/animation-duration:warning",
+      "5:systomic/animation-duration:warning",
+      "8:systomic/animation-duration:warning",
     ]);
   });
 
   it("takes custom limits", async () => {
     const code = ".card { transition: transform 400ms; }";
-    const rules = { "systemic/animation-duration": [true, { limits: { default: 400 } }] };
+    const rules = { "systomic/animation-duration": [true, { limits: { default: 400 } }] };
     expect((await lint(code, { rules })).warnings).toEqual([]);
   });
 });
 
-describe("systemic/dropdown-scroll-padding (stylelint)", () => {
+describe("systomic/dropdown-scroll-padding (stylelint)", () => {
   it("reports scrolling dropdowns with padding but no scroll padding", async () => {
     const code = [
       ".select-content { max-height: 16rem; overflow-y: auto; padding: 4px; }",
@@ -142,15 +142,15 @@ describe("systemic/dropdown-scroll-padding (stylelint)", () => {
       ".popover { .list { overflow-y: auto; padding-top: 4px; } }",
     ].join("\n");
     expect((await lint(code)).warnings).toEqual([
-      "1:systemic/dropdown-scroll-padding:warning",
-      "3:systemic/dropdown-scroll-padding:warning",
-      "4:systemic/dropdown-scroll-padding:warning",
-      "7:systemic/dropdown-scroll-padding:warning",
+      "1:systomic/dropdown-scroll-padding:warning",
+      "3:systomic/dropdown-scroll-padding:warning",
+      "4:systomic/dropdown-scroll-padding:warning",
+      "7:systomic/dropdown-scroll-padding:warning",
     ]);
   });
 });
 
-describe("systemic/concentric-radius (stylelint)", () => {
+describe("systomic/concentric-radius (stylelint)", () => {
   it("reports child radii that aren't the parent's radius minus its padding", async () => {
     const code = [
       ".card { border-radius: 12px; padding: 4px; }",
@@ -165,14 +165,14 @@ describe("systemic/concentric-radius (stylelint)", () => {
       ".card .descendant { border-radius: 2px; }",
     ].join("\n");
     expect((await lint(code)).warnings).toEqual([
-      "2:systemic/concentric-radius:warning",
-      "4:systemic/concentric-radius:warning",
-      "6:systemic/concentric-radius:warning",
+      "2:systomic/concentric-radius:warning",
+      "4:systomic/concentric-radius:warning",
+      "6:systomic/concentric-radius:warning",
     ]);
   });
 });
 
-describe("systemic/hit-slop (stylelint)", () => {
+describe("systomic/hit-slop (stylelint)", () => {
   it("reports small controls without a hit area pseudo-element", async () => {
     const code = [
       ".color-knob { width: 12px; height: 12px; }",
@@ -185,14 +185,14 @@ describe("systemic/hit-slop (stylelint)", () => {
       ".icon-button:hover { width: 12px; }",
     ].join("\n");
     expect((await lint(code)).warnings).toEqual([
-      "1:systemic/hit-slop:warning",
-      "4:systemic/hit-slop:warning",
-      "5:systemic/hit-slop:warning",
+      "1:systomic/hit-slop:warning",
+      "4:systomic/hit-slop:warning",
+      "5:systomic/hit-slop:warning",
     ]);
   });
 });
 
-describe("systemic/max-blur (stylelint)", () => {
+describe("systomic/max-blur (stylelint)", () => {
   it("reports and fixes blur radii over the limit", async () => {
     const code = [
       ".glass { backdrop-filter: blur(40px) saturate(1.8); -webkit-backdrop-filter: blur(40px) saturate(1.8); }",
@@ -200,7 +200,7 @@ describe("systemic/max-blur (stylelint)", () => {
       ".hero { @apply blur-3xl backdrop-blur-sm; }",
       ".token { filter: blur(var(--blur)); }",
     ].join("\n");
-    expect((await lint(code)).warnings).toEqual(["1:systemic/max-blur:warning", "1:systemic/max-blur:warning", "3:systemic/max-blur:warning"]);
+    expect((await lint(code)).warnings).toEqual(["1:systomic/max-blur:warning", "1:systomic/max-blur:warning", "3:systomic/max-blur:warning"]);
     expect((await lint(code, { fix: true })).code).toBe(
       [
         ".glass { backdrop-filter: blur(20px) saturate(1.8); -webkit-backdrop-filter: blur(20px) saturate(1.8); }",
@@ -212,7 +212,7 @@ describe("systemic/max-blur (stylelint)", () => {
   });
 });
 
-describe("systemic/interactive-cursor (stylelint)", () => {
+describe("systomic/interactive-cursor (stylelint)", () => {
   it("pointer: control classes need a cursor in one of their rules", async () => {
     const code = [
       ".icon-button { width: 32px; }",
@@ -224,14 +224,14 @@ describe("systemic/interactive-cursor (stylelint)", () => {
       ".close-button:disabled { opacity: 0.5; }",
     ].join("\n");
     // Opt-in: not in the preset, since a global reset or classes on the element may set the cursor.
-    const rules = { "systemic/interactive-cursor": [true, { severity: "warning" }] };
-    expect((await lint(code, { rules })).warnings).toEqual(["1:systemic/interactive-cursor:warning"]);
+    const rules = { "systomic/interactive-cursor": [true, { severity: "warning" }] };
+    expect((await lint(code, { rules })).warnings).toEqual(["1:systomic/interactive-cursor:warning"]);
   });
 
   it("default: removes cursor: pointer from controls", async () => {
-    const rules = { "systemic/interactive-cursor": [true, { cursor: "default", severity: "warning" }] };
+    const rules = { "systomic/interactive-cursor": [true, { cursor: "default", severity: "warning" }] };
     const code = [".icon-button { width: 32px; cursor: pointer; }", "[role=tab]:hover { cursor: pointer; }", ".card { cursor: pointer; }", ".thumb { cursor: grab; }"].join("\n");
-    expect((await lint(code, { rules })).warnings).toEqual(["1:systemic/interactive-cursor:warning", "2:systemic/interactive-cursor:warning"]);
+    expect((await lint(code, { rules })).warnings).toEqual(["1:systomic/interactive-cursor:warning", "2:systomic/interactive-cursor:warning"]);
     expect((await lint(code, { rules, fix: true })).code).toBe(
       [".icon-button { width: 32px; }", "[role=tab]:hover { }", ".card { cursor: pointer; }", ".thumb { cursor: grab; }"].join("\n"),
     );

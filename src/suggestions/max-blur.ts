@@ -28,7 +28,7 @@ export default defineRule({
   meta: {
     type: "suggestion",
     docs: {
-      url: "https://github.com/iduuck/systemic/blob/main/docs/rules/max-blur.md",
+      url: "https://github.com/iduuck/systomic/blob/main/docs/rules/max-blur.md",
       description: "Blur and backdrop blur stay at or under 20px: larger radii get expensive fast, especially in Safari.",
     },
     hasSuggestions: true,

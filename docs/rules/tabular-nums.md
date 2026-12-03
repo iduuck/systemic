@@ -1,4 +1,4 @@
-# `systemic/tabular-nums`
+# `systomic/tabular-nums`
 
 [← All rules](../../README.md#rules)
 

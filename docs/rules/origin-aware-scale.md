@@ -1,4 +1,4 @@
-# `systemic/origin-aware-scale`
+# `systomic/origin-aware-scale`
 
 [← All rules](../../README.md#rules)
 

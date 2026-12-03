@@ -30,7 +30,7 @@ export default defineRule({
   meta: {
     type: "suggestion",
     docs: {
-      url: "https://github.com/iduuck/systemic/blob/main/docs/rules/prefer-dvh.md",
+      url: "https://github.com/iduuck/systomic/blob/main/docs/rules/prefer-dvh.md",
       description:
         "Suggest `dvh` over `screen` / `100vh` heights: `100vh` ignores mobile browser toolbars and cuts off content. Covers Tailwind, inline styles and StyleX.",
     },

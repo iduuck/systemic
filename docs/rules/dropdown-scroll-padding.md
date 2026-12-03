@@ -1,4 +1,4 @@
-# `systemic/dropdown-scroll-padding`
+# `systomic/dropdown-scroll-padding`
 
 [← All rules](../../README.md#rules)
 

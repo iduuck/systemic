@@ -4,12 +4,12 @@ import originAwareScale from "../src/rules/origin-aware-scale.ts";
 import tabularNums from "../src/rules/tabular-nums.ts";
 import { ruleTester } from "./rule-tester.ts";
 
-/** Element rules reading CSS modules, imported stylesheets and `settings.systemic.stylesheets`. */
+/** Element rules reading CSS modules, imported stylesheets and `settings.systomic.stylesheets`. */
 const filename = path.join(import.meta.dirname, "fixtures/src/app/page.tsx");
 const radix = `import { DropdownMenu, Tooltip } from "radix-ui";\n`;
 const menu = `import styles from "./menu.module.css";\n`;
 const popover = `import popover from "./popover.module.scss";\n`;
-const globals = { systemic: { stylesheets: ["src/styles/*.css"] } };
+const globals = { systomic: { stylesheets: ["src/styles/*.css"] } };
 
 ruleTester.run("origin-aware-scale (stylesheets)", originAwareScale, {
   valid: [

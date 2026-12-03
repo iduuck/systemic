@@ -36,7 +36,7 @@ export default defineRule({
   meta: {
     type: "suggestion",
     docs: {
-      url: "https://github.com/iduuck/systemic/blob/main/docs/rules/tabular-nums.md",
+      url: "https://github.com/iduuck/systomic/blob/main/docs/rules/tabular-nums.md",
       description:
         "Require tabular figures on elements that only show a number, so digits don't shift when the value changes. Accepts Tailwind `tabular-nums`, inline styles and StyleX.",
     },
@@ -68,7 +68,7 @@ export default defineRule({
     const classAttributes = options.attributes ?? DEFAULT_ATTRIBUTES;
     const callees = options.callees ?? DEFAULT_CALLEES;
     const styleAttributes = options.styleAttributes ?? DEFAULT_STYLE_ATTRIBUTES;
-    const settings = ((context.settings as Record<string, unknown>).systemic ?? {}) as ResolveSettings;
+    const settings = ((context.settings as Record<string, unknown>).systomic ?? {}) as ResolveSettings;
     const program = context.sourceCode.ast as unknown as ESTree.Program;
     const styles = new StyleResolver(program);
     const css = new CssLookup(context);

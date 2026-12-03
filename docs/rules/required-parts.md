@@ -1,4 +1,4 @@
-# `systemic/required-parts`
+# `systomic/required-parts`
 
 [← All rules](../../README.md#rules)
 
@@ -20,23 +20,23 @@ Composable components (Accordion, Dialog, Tabs, Select, …) only work when ever
 
 Nothing is checked until you declare the parts, either on the component or in the config.
 
-**On the component** (works across files and packages, like `@systemic-allow`):
+**On the component** (works across files and packages, like `@systomic-allow`):
 
 ```tsx
 /**
- * @systemic-parts AccordionItem AccordionTrigger AccordionPanel
+ * @systomic-parts AccordionItem AccordionTrigger AccordionPanel
  */
 export function Accordion(props: AccordionProps) {}
 
 /** `|` lists alternatives: one of them is enough. */
-/** @systemic-parts DialogContent|DialogPopup DialogTitle */
+/** @systomic-parts DialogContent|DialogPopup DialogTitle */
 export function Dialog(props: DialogProps) {}
 ```
 
 **In the config** (for components you don't own):
 
 ```jsonc
-"systemic/required-parts": ["error", {
+"systomic/required-parts": ["error", {
   "parts": {
     "Accordion": ["AccordionItem", "AccordionTrigger", "AccordionPanel"],
     "Dialog": [["DialogContent", "DialogPopup"]],   // nested array: one of them

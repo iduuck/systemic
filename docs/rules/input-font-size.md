@@ -1,4 +1,4 @@
-# `systemic/input-font-size`
+# `systomic/input-font-size`
 
 [← All rules](../../README.md#rules)
 

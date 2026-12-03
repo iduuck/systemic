@@ -52,7 +52,7 @@ export default defineRule({
   meta: {
     type: "suggestion",
     docs: {
-      url: "https://github.com/iduuck/systemic/blob/main/docs/rules/animation-duration.md",
+      url: "https://github.com/iduuck/systomic/blob/main/docs/rules/animation-duration.md",
       description:
         "UI animations stay short: 300ms by default, less for press feedback, tooltips and dropdowns, up to 400ms for toasts and 500ms for modals and drawers.",
     },
