@@ -383,6 +383,27 @@ pre {
   border-bottom: 0;
 }
 
+/* ─── Page transitions ─────────────────────────────────────────────────── */
+/* Cross-document view transitions: the page content cross-fades, while the logo, the
+   docs sidebar and the mobile top bar carry their own names (see the layouts) so they
+   stay put. Browsers without support just navigate. */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 200ms;
+  animation-timing-function: var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+
 /* Demos are exempt: their motion is the content, and it only runs when asked. */
 @media (prefers-reduced-motion: reduce) {
   :not([data-demo], [data-demo] *),

@@ -72,8 +72,13 @@ const links = [
   .page {
     --gap: var(--space-8);
     --pad-x: var(--space-6);
+    /* Where the logo sits in the docs layout, so it doesn't jump between pages:
+       the mobile top bar (16px in, centred above its 1px border) and, above 860px, the sidebar
+       (its edge + 24px padding − 1px, 40px down). */
+    --brand-x: var(--space-4);
+    --brand-y: calc(11.5px + env(safe-area-inset-top));
     min-height: 100dvh;
-    padding: var(--space-6) var(--pad-x);
+    padding: var(--brand-y) var(--pad-x) var(--space-6);
     display: flex;
     flex-direction: column;
   }
@@ -92,6 +97,8 @@ const links = [
     align-items: center;
     gap: var(--space-2);
     justify-self: start;
+    margin-left: calc(var(--brand-x) - var(--pad-x));
+    view-transition-name: brand;
     text-decoration: none;
     font-size: var(--text-lg);
     font-weight: var(--weight-display);
@@ -183,7 +190,14 @@ const links = [
     .page {
       --gap: var(--space-10);
       --pad-x: var(--space-10);
-      padding-block: var(--space-8);
+      padding-bottom: var(--space-8);
+    }
+  }
+
+  @media (min-width: 861px) {
+    .page {
+      --brand-x: calc(clamp(0px, calc(50vw - 640px), var(--space-10)) + var(--space-6) - 1px);
+      --brand-y: var(--space-10);
     }
   }
 
