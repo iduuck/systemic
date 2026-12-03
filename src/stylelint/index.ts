@@ -706,9 +706,12 @@ const selectNoneMessages = ruleMessages(INTERACTIVE_SELECT_NONE, {
     `\`${selector}\` styles a clickable element but sets no \`user-select\`. A double click or a drag across it selects its label: add \`-webkit-user-select: none; user-select: none\` (Safari needs the prefix).`,
 });
 
-/** A class that names a control other than a link: link text is content people copy (`.nav-link` stays selectable). */
+/**
+ * A class that names a control other than a link: link text is content people copy, so `.nav-link`
+ * stays selectable. A class with another control word is a control: `.link-button`, `.btn-link`.
+ */
 const selectNoneControl = (compound: string) =>
-  [...compound.matchAll(/\.([\w-]+)/g)].some((match) => isInteractiveName(match[1] as string) && !/(^|-)link(-|$)/.test(kebabName(match[1] as string)));
+  [...compound.matchAll(/\.([\w-]+)/g)].some((match) => isInteractiveName(kebabName(match[1] as string).replace(/(^|-)link(?=-|$)/g, "$1x")));
 
 /** Class selectors that name a control (`.icon-button`, `.tab-trigger`) need `user-select` in one of their rules. */
 const interactiveSelectNone: Rule = (primary) => (root, result) => {
