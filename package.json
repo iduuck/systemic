@@ -1,23 +1,45 @@
 {
   "name": "systomic",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Oxlint rules that turn your design system into fixed rules.",
+  "keywords": [
+    "oxlint",
+    "oxlint-plugin",
+    "stylelint",
+    "stylelint-plugin",
+    "design-system",
+    "lint",
+    "tailwind",
+    "accessibility"
+  ],
+  "homepage": "https://systomic.dev",
+  "bugs": "https://github.com/iduuck/systomic/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iduuck/systomic.git"
+  },
+  "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=22"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./stylelint": "./src/stylelint/index.ts",
     "./configs/*": "./configs/*"
   },
   "scripts": {
+    "build": "node scripts/build.ts",
     "test": "vitest run",
     "typecheck": "NODE_OPTIONS=--max-old-space-size=8192 tsc --noEmit",
     "lint": "oxlint src test scripts site/src && pnpm lint:css",
     "lint:css": "stylelint --config site/stylelint.config.mjs 'site/src/**/*.{css,astro}'",
     "examples": "node scripts/check-examples.ts",
     "example": "oxlint -c examples/.oxlintrc.json examples",
-    "example:css": "stylelint --config examples/stylelint.config.mjs 'examples/**/*.css'"
+    "example:css": "stylelint --config examples/stylelint.config.mjs 'examples/**/*.css'",
+    "smoke:package": "node scripts/smoke-package.ts"
   },
   "dependencies": {
     "@oxlint/plugins": "^1.96.0",

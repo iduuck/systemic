@@ -41,3 +41,18 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Real Oxlint and Stylelint CLIs on examples/src/rules/*, compared with the expect-next-line comments.
       - run: pnpm examples
+
+  package:
+    name: Package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Build dist/, install it into a throwaway project and lint through the published presets.
+      - run: pnpm build
+      - run: pnpm smoke:package

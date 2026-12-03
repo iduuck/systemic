@@ -10,6 +10,12 @@ The plugin is called `systomic`, so every rule is `systomic/<rule>`, and setting
 
 ## Usage
 
+```sh
+npm install --save-dev systomic oxlint
+# optional, for .css / .scss files:
+npm install --save-dev stylelint
+```
+
 ```jsonc
 // .oxlintrc.json
 {
@@ -79,6 +85,8 @@ pnpm install
 pnpm test         # rule tests + the examples check below
 pnpm examples     # run Oxlint and Stylelint on examples/ and compare with the expected diagnostics
 pnpm typecheck
+pnpm build        # compile the npm package into dist/
+pnpm smoke:package # install dist/ into a temp project and lint through the published presets
 pnpm example      # lint examples/ with both Oxlint presets
 pnpm example:css  # lint examples/ CSS with the Stylelint preset
 ```
@@ -92,4 +100,14 @@ Every rule has a folder in [`examples/src/rules`](examples/src/rules) with `inva
 
 `pnpm examples` fails when a diagnostic is missing, when one shows up without a comment (so `valid.*` files must stay clean), or when a rule has no examples.
 
-CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs typecheck, lint, tests and the examples check on every push to `main` and on pull requests.
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs typecheck, lint, tests, the examples check and the package smoke test on every push to `main` and on pull requests.
+
+## Releasing
+
+The repo runs the TypeScript sources directly, but Node won't strip types under `node_modules`, so the package is built into `dist/` (compiled `lib/`, presets pointed at it) and published from there. The root `package.json` stays private.
+
+```sh
+# bump "version" in package.json first
+pnpm build && pnpm smoke:package
+npm publish ./dist --access public
+```
