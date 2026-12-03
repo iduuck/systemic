@@ -157,6 +157,7 @@ const validGroups = byLinter(valid);
   .fall-apart .word {
     display: inline-block;
     transform-origin: 0% 100%;
+    /* stylelint-disable-next-line systomic/animation-duration -- decorative and plays once on scroll; the spring needs the time to settle. */
     transition: transform 700ms var(--ease-spring) var(--d);
   }
 

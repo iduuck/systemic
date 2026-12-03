@@ -1,4 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "ignorePatterns": ["examples", "test/fixtures"]
+  // Dogfood: lint this repo (above all the docs site) with our own presets.
+  "extends": ["./configs/recommended.json", "./configs/suggestions.json"],
+  "ignorePatterns": ["examples", "test/fixtures", "site/dist"]
 }

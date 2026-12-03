@@ -67,6 +67,7 @@ const rule = ruleById.get("focus-visible")!;
     outline: none;
   }
 
+  /* stylelint-disable-next-line systomic/focus-visible -- the "before" side shows exactly this mistake. */
   .fv-before .fv-btn:focus,
   .fv-after .fv-btn:focus-visible {
     box-shadow:

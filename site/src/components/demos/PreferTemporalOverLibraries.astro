@@ -144,6 +144,7 @@ date.add({"{"} days: <span class="ptl-n">7</span> {"}"}).toLocaleString()</code>
 
     // What date-fns does: Date math in local time, then format.
     const viaDate = () => {
+      // oxlint-disable-next-line systomic/prefer-temporal -- the "before" side shows exactly this mistake.
       const date = new Date(2026, 11, 2);
       date.setDate(date.getDate() + 7);
       return date.toLocaleDateString("en-US", options);
@@ -153,6 +154,7 @@ date.add({"{"} days: <span class="ptl-n">7</span> {"}"}).toLocaleString()</code>
     const viaTemporal = () => {
       const Temporal = (globalThis as { Temporal?: { PlainDate: { from(s: string): PlainDate } } }).Temporal;
       if (Temporal) return Temporal.PlainDate.from("2026-12-02").add({ days: 7 }).toLocaleString("en-US", options);
+      // oxlint-disable-next-line systomic/prefer-temporal -- fallback for browsers without Temporal.
       return new Date(Date.UTC(2026, 11, 2 + 7)).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
     };
 

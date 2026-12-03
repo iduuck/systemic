@@ -54,7 +54,7 @@ export function remarkRuleDocs() {
     // Leading H1, back link and meta table, in that order, each optional.
     if (children[i]?.type === "heading" && children[i].depth === 1) children.splice(i, 1);
     if (children[i]?.type === "paragraph" && textOf(children[i]).trim().startsWith("←")) children.splice(i, 1);
-    if (children[i]?.type === "table" && /^Category/.test(textOf(children[i].children[0]).trim())) children.splice(i, 1);
+    if (children[i]?.type === "table" && textOf(children[i].children[0]).trim().startsWith("Category")) children.splice(i, 1);
     visitLinks(tree);
     // <!-- agent-prompt --> becomes the collapsed setup prompt for coding agents.
     for (const node of tree.children) {

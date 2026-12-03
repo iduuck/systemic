@@ -59,7 +59,7 @@ const { size = 40, class: className } = Astro.props;
     height: calc(19.2 * var(--u));
     border-radius: calc(8.4 * var(--u));
     background: var(--logo-blue-soft);
-    transition: transform 320ms var(--ease-out);
+    transition: transform 280ms var(--ease-out);
   }
 
   .logo .card {
@@ -73,7 +73,7 @@ const { size = 40, class: className } = Astro.props;
       inset 0 0 0 calc(0.9 * var(--u)) var(--logo-border),
       0 calc(6 * var(--u)) calc(14.4 * var(--u)) rgb(26 26 51 / 0.06),
       0 calc(0.6 * var(--u)) calc(1.2 * var(--u)) rgb(26 26 51 / 0.04);
-    transition: transform 320ms var(--ease-out);
+    transition: transform 280ms var(--ease-out);
   }
 
   .logo .line {
@@ -167,7 +167,7 @@ const { size = 40, class: className } = Astro.props;
 
     :is(.logo:hover, [data-logo-trigger]:hover .logo, [data-logo-trigger]:focus-visible .logo) .squiggle path {
       stroke-dashoffset: -1.05;
-      transition-duration: 380ms;
+      transition-duration: 300ms;
     }
 
     :is(.logo:hover, [data-logo-trigger]:hover .logo, [data-logo-trigger]:focus-visible .logo) .line-flagged {
@@ -175,7 +175,7 @@ const { size = 40, class: className } = Astro.props;
     }
 
     :is(.logo:hover, [data-logo-trigger]:hover .logo, [data-logo-trigger]:focus-visible .logo) .badge {
-      animation: logo-badge-pop 520ms var(--ease-out) 200ms both;
+      animation: logo-badge-pop 300ms var(--ease-out) 200ms both;
     }
 
     :is(.logo:hover, [data-logo-trigger]:hover .logo, [data-logo-trigger]:focus-visible .logo) .check path {

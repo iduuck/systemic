@@ -172,6 +172,7 @@ const initial = "America/New_York";
   const options = { dateStyle: "medium" } as const;
 
   // Before: what `new Date("2026-12-02")` shows to a viewer in `timeZone`.
+  // oxlint-disable-next-line systomic/prefer-temporal -- the "before" side shows exactly this mistake.
   const before = (timeZone: string) => new Date(ISO).toLocaleDateString("en-US", { ...options, timeZone });
 
   // After: the calendar date itself, the same everywhere.
@@ -181,6 +182,7 @@ const initial = "America/New_York";
     if (Temporal) return Temporal.PlainDate.from(ISO).toLocaleString("en-US", options);
     // Without Temporal: format the date's own fields, pinned to UTC so no zone shifts it.
     const [y, m, d] = ISO.split("-").map(Number);
+    // oxlint-disable-next-line systomic/prefer-temporal -- fallback for browsers without Temporal.
     return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
   };
 
