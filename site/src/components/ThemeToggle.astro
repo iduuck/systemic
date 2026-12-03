@@ -1,0 +1,103 @@
+---
+// Cycles system → light → dark. The choice is stored per browser.
+---
+
+<button type="button" class="theme-toggle" data-theme-toggle aria-label="Theme: system">
+  <svg class="icon icon-system" viewBox="0 0 16 16" aria-hidden="true">
+    <circle cx="8" cy="8" r="5.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle>
+    <path d="M8 2.75a5.25 5.25 0 0 1 0 10.5Z" fill="currentColor"></path>
+  </svg>
+  <svg class="icon icon-light" viewBox="0 0 16 16" aria-hidden="true">
+    <circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"></circle>
+    <path
+      d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"></path>
+  </svg>
+  <svg class="icon icon-dark" viewBox="0 0 16 16" aria-hidden="true">
+    <path
+      d="M13.25 9.6A5.5 5.5 0 0 1 6.4 2.75a5.5 5.5 0 1 0 6.85 6.85Z"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linejoin="round"></path>
+  </svg>
+</button>
+
+<style>
+  .theme-toggle {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: var(--surface);
+    box-shadow: var(--shadow-snippet);
+    color: var(--text-2);
+    cursor: pointer;
+    transition: box-shadow 150ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .theme-toggle:hover {
+      box-shadow: var(--shadow-card);
+      color: var(--text);
+    }
+  }
+
+  .theme-toggle:active {
+    transform: scale(0.94);
+  }
+
+  .icon {
+    grid-area: 1 / 1;
+    width: 16px;
+    height: 16px;
+    opacity: 0;
+    transform: scale(0.6) rotate(-30deg);
+    filter: blur(2px);
+    transition:
+      opacity 200ms var(--ease-out),
+      transform 200ms var(--ease-out),
+      filter 200ms var(--ease-out);
+  }
+
+  :global(:root[data-theme-pref="system"]) .icon-system,
+  :global(:root[data-theme-pref="light"]) .icon-light,
+  :global(:root[data-theme-pref="dark"]) .icon-dark {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+</style>
+
+<script>
+  const order = ["system", "light", "dark"] as const;
+  type Pref = (typeof order)[number];
+
+  function apply(pref: Pref) {
+    const root = document.documentElement;
+    root.dataset.themePref = pref;
+    if (pref === "system") delete root.dataset.theme;
+    else root.dataset.theme = pref;
+    for (const button of document.querySelectorAll("[data-theme-toggle]")) {
+      button.setAttribute("aria-label", `Theme: ${pref}`);
+    }
+  }
+
+  apply((document.documentElement.dataset.themePref as Pref) ?? "system");
+
+  for (const button of document.querySelectorAll("[data-theme-toggle]")) {
+    button.addEventListener("click", () => {
+      const current = (document.documentElement.dataset.themePref as Pref) ?? "system";
+      const next = order[(order.indexOf(current) + 1) % order.length];
+      apply(next);
+      try {
+        localStorage.setItem("theme", next);
+      } catch {}
+    });
+  }
+</script>

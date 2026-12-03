@@ -1,0 +1,262 @@
+---
+import LogoMark from "./LogoMark.astro";
+import { nav } from "../lib/nav";
+
+interface Props {
+  current: string;
+}
+const { current } = Astro.props;
+---
+
+<nav class="sidebar" aria-label="Documentation">
+  <a href="/" class="brand" aria-label="systemic, home">
+    <LogoMark />
+    <span class="wordmark">systemic</span>
+  </a>
+
+  <button type="button" class="search-trigger" data-search-open>
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <circle cx="7" cy="7" r="4.75" fill="none" stroke="currentColor" stroke-width="1.5"></circle>
+      <path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
+    </svg>
+    <span>Search</span>
+    <kbd data-search-shortcut>⌘K</kbd>
+  </button>
+
+  <div class="sections" data-sidebar-scroll>
+    {
+      nav.map((section) => (
+        <section>
+          <h2>{section.title}</h2>
+          <ul>
+            {section.items.map((item) => (
+              <li>
+                <a href={item.href} aria-current={item.href === current ? "page" : undefined}>
+                  <span>{item.title}</span>
+                  {item.rule?.preset === "suggestion" && <span class="tag">Suggestion</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </div>
+
+  <div class="sidebar-foot">
+    <a href="https://github.com/iduuck/systemic" class="foot-link">GitHub</a>
+    <slot name="foot" />
+  </div>
+</nav>
+
+<style>
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    box-sizing: border-box;
+    height: 100%;
+    padding: var(--space-10) var(--space-6) var(--space-8);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    text-decoration: none;
+    align-self: flex-start;
+    margin-left: calc(-1 * var(--space-1));
+    border-radius: var(--radius-md);
+  }
+
+  .wordmark {
+    font-size: var(--text-lg);
+    font-weight: var(--weight-display);
+    font-variation-settings: "ROND" var(--round-display);
+    letter-spacing: -0.01em;
+  }
+
+  .search-trigger {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    height: 34px;
+    /* The kbd sits 7px from the top, bottom and right edge (34 − 20 = 14), so its corners are
+       concentric with the pill: 17px − 7px = 10px, which on a 20px-high kbd is a pill too. */
+    padding: 0 7px 0 var(--space-3);
+    border: 0;
+    border-radius: var(--radius-full);
+    background: var(--surface);
+    box-shadow: var(--shadow-snippet);
+    color: var(--text-3);
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition:
+      box-shadow 150ms var(--ease-out),
+      color 150ms var(--ease-out);
+  }
+
+  .search-trigger span {
+    flex: 1;
+    text-align: left;
+  }
+
+  .search-trigger kbd {
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    color: var(--text-3);
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 7px;
+    border-radius: var(--radius-full);
+    background: var(--muted);
+  }
+
+  @media (hover: none) {
+    .search-trigger kbd {
+      display: none;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .search-trigger:hover {
+      box-shadow: var(--shadow-card);
+      color: var(--text-2);
+    }
+  }
+
+  .search-trigger:active {
+    transform: scale(0.98);
+  }
+
+  /* The scrolling part between the sticky header (brand, search) and footer. Like Base UI's
+     ScrollArea: the script sets --overflow-y-start / --overflow-y-end to how far the content
+     reaches past each edge, and the mask fades that edge out only while there is more to see. */
+  .sections {
+    --fade: 40px;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    /* Room for the active item's background and focus rings, which the scroll box would clip. */
+    margin: 0 calc(-1 * var(--space-2));
+    padding: var(--space-1) var(--space-2);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: var(--fade);
+    scrollbar-width: none;
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      #000 min(var(--overflow-y-start, 0px), var(--fade)),
+      #000 calc(100% - min(var(--overflow-y-end, 0px), var(--fade))),
+      transparent
+    );
+  }
+
+  .sections::-webkit-scrollbar {
+    display: none;
+  }
+
+  h2 {
+    font-size: 0.875rem;
+    font-weight: var(--weight-text);
+    font-variation-settings: "ROND" var(--round-ui);
+    color: var(--text-3);
+    margin: 0 0 var(--space-2);
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  li a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 4px var(--space-2);
+    margin-inline: calc(-1 * var(--space-2));
+    border-radius: var(--radius-sm);
+    color: var(--text-2);
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 470;
+    line-height: 1.45;
+    font-variation-settings: "ROND" var(--round-ui);
+    transition:
+      color 120ms var(--ease-out),
+      background-color 120ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    li a:hover {
+      color: var(--text);
+    }
+  }
+
+  li a[aria-current="page"] {
+    color: var(--text);
+    font-weight: 470;
+    background: var(--muted);
+  }
+
+  .tag {
+    font-size: 0.6875rem;
+    line-height: 1;
+    padding: 3px 6px;
+    border-radius: var(--radius-full);
+    box-shadow: inset 0 0 0 var(--hairline) var(--ring-color);
+    color: var(--text-3);
+    font-weight: var(--weight-text);
+  }
+
+  li a[aria-current="page"] .tag {
+    background: var(--surface);
+  }
+
+  .sidebar-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .foot-link {
+    font-size: 0.875rem;
+    color: var(--text-3);
+    text-decoration: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .foot-link:hover {
+      color: var(--text);
+    }
+  }
+</style>
+
+<script>
+  for (const scroller of document.querySelectorAll<HTMLElement>("[data-sidebar-scroll]")) {
+    const update = () => {
+      const start = scroller.scrollTop;
+      const end = scroller.scrollHeight - scroller.clientHeight - start;
+      scroller.style.setProperty("--overflow-y-start", `${Math.max(0, start)}px`);
+      scroller.style.setProperty("--overflow-y-end", `${Math.max(0, end)}px`);
+    };
+    // Start with the current page in view.
+    const current = scroller.querySelector<HTMLElement>('[aria-current="page"]');
+    if (current) {
+      const top = current.offsetTop - scroller.offsetTop;
+      if (top + current.offsetHeight > scroller.clientHeight - 40) {
+        scroller.scrollTop = top - scroller.clientHeight / 2 + current.offsetHeight / 2;
+      }
+    }
+    update();
+    scroller.addEventListener("scroll", update, { passive: true });
+    new ResizeObserver(update).observe(scroller);
+  }
+</script>

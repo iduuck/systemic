@@ -1,0 +1,203 @@
+---
+// A small label with an icon and a hairline ring. Tinted kinds (error, warn) get a wash,
+// a ring and text in their own color; the rest are transparent with a neutral ring.
+import { inlineCode } from "../lib/inline-code";
+
+export type BadgeKind = "rule" | "suggestion" | "error" | "warn" | "stylelint" | "autofix" | "quick-fix" | "suggested-fix";
+
+interface Props {
+  kind: BadgeKind;
+  size?: "md" | "sm";
+  /** Hide the icon (very small places, like the sidebar). */
+  icon?: boolean;
+  /** Explain the badge in a tooltip on hover and focus. */
+  tip?: boolean;
+}
+
+const { kind, size = "md", icon = true, tip = false } = Astro.props;
+
+const tips: Record<BadgeKind, string> = {
+  rule: "In `recommended.json`: breaking it breaks the design-system contract.",
+  suggestion: "In `suggestions.json`: good practice. It only ever warns.",
+  error: "Oxlint exits with a failure, so CI fails.",
+  warn: "Shows in the editor and in CI output, but doesn't fail the run (unless you pass `--deny-warnings`).",
+  stylelint: "The same check runs on `.css` and `.scss` files through the Stylelint plugin.",
+  autofix: "`oxlint --fix` fixes it for you.",
+  "quick-fix": "Your editor offers a one-click fix. `oxlint --fix` leaves it to you.",
+  "suggested-fix": "Suggests a replacement your editor can apply. It changes how the UI looks or moves, so `oxlint --fix` leaves it to you.",
+};
+const tipId = tip ? `badge-tip-${kind}-${Math.random().toString(36).slice(2, 8)}` : undefined;
+
+const labels: Record<BadgeKind, string> = {
+  rule: "Rule",
+  suggestion: "Suggestion",
+  error: "error",
+  warn: "warning",
+  stylelint: "Stylelint",
+  autofix: "Autofix",
+  "quick-fix": "Quick-fix",
+  "suggested-fix": "Suggested fix",
+};
+
+// 16×16 strokes, drawn at 12px.
+const WRENCH =
+  '<path d="M9.9 2.4a3.5 3.5 0 0 0-3.55 4.73L2.6 10.9a1.4 1.4 0 0 0 2 2l3.77-3.77A3.5 3.5 0 0 0 13.1 5.6l-2.05 2.05-2.2-.5-.5-2.2 2.05-2.05a3.5 3.5 0 0 0-.5-.5Z"/>';
+const icons: Record<BadgeKind, string> = {
+  // Ruler
+  rule: '<rect x="1.75" y="5" width="12.5" height="6" rx="1.25"/><path d="M4.75 5v2.25M7.75 5v3M10.75 5v2.25"/>',
+  // Light bulb
+  suggestion:
+    '<path d="M5.75 11.25h4.5M6.5 13.75h3"/><path d="M5.6 9.4A4 4 0 1 1 10.4 9.4c-.4.35-.65.85-.65 1.35v.5h-3.5v-.5c0-.5-.25-1-.65-1.35Z"/>',
+  // Circle with a cross
+  error: '<circle cx="8" cy="8" r="6.25"/><path d="m5.75 5.75 4.5 4.5m0-4.5-4.5 4.5"/>',
+  // Triangle with a mark
+  warn: '<path d="M7.13 2.5a1 1 0 0 1 1.74 0l5.2 9.25A1 1 0 0 1 13.2 13.25H2.8a1 1 0 0 1-.87-1.5Z"/><path d="M8 6.25v3M8 11.1v.01"/>',
+  // Braces
+  stylelint:
+    '<path d="M5.5 2.5c-1.25 0-1.75.6-1.75 1.75v1.5c0 1-.5 1.75-1.5 2.25 1 .5 1.5 1.25 1.5 2.25v1.5c0 1.15.5 1.75 1.75 1.75M10.5 2.5c1.25 0 1.75.6 1.75 1.75v1.5c0 1 .5 1.75 1.5 2.25-1 .5-1.5 1.25-1.5 2.25v1.5c0 1.15-.5 1.75-1.75 1.75"/>',
+  // Sparkle
+  autofix: '<path d="M8 2.25c.4 2.9 1.85 4.35 4.75 4.75-2.9.4-4.35 1.85-4.75 4.75C7.6 8.85 6.15 7.4 3.25 7 6.15 6.6 7.6 5.15 8 2.25Z"/><path d="M12.75 11.5v2.5M11.5 12.75H14"/>',
+  // Wrench
+  "quick-fix": WRENCH,
+  "suggested-fix": WRENCH,
+};
+---
+
+<span class:list={["badge", kind, size, tip && "has-tip"]} tabindex={tip ? 0 : undefined} aria-describedby={tipId}>
+  {
+    icon && (
+      <svg
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        set:html={icons[kind]}
+      />
+    )
+  }
+  {labels[kind]}
+  {tip && <span class="tip" role="tooltip" id={tipId} set:html={inlineCode(tips[kind])} />}
+</span>
+
+<style>
+  .badge {
+    --badge-ring: var(--ring-color);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 10px 2px 8px;
+    border-radius: var(--radius-full);
+    box-shadow: inset 0 0 0 var(--hairline) var(--badge-ring);
+    color: var(--text-2);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-strong);
+    font-variation-settings: "ROND" var(--round-ui);
+    line-height: 1.7;
+    white-space: nowrap;
+  }
+
+  .badge svg {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    opacity: 0.85;
+  }
+
+  .badge.sm {
+    gap: 4px;
+    padding: 0 7px 0 6px;
+    font-size: 0.6875rem;
+    color: var(--text-3);
+  }
+
+  .badge.sm svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  .badge.sm:not(:has(svg)) {
+    padding-inline: 6px;
+  }
+
+  /* Tooltip below the badge. Shows after a short delay on hover, at once on keyboard focus. */
+  .has-tip {
+    position: relative;
+    cursor: help;
+    outline: none;
+  }
+
+  .has-tip:focus-visible {
+    box-shadow:
+      inset 0 0 0 var(--hairline) var(--badge-ring),
+      0 0 0 2px var(--accent);
+  }
+
+  .tip {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 20;
+    width: max-content;
+    max-width: min(280px, calc(100vw - 32px));
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-pop);
+    color: var(--text-2);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-text);
+    line-height: 1.5;
+    white-space: normal;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+    transform-origin: 16px 0;
+    transition:
+      opacity 120ms var(--ease-out),
+      transform 120ms var(--ease-out),
+      visibility 0s 120ms;
+    visibility: hidden;
+  }
+
+  .tip :global(code) {
+    font-size: 0.92em;
+    white-space: nowrap;
+    color: var(--text);
+  }
+
+  .has-tip:hover .tip,
+  .has-tip:focus-visible .tip {
+    opacity: 1;
+    transform: none;
+    visibility: visible;
+    transition:
+      opacity 150ms var(--ease-out) 300ms,
+      transform 150ms var(--ease-out) 300ms,
+      visibility 0s 300ms;
+  }
+
+  .has-tip:focus-visible .tip {
+    transition-delay: 0s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tip {
+      transform: none !important;
+    }
+  }
+
+  .badge.error {
+    --badge-ring: color-mix(in oklab, var(--danger) 30%, transparent);
+    color: var(--danger);
+    background: var(--danger-wash);
+  }
+
+  .badge.warn {
+    --badge-ring: color-mix(in oklab, var(--warn) 30%, transparent);
+    color: var(--warn);
+    background: var(--warn-wash);
+  }
+</style>

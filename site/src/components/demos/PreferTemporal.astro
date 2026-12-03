@@ -1,0 +1,214 @@
+---
+import BeforeAfter from "../BeforeAfter.astro";
+import { ruleById } from "../../lib/rules";
+
+// An event on 2026-12-02, shown to viewers in different time zones. `new Date("2026-12-02")`
+// is UTC midnight, so west of UTC it's still Dec 1. A PlainDate is just the date.
+// The dates are computed in the browser, nothing is hardcoded.
+const rule = ruleById.get("prefer-temporal")!;
+
+const zones = [
+  { id: "Europe/Berlin", label: "Berlin" },
+  { id: "America/New_York", label: "New York" },
+  { id: "America/Los_Angeles", label: "Los Angeles" },
+  { id: "Asia/Tokyo", label: "Tokyo" },
+];
+const initial = "America/New_York";
+---
+
+<BeforeAfter rule={rule}>
+  {
+    (["before", "after"] as const).map((side) => (
+      <div slot={side} class="pt-wrap" data-pt={side}>
+        <div class="pt-zones" role="radiogroup" aria-label="Viewer's time zone">
+          {zones.map((z) => (
+            <button type="button" role="radio" aria-checked={z.id === initial ? "true" : "false"} data-pt-zone={z.id}>
+              {z.label}
+            </button>
+          ))}
+        </div>
+        <div class="pt-card">
+          <span class="pt-icon" aria-hidden="true">
+            <svg viewBox="0 0 16 16">
+              <rect x="2.25" y="3.25" width="11.5" height="10.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+              <path d="M2.25 6.75h11.5M5.5 1.75v3M10.5 1.75v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span class="pt-text">
+            <span class="pt-title">Launch party</span>
+            <span class="pt-date" data-pt-date>
+              Dec 2, 2026
+            </span>
+          </span>
+          <span class="pt-status" data-pt-status />
+        </div>
+      </div>
+    ))
+  }
+</BeforeAfter>
+
+<style>
+  .pt-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+    width: 100%;
+  }
+
+  .pt-zones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: var(--radius-full);
+    background: var(--muted);
+  }
+
+  .pt-zones button {
+    height: 26px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: transparent;
+    color: var(--text-2);
+    font-size: var(--text-xs);
+    cursor: pointer;
+    transition:
+      background-color 150ms var(--ease-out),
+      color 150ms var(--ease-out);
+  }
+
+  .pt-zones button[aria-checked="true"] {
+    background: var(--surface);
+    color: var(--text);
+    font-weight: var(--weight-strong);
+    box-shadow: 0 1px 2px rgb(26 26 51 / 0.08);
+  }
+
+  .pt-card {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: min(260px, 100%);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .pt-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-md);
+    background: var(--accent-wash);
+    color: var(--accent-text);
+  }
+
+  .pt-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .pt-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .pt-title {
+    font-weight: var(--weight-strong);
+    font-size: var(--text-sm);
+  }
+
+  .pt-date {
+    font-size: var(--text-sm);
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+    border-radius: var(--radius-sm);
+    align-self: flex-start;
+    transition:
+      color 150ms var(--ease-out),
+      background-color 150ms var(--ease-out);
+  }
+
+  .pt-date[data-wrong] {
+    color: var(--danger);
+    background: var(--danger-wash);
+    padding: 0 4px;
+    margin-left: -4px;
+  }
+
+  .pt-status {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    font-size: 0.75rem;
+    font-weight: var(--weight-strong);
+    line-height: 1;
+  }
+
+  .pt-status[data-state="ok"] {
+    background: var(--ok-wash);
+    color: var(--ok);
+  }
+
+  .pt-status[data-state="wrong"] {
+    background: var(--danger-wash);
+    color: var(--danger);
+  }
+</style>
+
+<script>
+  const ISO = "2026-12-02";
+  const options = { dateStyle: "medium" } as const;
+
+  // Before: what `new Date("2026-12-02")` shows to a viewer in `timeZone`.
+  const before = (timeZone: string) => new Date(ISO).toLocaleDateString("en-US", { ...options, timeZone });
+
+  // After: the calendar date itself, the same everywhere.
+  const after = () => {
+    const Temporal = (globalThis as { Temporal?: { PlainDate: { from(s: string): { toLocaleString(l: string, o: object): string } } } })
+      .Temporal;
+    if (Temporal) return Temporal.PlainDate.from(ISO).toLocaleString("en-US", options);
+    // Without Temporal: format the date's own fields, pinned to UTC so no zone shifts it.
+    const [y, m, d] = ISO.split("-").map(Number);
+    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
+  };
+
+  for (const demo of document.querySelectorAll<HTMLElement>("[data-demo]")) {
+    const sides = [...demo.querySelectorAll<HTMLElement>("[data-pt]")];
+    if (!sides.length) continue;
+    const correct = after();
+
+    const render = (zone: string) => {
+      for (const side of sides) {
+        for (const button of side.querySelectorAll<HTMLElement>("[data-pt-zone]")) {
+          button.setAttribute("aria-checked", String(button.dataset.ptZone === zone));
+        }
+        const text = side.dataset.pt === "before" ? before(zone) : correct;
+        const wrong = text !== correct;
+        const date = side.querySelector<HTMLElement>("[data-pt-date]")!;
+        date.textContent = text;
+        date.toggleAttribute("data-wrong", wrong);
+        const status = side.querySelector<HTMLElement>("[data-pt-status]")!;
+        status.dataset.state = wrong ? "wrong" : "ok";
+        status.textContent = wrong ? "✕" : "✓";
+        status.setAttribute("aria-label", wrong ? "Wrong day" : "Right day");
+      }
+    };
+
+    for (const button of demo.querySelectorAll<HTMLElement>("[data-pt-zone]")) {
+      button.addEventListener("click", () => render(button.dataset.ptZone!));
+    }
+    render("America/New_York");
+  }
+</script>

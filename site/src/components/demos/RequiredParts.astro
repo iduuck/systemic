@@ -1,0 +1,206 @@
+---
+import BeforeAfter from "../BeforeAfter.astro";
+import { ruleById } from "../../lib/rules";
+
+// An FAQ accordion. Before, the items have a trigger but no AccordionPanel: the chevron turns,
+// nothing opens. After, every part is rendered and the panel expands.
+const rule = ruleById.get("required-parts")!;
+
+const items = [
+  { q: "Can I cancel anytime?", a: "Yes. Your plan stays active until the end of the billing period." },
+  { q: "Do you offer refunds?", a: "Within 14 days of purchase, no questions asked." },
+  { q: "Is there a team plan?", a: "Teams of three or more get shared billing and roles." },
+];
+---
+
+<BeforeAfter rule={rule} align="start" stageHeight={272}>
+  <div slot="before" class="rp-accordion" data-rp>
+    {
+      items.map((item) => (
+        <div class="rp-item">
+          <button type="button" class="rp-trigger" aria-expanded="false" data-rp-trigger>
+            <span>{item.q}</span>
+            <svg class="rp-chevron" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <span class="rp-missing" aria-hidden="true">
+            AccordionPanel missing
+          </span>
+        </div>
+      ))
+    }
+  </div>
+  <div slot="after" class="rp-accordion" data-rp>
+    {
+      items.map((item) => (
+        <div class="rp-item">
+          <button type="button" class="rp-trigger" aria-expanded="false" data-rp-trigger>
+            <span>{item.q}</span>
+            <svg class="rp-chevron" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <div class="rp-panel">
+            <div class="rp-panel-inner">
+              <p>{item.a}</p>
+            </div>
+          </div>
+        </div>
+      ))
+    }
+  </div>
+</BeforeAfter>
+
+<style>
+  .rp-accordion {
+    width: min(300px, 100%);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .rp-item:first-child .rp-trigger {
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+
+  .rp-item:last-child .rp-trigger {
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  }
+
+  .rp-item + .rp-item {
+    border-top: 1px solid var(--line);
+  }
+
+  .rp-item {
+    position: relative;
+  }
+
+  .rp-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: 44px;
+    padding: var(--space-2) var(--space-4);
+    border: 0;
+    background: transparent;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 150ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rp-trigger:hover {
+      background: var(--surface-2);
+    }
+  }
+
+  .rp-trigger:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .rp-chevron {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--text-3);
+    transition: transform calc(200ms * var(--demo-speed, 1)) var(--ease-out);
+  }
+
+  .rp-trigger[aria-expanded="true"] .rp-chevron {
+    transform: rotate(180deg);
+  }
+
+  /* Before: the trigger reacts, but there is nothing to open. */
+  .rp-missing {
+    position: absolute;
+    z-index: 1;
+    right: var(--space-3);
+    top: 100%;
+    padding: 1px 8px;
+    border-radius: var(--radius-full);
+    background: var(--danger-wash);
+    color: var(--danger);
+    font-size: 0.6875rem;
+    font-weight: var(--weight-strong);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-50%) scale(0.9);
+    transition:
+      opacity 160ms var(--ease-out),
+      transform 160ms var(--ease-out);
+  }
+
+  .rp-trigger[aria-expanded="true"] + .rp-missing {
+    opacity: 1;
+    transform: translateY(-50%);
+  }
+
+  .rp-trigger[aria-expanded="true"] {
+    animation: rp-nudge 260ms var(--ease-out);
+  }
+
+  /* Only the before panel has .rp-missing; the after trigger doesn't nudge. */
+  .rp-item:not(:has(.rp-missing)) .rp-trigger {
+    animation: none;
+  }
+
+  @keyframes rp-nudge {
+    30% {
+      transform: translateX(3px);
+    }
+    60% {
+      transform: translateX(-2px);
+    }
+  }
+
+  /* After: the panel expands. */
+  .rp-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows calc(240ms * var(--demo-speed, 1)) var(--ease-out);
+  }
+
+  .rp-trigger[aria-expanded="true"] + .rp-panel {
+    grid-template-rows: 1fr;
+  }
+
+  .rp-panel-inner {
+    overflow: hidden;
+  }
+
+  .rp-panel p {
+    margin: 0;
+    padding: 0 var(--space-4) var(--space-3);
+    font-size: var(--text-sm);
+    color: var(--text-2);
+    line-height: 1.5;
+    opacity: 0;
+    transition: opacity calc(180ms * var(--demo-speed, 1)) var(--ease-out);
+  }
+
+  .rp-trigger[aria-expanded="true"] + .rp-panel p {
+    opacity: 1;
+  }
+</style>
+
+<script>
+  for (const demo of document.querySelectorAll<HTMLElement>("[data-demo]")) {
+    if (!demo.querySelector("[data-rp]")) continue;
+    for (const accordion of demo.querySelectorAll<HTMLElement>("[data-rp]")) {
+      const triggers = [...accordion.querySelectorAll<HTMLButtonElement>("[data-rp-trigger]")];
+      for (const trigger of triggers) {
+        trigger.addEventListener("click", () => {
+          const open = trigger.getAttribute("aria-expanded") !== "true";
+          for (const t of triggers) t.setAttribute("aria-expanded", "false");
+          trigger.setAttribute("aria-expanded", String(open));
+        });
+      }
+    }
+  }
+</script>

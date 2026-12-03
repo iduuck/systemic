@@ -1,0 +1,272 @@
+---
+import BeforeAfter from "../BeforeAfter.astro";
+import { ruleById } from "../../lib/rules";
+
+// A sign-in form on a phone. Tapping a 14px field makes iOS Safari zoom the page in (and it
+// stays zoomed); at 16px nothing moves. The fields are fake (buttons), so the demo itself
+// can't make a real phone zoom.
+const rule = ruleById.get("input-font-size")!;
+---
+
+<BeforeAfter rule={rule} motion>
+  <div slot="before" class="ifs-phone ifs-before" data-ifs data-state="idle">
+    <div class="ifs-screen">
+      <div class="ifs-page">
+        <span class="ifs-title">Sign in</span>
+        <span class="ifs-label">Email</span>
+        <button type="button" class="ifs-field" data-ifs-field aria-label="Email field, 14px">
+          <span class="ifs-placeholder">you@example.com</span>
+          <span class="ifs-caret"></span>
+          <span class="ifs-size">14px</span>
+        </button>
+        <span class="ifs-label">Password</span>
+        <span class="ifs-field ifs-static"></span>
+        <span class="ifs-submit">Continue</span>
+      </div>
+      <span class="ifs-tap" aria-hidden="true"></span>
+    </div>
+  </div>
+  <div slot="after" class="ifs-phone ifs-after" data-ifs data-state="idle">
+    <div class="ifs-screen">
+      <div class="ifs-page">
+        <span class="ifs-title">Sign in</span>
+        <span class="ifs-label">Email</span>
+        <button type="button" class="ifs-field" data-ifs-field aria-label="Email field, 16px">
+          <span class="ifs-placeholder">you@example.com</span>
+          <span class="ifs-caret"></span>
+          <span class="ifs-size">16px</span>
+        </button>
+        <span class="ifs-label">Password</span>
+        <span class="ifs-field ifs-static"></span>
+        <span class="ifs-submit">Continue</span>
+      </div>
+      <span class="ifs-tap" aria-hidden="true"></span>
+    </div>
+  </div>
+</BeforeAfter>
+
+<style>
+  .ifs-phone {
+    position: relative;
+    width: 168px;
+    height: 300px;
+    padding: 7px;
+    border-radius: 30px;
+    /* A device is dark in either theme; the ring keeps it visible on a dark page. */
+    background: #16161b;
+    box-shadow:
+      0 0 0 1px var(--line-strong),
+      var(--shadow-card);
+  }
+
+  .ifs-screen {
+    position: relative;
+    height: 100%;
+    border-radius: 23px;
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  .ifs-page {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 40px 14px 14px;
+    height: 100%;
+    transform-origin: 6% 34%;
+    transition: transform calc(420ms * var(--demo-speed, 1)) var(--ease-in-out);
+  }
+
+  /* iOS Safari: zoom toward the field. It doesn't zoom back out on blur. */
+  .ifs-before[data-state="focus"] .ifs-page {
+    transform: scale(1.45);
+  }
+
+  .ifs-title {
+    font-size: 15px;
+    font-weight: var(--weight-display);
+    font-variation-settings: "ROND" var(--round-display);
+    margin-bottom: 8px;
+  }
+
+  .ifs-label {
+    font-size: 9px;
+    color: var(--text-2);
+    margin-top: 4px;
+  }
+
+  .ifs-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    height: 26px;
+    padding: 0 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: 7px;
+    background: var(--surface);
+    color: var(--text-3);
+    font-size: 9px;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      border-color calc(150ms * var(--demo-speed, 1)) var(--ease-out),
+      box-shadow calc(150ms * var(--demo-speed, 1)) var(--ease-out);
+  }
+
+  .ifs-after .ifs-field[data-ifs-field] {
+    font-size: 10.3px; /* 16 / 14 of the before field */
+  }
+
+  .ifs-field:focus-visible {
+    outline-offset: 1px;
+  }
+
+  [data-state="focus"] .ifs-field[data-ifs-field] {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+
+  [data-state="focus"] .ifs-placeholder {
+    display: none;
+  }
+
+  .ifs-caret {
+    display: none;
+    width: 1px;
+    height: 1.3em;
+    background: var(--accent);
+    animation: ifs-blink 1s steps(1) infinite;
+  }
+
+  [data-state="focus"] .ifs-caret {
+    display: block;
+  }
+
+  @keyframes ifs-blink {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  .ifs-size {
+    position: absolute;
+    right: 4px;
+    padding: 0 4px;
+    border-radius: var(--radius-full);
+    font-family: var(--font-mono);
+    font-size: 7.5px;
+    line-height: 13px;
+  }
+
+  .ifs-before .ifs-size {
+    background: var(--danger-wash);
+    color: var(--danger);
+  }
+
+  .ifs-after .ifs-size {
+    background: var(--ok-wash);
+    color: var(--ok);
+  }
+
+  .ifs-submit {
+    display: grid;
+    place-items: center;
+    height: 26px;
+    margin-top: 10px;
+    border-radius: 7px;
+    background: var(--text);
+    color: var(--bg);
+    font-size: 9px;
+    font-weight: var(--weight-strong);
+  }
+
+  /* A finger tap on the email field. */
+  .ifs-tap {
+    position: absolute;
+    left: 50%;
+    top: 100px;
+    width: 26px;
+    height: 26px;
+    margin: -13px 0 0 -13px;
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--text) 22%, transparent);
+    opacity: 0;
+    transform: scale(0.4);
+    pointer-events: none;
+  }
+
+  [data-tapping] .ifs-tap {
+    animation: ifs-tap calc(420ms * var(--demo-speed, 1)) var(--ease-out);
+  }
+
+  @keyframes ifs-tap {
+    30% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.3);
+    }
+  }
+</style>
+
+<script>
+  for (const demo of document.querySelectorAll<HTMLElement>("[data-demo]")) {
+    const phones = [...demo.querySelectorAll<HTMLElement>("[data-ifs]")];
+    if (!phones.length) continue;
+
+    let speed = demo.dataset.slow === "true" ? 4 : 1;
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    let visible = false;
+
+    const clear = () => {
+      for (const t of timers) clearTimeout(t);
+      timers = [];
+    };
+    const later = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms * speed));
+
+    const reset = () => {
+      for (const phone of phones) {
+        phone.dataset.state = "idle";
+        phone.removeAttribute("data-tapping");
+      }
+    };
+
+    const tap = (phone: HTMLElement) => {
+      phone.removeAttribute("data-tapping");
+      void phone.offsetWidth; // restart the tap animation
+      phone.toggleAttribute("data-tapping", true);
+      phone.dataset.state = "focus";
+    };
+
+    // Idle → tap both fields → hold (zoomed stays zoomed) → reset → again.
+    const loop = () => {
+      clear();
+      reset();
+      later(900, () => phones.forEach(tap));
+      later(4200, loop);
+    };
+
+    for (const phone of phones) {
+      phone.querySelector("[data-ifs-field]")!.addEventListener("click", () => {
+        clear();
+        tap(phone);
+        if (visible) later(4200, loop);
+      });
+    }
+
+    demo.addEventListener("demo:replay", () => loop());
+    demo.addEventListener("demo:speed", (e) => {
+      speed = (e as CustomEvent<number>).detail;
+      if (visible) loop();
+    });
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) loop();
+      else clear();
+    }).observe(demo);
+  }
+</script>

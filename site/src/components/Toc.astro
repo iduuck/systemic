@@ -1,0 +1,203 @@
+---
+import type { MarkdownHeading } from "astro";
+
+// "On this page". The line on the left is an SVG path drawn from the item positions: it runs
+// along the entries and bends into the indent for sub-entries (depth 3) with a smooth S-curve.
+// The active entry's piece of the same path is drawn on top, clipped to that entry.
+
+interface Props {
+  headings: MarkdownHeading[];
+  /** Entries before the headings. depth 3 is indented under the entry above it. */
+  extra?: { slug: string; text: string; depth?: number }[];
+}
+const { headings, extra = [] } = Astro.props;
+const items = [...extra, ...headings.filter((h) => h.depth === 2 || h.depth === 3)];
+---
+
+{
+  items.length > 1 && (
+    <nav class="toc" aria-label="On this page" data-toc>
+      <p>On this page</p>
+      <div class="list">
+        <svg class="line" aria-hidden="true" data-toc-line>
+          <path />
+        </svg>
+        <div class="active" aria-hidden="true" data-toc-active>
+          <svg class="line">
+            <path />
+          </svg>
+        </div>
+        <ul>
+          {items.map((h) => (
+            <li class:list={[(h.depth ?? 2) === 3 && "sub"]}>
+              <a href={`#${h.slug}`} data-toc-link={h.slug}>
+                {h.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </nav>
+  )
+}
+
+<style>
+  .toc {
+    --indent: 12px;
+    position: sticky;
+    top: var(--space-16);
+  }
+
+  p {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-sm);
+    color: var(--text-3);
+  }
+
+  .list {
+    position: relative;
+  }
+
+  .line {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc(var(--indent) + 3px);
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .line path {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 1;
+  }
+
+  /* A window onto the same path, moved to the active entry. The inner SVG is shifted back by
+     the same amount, so the highlighted piece stays exactly on the line. */
+  .active {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc(var(--indent) + 3px);
+    height: var(--active-height, 0);
+    overflow: hidden;
+    transform: translateY(var(--active-top, 0));
+    transition:
+      transform 200ms var(--ease-out),
+      height 200ms var(--ease-out);
+  }
+
+  .active .line {
+    height: var(--list-height, 100%);
+    transform: translateY(calc(-1 * var(--active-top, 0)));
+    transition: transform 200ms var(--ease-out);
+  }
+
+  .active path {
+    stroke: var(--text);
+    stroke-width: 1.5;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .active,
+    .active .line {
+      transition: none;
+    }
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  a {
+    display: block;
+    padding-left: var(--space-3);
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    color: var(--text-2);
+    text-decoration: none;
+    transition: color 150ms var(--ease-out);
+  }
+
+  .sub a {
+    padding-left: calc(var(--indent) + var(--space-3));
+    font-size: var(--text-xs);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    a:hover {
+      color: var(--text);
+    }
+  }
+
+  a[aria-current="true"] {
+    color: var(--text);
+  }
+</style>
+
+<script>
+  const toc = document.querySelector<HTMLElement>("[data-toc]");
+  if (toc) {
+    const list = toc.querySelector<HTMLElement>(".list")!;
+    const entries = [...toc.querySelectorAll<HTMLLIElement>("li")];
+    const links = [...toc.querySelectorAll<HTMLAnchorElement>("[data-toc-link]")];
+    const paths = [...toc.querySelectorAll<SVGPathElement>(".line path")];
+    const active = toc.querySelector<HTMLElement>("[data-toc-active]")!;
+    const targets = links
+      .map((link) => document.getElementById(link.dataset.tocLink!))
+      .filter((el): el is HTMLElement => el !== null);
+
+    // Half the height of the S-curve between a top-level entry and a sub-entry.
+    const BEND = 6;
+
+    function draw() {
+      const indent = parseFloat(getComputedStyle(toc!).getPropertyValue("--indent")) || 12;
+      const x = (li: HTMLLIElement) => (li.classList.contains("sub") ? indent : 0) + 1; // room for the 1.5px active stroke
+      let d = "";
+      entries.forEach((li, i) => {
+        const top = li.offsetTop;
+        const bottom = top + li.offsetHeight;
+        if (i === 0) d += `M${x(li)} ${top}`;
+        const next = entries[i + 1];
+        if (!next) {
+          d += `L${x(li)} ${bottom}`;
+        } else if (x(next) !== x(li)) {
+          // Bend in the gap between the two entries: vertical at both ends, so it reads as rounded.
+          const mid = (bottom + next.offsetTop) / 2;
+          d += `L${x(li)} ${mid - BEND}C${x(li)} ${mid} ${x(next)} ${mid} ${x(next)} ${mid + BEND}`;
+        }
+      });
+      for (const path of paths) path.setAttribute("d", d);
+      toc!.style.setProperty("--list-height", `${list.offsetHeight}px`);
+      update();
+    }
+
+    function update() {
+      let current = targets[0];
+      for (const target of targets) {
+        if (target.getBoundingClientRect().top < 120) current = target;
+      }
+      links.forEach((link, i) => {
+        const on = link.dataset.tocLink === current?.id;
+        link.setAttribute("aria-current", String(on));
+        if (on) {
+          toc!.style.setProperty("--active-top", `${entries[i].offsetTop}px`);
+          toc!.style.setProperty("--active-height", `${entries[i].offsetHeight}px`);
+        }
+      });
+    }
+
+    if (targets.length) {
+      draw();
+      new ResizeObserver(draw).observe(list);
+      addEventListener("scroll", update, { passive: true });
+    }
+  }
+</script>

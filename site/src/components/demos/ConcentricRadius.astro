@@ -1,0 +1,106 @@
+---
+import BeforeAfter from "../BeforeAfter.astro";
+import { ruleById } from "../../lib/rules";
+
+// A media card: 24px corners, 8px padding, an image inside. Before: the image repeats the
+// card's 24px, so its corners bulge towards the card's edge. After: 24 − 8 = 16px, and both
+// corners share a center. The dashed circles show each corner's curve and its center.
+const rule = ruleById.get("concentric-radius")!;
+---
+
+<BeforeAfter rule={rule}>
+  <div slot="before" class="cr-card" style="--inner: 24px">
+    <div class="cr-media"></div>
+    <div class="cr-text"><span></span><span></span></div>
+    <span class="cr-guide cr-outer" aria-hidden="true"></span>
+    <span class="cr-guide cr-inner" aria-hidden="true"></span>
+  </div>
+  <div slot="after" class="cr-card" style="--inner: 16px">
+    <div class="cr-media"></div>
+    <div class="cr-text"><span></span><span></span></div>
+    <span class="cr-guide cr-outer" aria-hidden="true"></span>
+    <span class="cr-guide cr-inner" aria-hidden="true"></span>
+  </div>
+</BeforeAfter>
+
+<style>
+  .cr-card {
+    --outer: 24px;
+    --pad: 8px;
+    position: relative;
+    width: min(220px, 100%);
+    padding: var(--pad);
+    border-radius: var(--outer);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .cr-media {
+    height: 116px;
+    border-radius: var(--inner);
+    background:
+      radial-gradient(circle at 30% 30%, rgb(255 255 255 / 0.45), transparent 55%),
+      linear-gradient(135deg, #7aa2ff, #b48cf2 55%, #f2a0c4);
+  }
+
+  .cr-text {
+    display: grid;
+    gap: 6px;
+    padding: 12px 8px 6px;
+  }
+
+  .cr-text span {
+    height: 8px;
+    border-radius: var(--radius-full);
+    background: var(--muted);
+  }
+
+  .cr-text span:first-child {
+    width: 70%;
+    background: var(--line-strong);
+  }
+
+  .cr-text span:last-child {
+    width: 45%;
+  }
+
+  /* Each corner's curve as a full circle, with a dot at its center. */
+  .cr-guide {
+    position: absolute;
+    border: 1px dashed color-mix(in oklab, var(--accent) 70%, transparent);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .cr-guide::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    margin: -2px 0 0 -2px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .cr-outer {
+    top: 0;
+    left: 0;
+    width: calc(var(--outer) * 2);
+    height: calc(var(--outer) * 2);
+  }
+
+  .cr-inner {
+    top: var(--pad);
+    left: var(--pad);
+    width: calc(var(--inner) * 2);
+    height: calc(var(--inner) * 2);
+    border-color: color-mix(in oklab, #fff 85%, transparent);
+  }
+
+  .cr-inner::after {
+    background: #fff;
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 60%, transparent);
+  }
+</style>

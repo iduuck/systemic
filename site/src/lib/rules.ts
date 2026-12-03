@@ -1,0 +1,354 @@
+// Site-only metadata for each rule. The rule's documentation itself lives in docs/rules/<id>.md.
+
+export type Severity = "error" | "warn";
+export type Fix = "autofix" | "quick-fix" | "suggestion" | null;
+
+export interface Rule {
+  id: string;
+  title: string;
+  group: GroupId;
+  preset: "rule" | "suggestion";
+  severity: Severity;
+  stylelint: boolean;
+  fix: Fix;
+  /** One line for lists and the sidebar search. */
+  summary: string;
+  /** The lede under the title. */
+  lede: string;
+  related: string[];
+  demo: {
+    before: string;
+    after: string;
+  };
+}
+
+export type GroupId = "components" | "motion" | "styling" | "dates";
+
+export const groups: { id: GroupId; title: string }[] = [
+  { id: "components", title: "Components" },
+  { id: "motion", title: "Motion" },
+  { id: "styling", title: "Styling" },
+  { id: "dates", title: "Dates" },
+];
+
+export const rules: Rule[] = [
+  {
+    id: "component-overrides",
+    title: "Component overrides",
+    group: "components",
+    preset: "rule",
+    severity: "error",
+    stylelint: false,
+    fix: null,
+    summary: "Props, classes and styles a component doesn't allow.",
+    lede: "A component says which props, classes and styles a call site may pass. Everything else stays the component's business, so a Button looks like a Button everywhere.",
+    related: ["required-parts", "no-hardcoded-values"],
+    demo: {
+      before: '<Button className="h-[52px] bg-red-500 rounded-none">',
+      after: '<Button tone="danger" className="mt-4">',
+    },
+  },
+  {
+    id: "required-parts",
+    title: "Required parts",
+    group: "components",
+    preset: "rule",
+    severity: "error",
+    stylelint: false,
+    fix: null,
+    summary: "Composable components rendered without a part they need.",
+    lede: "An Accordion without its panel or a Dialog without its title rarely throws. It renders, silently broken or inaccessible. Declare the parts once and every call site is checked.",
+    related: ["component-overrides", "no-conditional-overlay"],
+    demo: {
+      before: "<AccordionItem><AccordionTrigger /></AccordionItem>",
+      after: "<AccordionItem><AccordionTrigger /><AccordionPanel /></AccordionItem>",
+    },
+  },
+  {
+    id: "no-conditional-overlay",
+    title: "No conditional overlay",
+    group: "components",
+    preset: "rule",
+    severity: "error",
+    stylelint: false,
+    fix: "quick-fix",
+    summary: "Dialogs and sheets rendered conditionally instead of opened through `open`.",
+    lede: "An overlay that is unmounted on close can't animate out, and focus doesn't return to the button that opened it. Keep it mounted and pass the condition to `open`.",
+    related: ["required-parts", "animation-duration"],
+    demo: {
+      before: "{open && <ConfirmDialog />}",
+      after: "<ConfirmDialog open={open} onOpenChange={setOpen} />",
+    },
+  },
+  {
+    id: "enforce-skeleton",
+    title: "Enforce skeleton",
+    group: "components",
+    preset: "rule",
+    severity: "warn",
+    stylelint: false,
+    fix: null,
+    summary: "Loading content that renders nothing instead of a skeleton.",
+    lede: "When a component renders nothing while it loads, the content pops in afterwards and pushes everything below it. A skeleton with the final size keeps the layout still.",
+    related: ["no-conditional-overlay", "required-parts"],
+    demo: {
+      before: "{data && <span>{data.name}</span>}",
+      after: "{data ? <span>{data.name}</span> : <Skeleton />}",
+    },
+  },
+  {
+    id: "animation-duration",
+    title: "Animation duration",
+    group: "motion",
+    preset: "rule",
+    severity: "warn",
+    stylelint: true,
+    fix: "suggestion",
+    summary: "Animations longer than their element allows.",
+    lede: "A 180ms dropdown feels more responsive than a 400ms one, even when nothing else changes. Each kind of element gets a ceiling: press feedback, tooltips, menus, toasts and modals.",
+    related: ["origin-aware-scale", "animated-icon-swap"],
+    demo: {
+      before: 'className="duration-[400ms]"',
+      after: 'className="duration-200"',
+    },
+  },
+  {
+    id: "origin-aware-scale",
+    title: "Origin-aware scale",
+    group: "motion",
+    preset: "rule",
+    severity: "error",
+    stylelint: true,
+    fix: "quick-fix",
+    summary: "Popovers and menus that scale in from their center instead of their trigger.",
+    lede: "A menu that scales in should grow out of the button that opened it. Without a transform origin it grows from its own center, detached from where you clicked.",
+    related: ["animation-duration", "no-conditional-overlay"],
+    demo: {
+      before: 'className="data-[state=open]:zoom-in-95"',
+      after: 'className="origin-(--radix-…-transform-origin) data-[state=open]:zoom-in-95"',
+    },
+  },
+  {
+    id: "animated-icon-swap",
+    title: "Animated icon swap",
+    group: "motion",
+    preset: "rule",
+    severity: "warn",
+    stylelint: false,
+    fix: null,
+    summary: "Two icons swapped by a ternary without animation.",
+    lede: "When a copy button turns into a checkmark, a short crossfade tells you something happened. A hard cut reads as a glitch, or isn't noticed at all.",
+    related: ["animation-duration", "origin-aware-scale"],
+    demo: {
+      before: "{copied ? <CheckIcon /> : <CopyIcon />}",
+      after: "<AnimatePresence mode=\"popLayout\">…</AnimatePresence>",
+    },
+  },
+  {
+    id: "focus-visible",
+    title: "Focus visible",
+    group: "styling",
+    preset: "rule",
+    severity: "error",
+    stylelint: true,
+    fix: "autofix",
+    summary: "`focus:` and `:focus` instead of `focus-visible`.",
+    lede: "`:focus` draws the ring on every click, so it ends up removed or toned down. `:focus-visible` shows it only to keyboard users, who actually need it.",
+    related: ["hit-slop", "input-font-size"],
+    demo: {
+      before: 'className="focus:ring-2"',
+      after: 'className="focus-visible:ring-2"',
+    },
+  },
+  {
+    id: "hit-slop",
+    title: "Hit slop",
+    group: "styling",
+    preset: "rule",
+    severity: "warn",
+    stylelint: true,
+    fix: "suggestion",
+    summary: "Small buttons and controls without a larger hit area.",
+    lede: "A 16px button looks precise, but a 16px target is easy to miss. Keep its visible size and give it a 24px hit area with a pseudo-element.",
+    related: ["focus-visible", "interactive-cursor"],
+    demo: {
+      before: 'className="size-4 rounded-full"',
+      after: 'className="relative size-4 rounded-full after:absolute after:-inset-1"',
+    },
+  },
+  {
+    id: "interactive-cursor",
+    title: "Interactive cursor",
+    group: "styling",
+    preset: "rule",
+    severity: "warn",
+    stylelint: false,
+    fix: "autofix",
+    summary: "Clickable elements with a cursor that doesn't match the rest of the product.",
+    lede: "Some products show the hand on everything you can click, others keep the arrow like native buttons. Either works; a mix of both doesn't. Pick one and every clickable element follows it.",
+    related: ["hit-slop", "focus-visible"],
+    demo: {
+      before: 'className="px-3 py-1.5"',
+      after: 'className="px-3 py-1.5 cursor-pointer"',
+    },
+  },
+  {
+    id: "concentric-radius",
+    title: "Concentric radius",
+    group: "styling",
+    preset: "rule",
+    severity: "warn",
+    stylelint: true,
+    fix: "suggestion",
+    summary: "Nested rounded corners that don't share a center.",
+    lede: "A rounded element inside a padded, rounded parent looks right when both corners share a center: the inner radius is the outer radius minus the padding.",
+    related: ["no-hardcoded-values", "dropdown-scroll-padding"],
+    demo: {
+      before: 'rounded-3xl p-2 › className="rounded-3xl"',
+      after: 'rounded-3xl p-2 › className="rounded-2xl"',
+    },
+  },
+  {
+    id: "dropdown-scroll-padding",
+    title: "Dropdown scroll padding",
+    group: "styling",
+    preset: "rule",
+    severity: "warn",
+    stylelint: true,
+    fix: "autofix",
+    summary: "Scrolling selects and menus with padding but no `scroll-padding-block`.",
+    lede: "When the keyboard moves to an item outside a scrolling list, the browser scrolls it flush against the edge and ignores the padding. Scroll padding keeps the gap.",
+    related: ["concentric-radius", "origin-aware-scale"],
+    demo: {
+      before: 'className="max-h-48 overflow-y-auto p-2"',
+      after: 'className="max-h-48 overflow-y-auto p-2 scroll-py-2"',
+    },
+  },
+  {
+    id: "no-hardcoded-values",
+    title: "No hardcoded values",
+    group: "styling",
+    preset: "rule",
+    severity: "warn",
+    stylelint: false,
+    fix: "autofix",
+    summary: "Hardcoded lengths and colors, fixed to the scale.",
+    lede: "Lengths and colors come from the scale and the tokens. One-off values drift: 13px here, 11px there, a gray that is almost the border color.",
+    related: ["concentric-radius", "tabular-nums"],
+    demo: {
+      before: 'className="p-[13px] gap-[11px] bg-[#f4f4f6]"',
+      after: 'className="p-3 gap-3 bg-muted"',
+    },
+  },
+  {
+    id: "tabular-nums",
+    title: "Tabular numbers",
+    group: "styling",
+    preset: "rule",
+    severity: "warn",
+    stylelint: false,
+    fix: "quick-fix",
+    summary: "Elements that only show a number, without tabular figures.",
+    lede: "Proportional digits have different widths, so a changing number shakes everything next to it. Tabular figures keep every digit the same width.",
+    related: ["no-hardcoded-values", "animation-duration"],
+    demo: {
+      before: "<span>{total}</span>",
+      after: '<span className="tabular-nums">{total}</span>',
+    },
+  },
+  {
+    id: "input-font-size",
+    title: "Input font size",
+    group: "styling",
+    preset: "rule",
+    severity: "warn",
+    stylelint: true,
+    fix: "quick-fix",
+    summary: "Text fields below 16px on phones, which iOS Safari zooms into.",
+    lede: "iOS Safari zooms the whole page in when a text field under 16px gets focus, and doesn't zoom back out. Keep fields at 16px on phones.",
+    related: ["prefer-dvh", "focus-visible"],
+    demo: {
+      before: 'className="text-sm"',
+      after: 'className="text-base md:text-sm"',
+    },
+  },
+  {
+    id: "max-blur",
+    title: "Max blur",
+    group: "styling",
+    preset: "suggestion",
+    severity: "warn",
+    stylelint: true,
+    fix: "suggestion",
+    summary: "Blur and backdrop blur over 20px, which get expensive to paint.",
+    lede: "Blur gets expensive as the radius grows, most of all in Safari, over large areas and while animating. Past 20px it barely looks different, so keep it there.",
+    related: ["prefer-dvh", "animation-duration"],
+    demo: {
+      before: 'className="backdrop-blur-2xl"',
+      after: 'className="backdrop-blur-lg"',
+    },
+  },
+  {
+    id: "prefer-dvh",
+    title: "Prefer dvh",
+    group: "styling",
+    preset: "suggestion",
+    severity: "warn",
+    stylelint: true,
+    fix: "quick-fix",
+    summary: "`dvh` instead of `h-screen` / `100vh`.",
+    lede: "`100vh` is the viewport with the browser toolbars hidden. While they show, a full-height screen is taller than what you see, and its bottom is cut off.",
+    related: ["input-font-size", "max-blur"],
+    demo: {
+      before: 'className="h-screen"',
+      after: 'className="h-dvh"',
+    },
+  },
+  {
+    id: "prefer-temporal",
+    title: "Prefer Temporal",
+    group: "dates",
+    preset: "rule",
+    severity: "warn",
+    stylelint: false,
+    fix: null,
+    summary: "`Date` instead of Temporal, with the trap each pattern hides.",
+    lede: "`Date` parses date-only strings as UTC, counts months from zero and mixes up moments with calendar dates. Temporal keeps them apart.",
+    related: ["prefer-temporal-over-libraries"],
+    demo: {
+      before: 'new Date("2026-12-02")',
+      after: 'Temporal.PlainDate.from("2026-12-02")',
+    },
+  },
+  {
+    id: "prefer-temporal-over-libraries",
+    title: "Prefer Temporal over libraries",
+    group: "dates",
+    preset: "rule",
+    severity: "warn",
+    stylelint: false,
+    fix: null,
+    summary: "Imports of moment, dayjs, date-fns, luxon and friends.",
+    lede: "Temporal covers parsing, time zones, date math and formatting. The library you import for that is code your users download for nothing.",
+    related: ["prefer-temporal"],
+    demo: {
+      before: 'import { addDays, format } from "date-fns"',
+      after: "date.add({ days: 7 }).toLocaleString()",
+    },
+  },
+];
+
+export const ruleById = new Map(rules.map((r) => [r.id, r]));
+
+export function rulesInGroup(group: GroupId) {
+  return rules.filter((r) => r.group === group);
+}
+
+/** Sidebar order, used for previous / next links. */
+export const orderedRules = groups.flatMap((g) => rulesInGroup(g.id));
+
+export const fixLabel: Record<Exclude<Fix, null>, string> = {
+  autofix: "Autofix",
+  "quick-fix": "Quick-fix",
+  suggestion: "Suggestion",
+};

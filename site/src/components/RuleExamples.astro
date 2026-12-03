@@ -1,0 +1,204 @@
+---
+// "What doesn't work" and "What works" for a rule, from its examples/ files.
+// The flagged ranges and messages come from a real lint run (see lib/examples.ts).
+import CodeFile from "./CodeFile.astro";
+import LintTooltip from "./LintTooltip.astro";
+import { byLinter, examplesFor, type Example } from "../lib/examples";
+
+interface Props {
+  rule: string;
+}
+
+const { invalid, valid } = examplesFor(Astro.props.rule);
+const findings = (files: Example[]) => files.reduce((n, f) => n + f.flags.length, 0);
+const plural = (n: number) => `${n} ${n === 1 ? "finding" : "findings"}`;
+const count = findings(invalid);
+// Subheadings per linter only when a rule has examples for both.
+const invalidGroups = byLinter(invalid);
+const validGroups = byLinter(valid);
+---
+
+{
+  invalid.length > 0 && (
+    <section class="examples" aria-labelledby="doesnt-work">
+      <div class="head">
+        <h2 id="doesnt-work">
+          <span class="mark bad" aria-hidden="true">
+            <svg viewBox="0 0 16 16"><path d="m4.5 4.5 7 7m0-7-7 7" /></svg>
+          </span>
+          <span class="fall-apart" data-fall-apart>
+            What <span class="word" style="--r: -2deg; --y: -1px; --d: 0ms">doesn't</span>{" "}
+            <span class="word" style="--r: 6deg; --y: 2px; --d: 70ms">work</span>
+          </span>
+        </h2>
+        {/* Split by linter, each subheading has its own count; the total would repeat them. */}
+        {invalidGroups.length === 1 && <span class="count">{plural(count)}</span>}
+      </div>
+      {invalidGroups.map((group) => (
+        <div class="group">
+          {invalidGroups.length > 1 && (
+            <div class="subhead">
+              <h3 id={`doesnt-work-${group.id}`}>{group.title}</h3>
+              <span class="count">{plural(findings(group.files))}</span>
+            </div>
+          )}
+          <div class="files">
+            {group.files.map((file) => (
+              <CodeFile name={file.name} contents={file.contents} flags={file.flags} />
+            ))}
+          </div>
+        </div>
+      ))}
+      <LintTooltip />
+    </section>
+  )
+}
+
+{
+  valid.length > 0 && (
+    <section class="examples" aria-labelledby="works">
+      <div class="head">
+        <h2 id="works">
+          <span class="mark good" aria-hidden="true">
+            <svg viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-6.5" /></svg>
+          </span>
+          What works
+        </h2>
+        <span class="count">No findings</span>
+      </div>
+      {validGroups.map((group) => (
+        <div class="group">
+          {validGroups.length > 1 && (
+            <div class="subhead">
+              <h3 id={`works-${group.id}`}>{group.title}</h3>
+            </div>
+          )}
+          <div class="files">
+            {group.files.map((file) => (
+              <CodeFile name={file.name} contents={file.contents} />
+            ))}
+          </div>
+        </div>
+      ))}
+    </section>
+  )
+}
+
+<script>
+  // Fall apart once, when the heading comes into view (reduced motion: the CSS skips the transition).
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.toggleAttribute("data-fallen", true);
+        observer.unobserve(entry.target);
+      }
+    },
+    { rootMargin: "0px 0px -15% 0px" },
+  );
+  for (const heading of document.querySelectorAll("[data-fall-apart]")) observer.observe(heading);
+</script>
+
+<style>
+  .examples {
+    margin-top: var(--space-16);
+  }
+
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
+  }
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: var(--text-xl);
+    scroll-margin-top: var(--space-6);
+  }
+
+  /* Icon tile in front of the heading: a translucent wash of the color, a hairline ring of it. */
+  .mark {
+    --c: var(--text-3);
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    color: var(--c);
+    background: color-mix(in oklab, var(--c) 12%, transparent);
+    box-shadow: inset 0 0 0 var(--hairline) color-mix(in oklab, var(--c) 28%, transparent);
+  }
+
+  .mark svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .mark.bad {
+    --c: var(--danger);
+  }
+
+  .mark.good {
+    --c: var(--ok);
+  }
+
+  /* "What doesn't work" falls out of line once it comes into view: each word tilts around its
+     bottom-left corner, as if it came loose. */
+  .fall-apart .word {
+    display: inline-block;
+    transform-origin: 0% 100%;
+    transition: transform 700ms var(--ease-spring) var(--d);
+  }
+
+  .fall-apart[data-fallen] .word {
+    transform: translateY(var(--y)) rotate(var(--r));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fall-apart .word {
+      transition: none;
+    }
+  }
+
+  .count {
+    font-size: var(--text-sm);
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .group + .group {
+    margin-top: var(--space-8);
+  }
+
+  .subhead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-bottom: var(--space-3);
+  }
+
+  h3 {
+    margin: 0;
+    font-size: var(--text-base);
+    font-weight: var(--weight-strong);
+    color: var(--text-2);
+    scroll-margin-top: var(--space-6);
+  }
+
+  .files {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+</style>

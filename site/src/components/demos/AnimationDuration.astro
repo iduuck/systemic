@@ -1,0 +1,241 @@
+---
+import BeforeAfter from "../BeforeAfter.astro";
+import { ruleById } from "../../lib/rules";
+
+// The same dropdown at 400ms and at 200ms. The bar under each menu fills over the
+// animation's duration, so the difference is visible even without watching the menu.
+const rule = ruleById.get("animation-duration")!;
+const items = ["Rename", "Duplicate", "Move to…", "Archive"];
+---
+
+<BeforeAfter rule={rule} motion>
+  <div slot="before" class="ad-scene" data-ad style="--ad-ms: 400">
+    <button type="button" class="ad-trigger" data-ad-trigger aria-expanded="false">
+      Options
+      <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"
+        ><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+        ></path></svg
+      >
+    </button>
+    <div class="ad-menu" role="menu" aria-label="Options">
+      {items.map((item) => <span class="ad-item" role="menuitem">{item}</span>)}
+    </div>
+    <div class="ad-timeline" aria-hidden="true">
+      <span class="ad-track"><span class="ad-fill"></span></span>
+      <span class="ad-ms">400ms</span>
+    </div>
+  </div>
+  <div slot="after" class="ad-scene ad-fast" data-ad style="--ad-ms: 200">
+    <button type="button" class="ad-trigger" data-ad-trigger aria-expanded="false">
+      Options
+      <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"
+        ><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+        ></path></svg
+      >
+    </button>
+    <div class="ad-menu" role="menu" aria-label="Options">
+      {items.map((item) => <span class="ad-item" role="menuitem">{item}</span>)}
+    </div>
+    <div class="ad-timeline" aria-hidden="true">
+      <span class="ad-track"><span class="ad-fill"></span></span>
+      <span class="ad-ms">200ms</span>
+    </div>
+  </div>
+</BeforeAfter>
+
+<style>
+  .ad-scene {
+    --ad-duration: calc(var(--ad-ms) * 1ms * var(--demo-speed, 1));
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    width: min(200px, 100%);
+    height: 196px;
+  }
+
+  .ad-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--text);
+    font-size: var(--text-sm);
+    box-shadow: var(--shadow-snippet);
+    cursor: pointer;
+  }
+
+  .ad-trigger:active {
+    transform: scale(0.97);
+  }
+
+  .ad-trigger svg {
+    color: var(--text-3);
+  }
+
+  .ad-menu {
+    display: flex;
+    flex-direction: column;
+    width: 168px;
+    padding: var(--space-1);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-pop);
+    transform-origin: top left;
+    opacity: 0;
+    /* zoom-in-95 and a short slide, like a real menu. */
+    transform: translateY(-6px) scale(0.95);
+    pointer-events: none;
+    /* Tailwind's default curve, which the duration-* classes in the captions use. A very strong
+       ease-out (like the site's --ease-out) looks finished after ~35% of the time, so 400ms and
+       200ms would look the same and the demo would hide what the rule is about. */
+    transition:
+      opacity var(--ad-duration) cubic-bezier(0.4, 0, 0.2, 1),
+      transform var(--ad-duration) cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Replay snaps back to closed without a transition, so the next open starts from zero. */
+  .ad-scene[data-instant] .ad-menu,
+  .ad-scene[data-instant] .ad-fill {
+    transition: none;
+  }
+
+  .ad-scene[data-open] .ad-menu {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .ad-item {
+    padding: 5px var(--space-2);
+    border-radius: calc(var(--radius-lg) - var(--space-1)); /* concentric with the menu */
+    font-size: var(--text-sm);
+    color: var(--text-2);
+  }
+
+  .ad-item:first-child {
+    background: var(--muted);
+    color: var(--text);
+  }
+
+  .ad-timeline {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .ad-track {
+    flex: 1;
+    height: 4px;
+    border-radius: var(--radius-full);
+    background: var(--muted);
+    overflow: hidden;
+  }
+
+  .ad-fill {
+    display: block;
+    height: 100%;
+    /* Full width is 400ms, so 200ms fills half the track. */
+    width: calc(var(--ad-ms) / 400 * 100%);
+    border-radius: inherit;
+    background: var(--warn);
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+
+  .ad-fast .ad-fill {
+    background: var(--ok);
+  }
+
+  .ad-scene[data-running] .ad-fill {
+    transform: scaleX(1);
+    transition: transform var(--ad-duration) linear;
+  }
+
+  .ad-ms {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+    min-width: 5ch;
+    text-align: right;
+  }
+</style>
+
+<script>
+  for (const demo of document.querySelectorAll<HTMLElement>("[data-demo]")) {
+    const scenes = [...demo.querySelectorAll<HTMLElement>("[data-ad]")];
+    if (!scenes.length) continue;
+
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    let visible = false;
+    let auto = true;
+    const speed = () => (demo.dataset.slow === "true" ? 4 : 1);
+    const clear = () => {
+      timers.forEach(clearTimeout);
+      timers = [];
+    };
+    const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms * speed()));
+
+    const set = (scene: HTMLElement, open: boolean) => {
+      scene.toggleAttribute("data-open", open);
+      scene.querySelector("[data-ad-trigger]")!.setAttribute("aria-expanded", String(open));
+      // Restart the timeline bar for this transition.
+      scene.removeAttribute("data-running");
+      void scene.offsetWidth;
+      scene.toggleAttribute("data-running", true);
+    };
+
+    const cycle = () => {
+      clear();
+      scenes.forEach((s) => set(s, true));
+      later(() => scenes.forEach((s) => set(s, false)), 1600);
+      later(() => auto && visible && cycle(), 3000);
+    };
+
+    const reset = () => {
+      clear();
+      for (const s of scenes) {
+        s.toggleAttribute("data-instant", true);
+        s.removeAttribute("data-open");
+        s.removeAttribute("data-running");
+        void s.offsetWidth;
+        s.removeAttribute("data-instant");
+      }
+    };
+
+    for (const scene of scenes) {
+      scene.querySelector("[data-ad-trigger]")!.addEventListener("click", () => {
+        auto = false;
+        clear();
+        set(scene, !scene.hasAttribute("data-open"));
+      });
+    }
+
+    demo.addEventListener("demo:replay", () => {
+      auto = true;
+      reset();
+      requestAnimationFrame(() => requestAnimationFrame(cycle));
+    });
+    demo.addEventListener("demo:speed", () => {
+      if (auto && visible) {
+        reset();
+        requestAnimationFrame(() => requestAnimationFrame(cycle));
+      }
+    });
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible && auto) later(cycle, 400);
+      else if (!visible) clear();
+    }).observe(demo);
+  }
+</script>

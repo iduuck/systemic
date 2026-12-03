@@ -1,0 +1,250 @@
+---
+import BeforeAfter from "../BeforeAfter.astro";
+import { ruleById } from "../../lib/rules";
+
+// A row of 16px color swatches. A cursor taps each one slightly off its edge, the way a
+// thumb or a quick mouse lands. Whether the tap hits is real: it's what elementFromPoint
+// finds at the cursor tip. Before: the swatch is its own hit area, so taps miss. After: a
+// pseudo-element with -inset-1 makes it 24px, so they hit. Dashed boxes show the hit areas.
+const rule = ruleById.get("hit-slop")!;
+const colors = ["#4c8dff", "#2fbf71", "#ffb020", "#ff5c8a", "#b46cf2"];
+---
+
+<BeforeAfter rule={rule} motion>
+  {
+    (["before", "after"] as const).map((slot) => (
+      <div slot={slot} class:list={["hs-scene", slot === "after" && "hs-slop"]} data-hs>
+        <div class="hs-swatches" role="radiogroup" aria-label="Color">
+          {colors.map((color, i) => (
+            <button
+              type="button"
+              class="hs-swatch"
+              role="radio"
+              aria-checked={i === 0 ? "true" : "false"}
+              aria-label={`Color ${i + 1}`}
+              style={`--color: ${color}`}
+            />
+          ))}
+        </div>
+        <span class="hs-tap" aria-hidden="true" />
+        <svg class="hs-cursor" viewBox="0 0 16 20" aria-hidden="true">
+          <path
+            d="M1.5 1.5v14.2l3.6-3.4 2.4 5.6 2.5-1.1-2.4-5.5h5z"
+            fill="var(--text)"
+            stroke="var(--surface)"
+            stroke-width="1.2"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </div>
+    ))
+  }
+</BeforeAfter>
+
+<style>
+  .hs-scene {
+    position: relative;
+    padding: var(--space-6) var(--space-5);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .hs-swatches {
+    display: flex;
+    gap: 14px;
+  }
+
+  .hs-swatch {
+    position: relative;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--color);
+    cursor: pointer;
+    outline: 1px dashed color-mix(in oklab, var(--text-3) 70%, transparent);
+    outline-offset: 0;
+  }
+
+  .hs-swatch[aria-checked="true"] {
+    box-shadow:
+      0 0 0 2px var(--surface),
+      0 0 0 3.5px var(--color);
+  }
+
+  .hs-swatch:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+
+  /* after:absolute after:-inset-1: 16px visible, 24px to hit. */
+  .hs-slop .hs-swatch {
+    outline: 0;
+  }
+
+  .hs-slop .hs-swatch::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    outline: 1px dashed color-mix(in oklab, var(--text-3) 70%, transparent);
+  }
+
+  .hs-slop .hs-swatch:focus-visible::after {
+    outline: 0;
+  }
+
+  .hs-cursor {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 14px;
+    height: 18px;
+    pointer-events: none;
+    transform: translate(var(--x, 0), var(--y, 0));
+    transition: transform calc(420ms * var(--demo-speed, 1)) var(--ease-in-out);
+    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.2));
+  }
+
+  .hs-cursor[data-press] {
+    transform: translate(var(--x, 0), var(--y, 0)) scale(0.85);
+    transition-duration: calc(80ms * var(--demo-speed, 1));
+  }
+
+  /* Where the tap lands: green on a hit, red on a miss. */
+  .hs-tap {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(var(--x, 0), var(--y, 0)) scale(0.4);
+  }
+
+  .hs-tap[data-result] {
+    animation: hs-tap calc(500ms * var(--demo-speed, 1)) var(--ease-out);
+  }
+
+  .hs-tap[data-result="hit"] {
+    background: color-mix(in oklab, var(--ok) 45%, transparent);
+  }
+
+  .hs-tap[data-result="miss"] {
+    background: color-mix(in oklab, var(--danger) 45%, transparent);
+  }
+
+  @keyframes hs-tap {
+    from {
+      opacity: 1;
+      transform: translate(var(--x, 0), var(--y, 0)) scale(0.4);
+    }
+    to {
+      opacity: 0;
+      transform: translate(var(--x, 0), var(--y, 0)) scale(1.6);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hs-cursor {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  for (const demo of document.querySelectorAll<HTMLElement>("[data-demo]")) {
+    const scenes = [...demo.querySelectorAll<HTMLElement>("[data-hs]")];
+    if (!scenes.length) continue;
+
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    let visible = false;
+    let target = 0;
+    const speed = () => (demo.dataset.slow === "true" ? 4 : 1);
+    const clear = () => {
+      timers.forEach(clearTimeout);
+      timers = [];
+    };
+    const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms * speed()));
+
+    const swatches = (scene: HTMLElement) => [...scene.querySelectorAll<HTMLElement>(".hs-swatch")];
+    const check = (scene: HTMLElement, swatch: HTMLElement) => {
+      for (const s of swatches(scene)) s.setAttribute("aria-checked", String(s === swatch));
+    };
+
+    // Taps land 2–3px off a swatch's edge (it's 16px, 0–16), on alternating sides:
+    // outside the swatch, inside its 24px hit area (-4–20).
+    const offsets = [
+      [19, 8],
+      [8, -3],
+      [-3, 8],
+      [8, 19],
+      [18, -2],
+    ];
+
+    function point(scene: HTMLElement, i: number) {
+      const swatch = swatches(scene)[i];
+      const box = scene.getBoundingClientRect();
+      const r = swatch.getBoundingClientRect();
+      const [dx, dy] = offsets[i % offsets.length];
+      return { x: r.left - box.left + dx, y: r.top - box.top + dy };
+    }
+
+    function move(scene: HTMLElement, i: number) {
+      const { x, y } = point(scene, i);
+      for (const el of scene.querySelectorAll<HTMLElement>(".hs-cursor, .hs-tap")) {
+        el.style.setProperty("--x", `${x}px`);
+        el.style.setProperty("--y", `${y}px`);
+      }
+    }
+
+    function tap(scene: HTMLElement, i: number) {
+      const { x, y } = point(scene, i);
+      const box = scene.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + x, box.top + y)?.closest<HTMLElement>(".hs-swatch");
+      const ok = hit !== null && hit !== undefined && scene.contains(hit);
+      if (ok) check(scene, hit!);
+      const ripple = scene.querySelector<HTMLElement>(".hs-tap")!;
+      ripple.removeAttribute("data-result");
+      void ripple.offsetWidth;
+      ripple.dataset.result = ok ? "hit" : "miss";
+      const cursor = scene.querySelector<SVGElement>(".hs-cursor")!;
+      cursor.toggleAttribute("data-press", true);
+      later(() => cursor.removeAttribute("data-press"), 120);
+    }
+
+    function cycle() {
+      if (!visible) return;
+      target = (target + 1) % 5;
+      for (const s of scenes) move(s, target);
+      later(() => scenes.forEach((s) => tap(s, target)), 500);
+      later(cycle, 1300);
+    }
+
+    function restart() {
+      clear();
+      target = 0;
+      for (const s of scenes) {
+        check(s, swatches(s)[0]);
+        move(s, 0);
+      }
+      later(cycle, 600);
+    }
+
+    for (const scene of scenes) {
+      for (const swatch of swatches(scene)) swatch.addEventListener("click", () => check(scene, swatch));
+    }
+
+    demo.addEventListener("demo:replay", restart);
+    demo.addEventListener("demo:speed", () => visible && restart());
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) restart();
+      else clear();
+    }).observe(demo);
+  }
+</script>

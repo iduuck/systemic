@@ -1,0 +1,333 @@
+---
+import Badge from "../../components/Badge.astro";
+import { getCollection, render } from "astro:content";
+import DocsLayout from "../../layouts/DocsLayout.astro";
+import Toc from "../../components/Toc.astro";
+import PageActions from "../../components/PageActions.astro";
+import RuleExamples from "../../components/RuleExamples.astro";
+import { demos } from "../../components/demos";
+import { rules, ruleById, fixLabel, type Rule } from "../../lib/rules";
+import { inlineCode } from "../../lib/inline-code";
+import { renderCode } from "../../lib/code";
+import { COPY_ICONS } from "../../lib/copy-line";
+import { byLinter, examplesFor } from "../../lib/examples";
+
+export async function getStaticPaths() {
+  const docs = await getCollection("ruleDocs");
+  return rules.map((rule) => ({
+    params: { id: rule.id },
+    props: { rule, doc: docs.find((d) => d.id === rule.id)! },
+  }));
+}
+
+const { rule, doc } = Astro.props as { rule: Rule; doc: Awaited<ReturnType<typeof getCollection<"ruleDocs">>>[number] };
+const { Content, headings } = await render(doc);
+const Demo = demos[rule.id];
+const related = rule.related.map((id) => ruleById.get(id)!).filter(Boolean);
+// TOC entries for the per-linter subheadings in RuleExamples (only when both linters have examples).
+const examples = examplesFor(rule.id);
+const subEntries = (prefix: string, groups: ReturnType<typeof byLinter>) =>
+  groups.length > 1 ? groups.map((g) => ({ slug: `${prefix}-${g.id}`, text: g.title, depth: 3 })) : [];
+const configLine = `"systemic/${rule.id}": "${rule.severity}"`;
+// The rule line in its place in .oxlintrc.json; the surrounding lines are dimmed context.
+const configHTML = await renderCode({
+  name: ".oxlintrc.json",
+  lang: "jsonc",
+  contents: `{\n  "rules": {\n    ${configLine}\n  }\n}`,
+  header: false,
+  lineNumbers: false,
+  focus: [3],
+});
+const sourceFile = rule.preset === "suggestion" ? `src/suggestions/${rule.id}.ts` : `src/rules/${rule.id}.ts`;
+---
+
+<DocsLayout title={rule.title} description={rule.summary.replace(/`/g, "")} wide>
+  <header class="hero">
+    <div class="title-row">
+      <h1>{rule.title}</h1>
+      <PageActions />
+    </div>
+    <p class="lede" set:html={inlineCode(rule.lede)} />
+    <div class="config">
+      <div class="config-code">
+        <Fragment set:html={configHTML} />
+        <div class="copy-line config-copy">
+          <button type="button" data-copy={configLine} aria-label="Copy rule config" set:html={COPY_ICONS} />
+        </div>
+      </div>
+      <ul class="meta">
+      <li><Badge kind={rule.preset === "suggestion" ? "suggestion" : "rule"} tip /></li>
+      <li><Badge kind={rule.severity} tip /></li>
+      {rule.stylelint && <li><Badge kind="stylelint" tip /></li>}
+        {rule.fix && <li><Badge kind={rule.fix === "suggestion" ? "suggested-fix" : rule.fix} tip /></li>}
+      </ul>
+    </div>
+  </header>
+
+  {
+    Demo && (
+      <section class="section" aria-labelledby="see-it">
+        <h2 id="see-it">See the difference</h2>
+        <Demo />
+      </section>
+    )
+  }
+
+  <RuleExamples rule={rule.id} />
+
+  <section class="section" aria-labelledby="details">
+    <h2 id="details">Details</h2>
+    <div class="prose">
+      <Content />
+    </div>
+  </section>
+
+  <div slot="rail" class="rail">
+    <div class="rail-block">
+      <p class="rail-title">Defaults</p>
+      <dl>
+        <div><dt>Preset</dt><dd>{rule.preset === "suggestion" ? "suggestions.json" : "recommended.json"}</dd></div>
+        <div><dt>Severity</dt><dd class:list={["sev", rule.severity]}>{rule.severity}</dd></div>
+        <div><dt>Stylelint</dt><dd>{rule.stylelint ? "Yes" : "No"}</dd></div>
+        <div><dt>Fix</dt><dd>{rule.fix ? fixLabel[rule.fix] : "Manual"}</dd></div>
+      </dl>
+    </div>
+
+    {
+      related.length > 0 && (
+        <div class="rail-block">
+          <p class="rail-title">Pairs with</p>
+          <ul class="related">
+            {related.map((r) => (
+              <li>
+                <a href={`/rules/${r.id}`}>
+                  <span class="r-title">{r.title}</span>
+                  <span class="r-summary" set:html={inlineCode(r.summary)} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )
+    }
+
+    <div class="rail-block">
+      <Toc headings={headings} extra={[
+          ...(Demo ? [{ slug: "see-it", text: "See the difference" }] : []),
+          { slug: "doesnt-work", text: "What doesn't work" },
+          ...subEntries("doesnt-work", byLinter(examples.invalid)),
+          { slug: "works", text: "What works" },
+          ...subEntries("works", byLinter(examples.valid)),
+          { slug: "details", text: "Details" },
+        ]} />
+    </div>
+
+    <div class="rail-block links">
+      <a href={`https://github.com/iduuck/systemic/blob/main/${sourceFile}`}>Source</a>
+      <a href={`https://github.com/iduuck/systemic/tree/main/examples/src/rules/${rule.id}`}>Examples</a>
+      <a href={`https://github.com/iduuck/systemic/edit/main/docs/rules/${rule.id}.md`}>Edit this page</a>
+    </div>
+  </div>
+</DocsLayout>
+
+<style>
+  .hero {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .title-row {
+    display: flex;
+    flex-wrap: wrap-reverse;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-4);
+  }
+
+  h1 {
+    font-size: var(--text-2xl);
+    letter-spacing: -0.02em;
+  }
+
+  .lede {
+    margin: 0;
+    font-size: var(--text-lg);
+    line-height: 1.55;
+    color: var(--text-2);
+    max-width: 60ch;
+  }
+
+  .lede :global(code),
+  .r-summary :global(code) {
+    font-size: 0.86em;
+    padding: 0.08em 0.32em;
+    border-radius: var(--radius-sm);
+    background: var(--muted);
+  }
+
+  /* The config line and the rule's badges in one card, split by a hairline. */
+  .config {
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-snippet);
+  }
+
+  .config-code {
+    position: relative;
+  }
+
+  .config-code :global(diffs-container.code-file) {
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    box-shadow: none;
+    background: none;
+  }
+
+  /* Copy button in the top-right corner: 4px in, so 14px − 4px = 10px corners stay concentric. */
+  .config-copy {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    min-height: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    list-style: none;
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border-top: var(--hairline) solid var(--line);
+  }
+
+  .meta li {
+    display: flex;
+  }
+
+  .sev.error {
+    color: var(--danger);
+  }
+
+  .sev.warn {
+    color: var(--warn);
+  }
+
+  .section {
+    position: relative;
+    margin-top: var(--space-16);
+  }
+
+  .section > h2 {
+    font-size: var(--text-xl);
+    margin-bottom: var(--space-4);
+    scroll-margin-top: var(--space-6);
+  }
+
+  .section > .prose > :global(:first-child) {
+    margin-top: 0;
+  }
+
+  /* Rail */
+  .rail {
+    position: sticky;
+    top: var(--space-16);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+  }
+
+  .rail-block + .rail-block {
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--line);
+  }
+
+  .rail-title {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-sm);
+    color: var(--text-3);
+  }
+
+  dl {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+  }
+
+  dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  dt {
+    color: var(--text-2);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: var(--weight-strong);
+  }
+
+  .related {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .related a {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-decoration: none;
+  }
+
+  .r-title {
+    font-weight: var(--weight-strong);
+    font-size: var(--text-sm);
+    font-variation-settings: "ROND" var(--round-ui);
+    transition: color 150ms var(--ease-out);
+  }
+
+  .r-summary {
+    font-size: var(--text-xs);
+    color: var(--text-3);
+    line-height: 1.45;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .related a:hover .r-title {
+      color: var(--accent-text);
+    }
+  }
+
+  .rail-block :global(.toc) {
+    position: static;
+  }
+
+  .links {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+  }
+
+  .links a {
+    color: var(--text-2);
+    text-decoration: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .links a:hover {
+      color: var(--text);
+    }
+  }
+</style>

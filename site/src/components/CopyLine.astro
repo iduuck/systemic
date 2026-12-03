@@ -1,0 +1,14 @@
+---
+// One or more commands with a copy button. Markup comes from lib/copy-line.ts so Markdown
+// ```sh blocks render the same; styles live in global.css and the copy script in DocsLayout.
+import { copyLineHTML } from "../lib/copy-line";
+
+interface Props {
+  code: string;
+  prefix?: string;
+  label?: string;
+}
+const { code, prefix, label } = Astro.props;
+---
+
+<Fragment set:html={copyLineHTML(code, { prefix, label })} />
