@@ -703,12 +703,12 @@ const INTERACTIVE_SELECT_NONE = "systomic/interactive-select-none";
 
 const selectNoneMessages = ruleMessages(INTERACTIVE_SELECT_NONE, {
   missingSelectNone: (selector: string) =>
-    `\`${selector}\` styles a clickable element but sets no \`user-select\`. A double click or a drag across it selects its label: add \`user-select: none\`.`,
+    `\`${selector}\` styles a clickable element but sets no \`user-select\`. A double click or a drag across it selects its label: add \`-webkit-user-select: none; user-select: none\` (Safari needs the prefix).`,
 });
 
 /** A class that names a control other than a link: link text is content people copy (`.nav-link` stays selectable). */
 const selectNoneControl = (compound: string) =>
-  [...compound.matchAll(/\.([\w-]+)/g)].some((match) => isInteractiveName(match[1] as string) && !/(^|-)link(-|$)/.test(match[1] as string));
+  [...compound.matchAll(/\.([\w-]+)/g)].some((match) => isInteractiveName(match[1] as string) && !/(^|-)link(-|$)/.test(kebabName(match[1] as string)));
 
 /** Class selectors that name a control (`.icon-button`, `.tab-trigger`) need `user-select` in one of their rules. */
 const interactiveSelectNone: Rule = (primary) => (root, result) => {
@@ -742,7 +742,7 @@ const interactiveSelectNone: Rule = (primary) => (root, result) => {
       node: rule,
       message: selectNoneMessages.missingSelectNone(selector),
       fix: () => {
-        rule.append({ prop: "user-select", value: "none" });
+        rule.append({ prop: "-webkit-user-select", value: "none" }, { prop: "user-select", value: "none" });
       },
     });
   }

@@ -69,7 +69,7 @@ Not in the Stylelint preset, for the same reason: a stylesheet can't see a globa
 "systomic/interactive-select-none": [true, { severity: "warning" }]
 ```
 
-A stateless rule for a class that names a control (`.icon-button`, `.tab-trigger`, `.color-knob`) needs `user-select` in one of that class's rules (`:active` and `@apply select-none` count). Link classes (`.nav-link`) are skipped like links in JSX. The autofix adds `user-select: none`.
+A stateless rule for a class that names a control (`.icon-button`, `.tab-trigger`, `.color-knob`) needs `user-select` in one of that class's rules (`:active` and `@apply select-none` count). Link classes (`.nav-link`, `.footerLink`) are skipped like links in JSX. The autofix adds `-webkit-user-select: none` and `user-select: none`: Safari needs the prefix.
 
 | Option | Default |
 | --- | --- |

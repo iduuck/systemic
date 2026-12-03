@@ -1,8 +1,8 @@
-import { defineRule, type ESTree, type Fixer, type Node } from "@oxlint/plugins";
+import { defineRule, type ESTree } from "@oxlint/plugins";
 import { type ClassOptions, DEFAULT_ATTRIBUTES, DEFAULT_CALLEES, classLiteralsOfAttribute, splitClasses } from "../utils/classes.ts";
 import { fileMatches } from "../utils/files.ts";
 import { INTERACTIVE_ROLES } from "../utils/hit-slop.ts";
-import { attribute, hasClickHandler, passesThrough, stringAttribute } from "../utils/jsx.ts";
+import { appendClassFix, attribute, classAttributeOf, hasClickHandler, mayCarryClasses, stringAttribute } from "../utils/jsx.ts";
 import { DEFAULT_STYLE_ATTRIBUTES, type StyleOptions, StyleResolver, propertyKey } from "../utils/styles.ts";
 
 interface Options extends ClassOptions, StyleOptions {
@@ -79,24 +79,12 @@ export default defineRule({
       JSXOpeningElement(element: ESTree.JSXOpeningElement) {
         if (!isClickable(element)) return;
         const name = (element.name as ESTree.JSXIdentifier).name;
-        const classAttribute = attributes.map((attr) => attribute(element, attr)).find(Boolean) ?? null;
+        const classAttribute = classAttributeOf(element, attributes);
         const literals = classAttribute ? classLiteralsOfAttribute(context, classAttribute, callees) : [];
         if (literals.some((literal) => splitClasses(literal.value).some((token) => SELECT_CLASS.test(token.utility)))) return;
         if (stylesUserSelect(element)) return;
-        // Classes passed in from props, or spread props after the class attribute, may set it.
-        const classExpression = classAttribute?.value?.type === "JSXExpressionContainer" ? (classAttribute.value.expression as ESTree.Node) : null;
-        if (passesThrough(classExpression)) return;
-        const attributeIndex = classAttribute ? element.attributes.indexOf(classAttribute) : -1;
-        if (element.attributes.some((attr, index) => attr.type === "JSXSpreadAttribute" && index > attributeIndex && !styles.objectsOf(attr.argument).length)) return;
-
-        const value = classAttribute?.value;
-        let fix: ((fixer: Fixer) => ReturnType<Fixer["insertTextAfter"]>) | undefined;
-        if (value?.type === "Literal" && typeof value.value === "string") {
-          const separator = value.value.trim() === "" ? "" : " ";
-          fix = (fixer) => fixer.insertTextBeforeRange([value.end - 1, value.end - 1], `${separator}select-none`);
-        } else if (!classAttribute) {
-          fix = (fixer) => fixer.insertTextAfter(element.name as Node, ` ${attributes[0] ?? "className"}="select-none"`);
-        }
+        if (mayCarryClasses(element, classAttribute, styles)) return;
+        const fix = appendClassFix(element, classAttribute, attributes, "select-none");
         context.report({ messageId: "missingSelectNone", node: element.name, data: { name }, fix });
       },
     };

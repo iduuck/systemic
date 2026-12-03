@@ -1,4 +1,5 @@
-import type { ESTree } from "@oxlint/plugins";
+import type { ESTree, Fixer, Node } from "@oxlint/plugins";
+import type { StyleResolver } from "./styles.ts";
 
 /** Handlers that make an element clickable. */
 export const CLICK_HANDLERS = new Set(["onClick", "onPointerDown", "onPointerUp", "onMouseDown", "onMouseUp"]);
@@ -33,4 +34,39 @@ export function passesThrough(node: ESTree.Node | null | undefined): boolean {
     if (children.some((child) => child && typeof child === "object" && typeof child.type === "string" && passesThrough(child))) return true;
   }
   return false;
+}
+
+/** The first of `attributes` on the element (`className`, `class`). */
+export function classAttributeOf(element: ESTree.JSXOpeningElement, attributes: string[]): ESTree.JSXAttribute | null {
+  return attributes.map((name) => attribute(element, name)).find(Boolean) ?? null;
+}
+
+/**
+ * Whether classes the rule can't see may reach the element: classes passed in from props
+ * (`className={cn("px-3", className)}`), or props spread after the class attribute. Spreads that
+ * resolve to style objects (`{...stylex.props(…)}`) are visible, so they don't count.
+ */
+export function mayCarryClasses(element: ESTree.JSXOpeningElement, classAttribute: ESTree.JSXAttribute | null, styles: StyleResolver): boolean {
+  const expression = classAttribute?.value?.type === "JSXExpressionContainer" ? (classAttribute.value.expression as ESTree.Node) : null;
+  if (passesThrough(expression)) return true;
+  const index = classAttribute ? element.attributes.indexOf(classAttribute) : -1;
+  return element.attributes.some((attr, i) => attr.type === "JSXSpreadAttribute" && i > index && !styles.objectsOf(attr.argument).length);
+}
+
+/**
+ * Fix that appends a class to a plain string class attribute, or adds `className="…"` right after
+ * the tag name when there is none. None for class expressions, or when props are spread after
+ * where the class lands: a spread such as `{...stylex.props(…)}` sets its own `className` and
+ * would replace it.
+ */
+export function appendClassFix(element: ESTree.JSXOpeningElement, classAttribute: ESTree.JSXAttribute | null, attributes: string[], className: string) {
+  const index = classAttribute ? element.attributes.indexOf(classAttribute) : -1;
+  if (element.attributes.some((attr, i) => attr.type === "JSXSpreadAttribute" && i > index)) return undefined;
+  const value = classAttribute?.value;
+  if (value?.type === "Literal" && typeof value.value === "string") {
+    const separator = value.value.trim() === "" ? "" : " ";
+    return (fixer: Fixer) => fixer.insertTextBeforeRange([value.end - 1, value.end - 1], `${separator}${className}`);
+  }
+  if (classAttribute) return undefined;
+  return (fixer: Fixer) => fixer.insertTextAfter(element.name as Node, ` ${attributes[0] ?? "className"}="${className}"`);
 }

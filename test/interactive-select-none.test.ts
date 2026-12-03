@@ -46,6 +46,9 @@ ruleTester.run("interactive-select-none", rule, {
     { code: `<a onClick={open}>More</a>`, output: `<a className="select-none" onClick={open}>More</a>`, errors: 1 },
     // Other properties in the style don't count; class expressions get no fix.
     { code: `<button style={{ cursor: "pointer" }}>Save</button>`, output: `<button className="select-none" style={{ cursor: "pointer" }}>Save</button>`, errors: 1 },
+    // A StyleX spread sets its own className, so adding one would do nothing: reported without a fix.
+    { code: stylex + `const styles = stylex.create({ button: { cursor: "pointer" } });\n<button {...stylex.props(styles.button)} />`, errors: 1 },
+    { code: `function T(props) { return <button {...props} className="px-3" />; }`, output: `function T(props) { return <button {...props} className="px-3 select-none" />; }`, errors: 1 },
     { code: `<button className={cn("flex", active && "font-medium")} />`, errors: [{ messageId: "missingSelectNone", data: { name: "button" } }] },
   ],
 });

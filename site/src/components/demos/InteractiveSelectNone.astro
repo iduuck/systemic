@@ -75,10 +75,12 @@ const controls = ["Undo", "Preview", "Publish"];
 
   /* Before: the label is text you can select. After: it isn't. */
   .before .isn-control {
+    -webkit-user-select: text;
     user-select: text;
   }
 
   .after .isn-control {
+    -webkit-user-select: none;
     user-select: none;
   }
 
@@ -153,7 +155,8 @@ const controls = ["Undo", "Preview", "Publish"];
           later(() => target.removeAttribute("data-press"), at + 80);
         }
         later(() => {
-          const selectable = getComputedStyle(target).userSelect !== "none";
+          const style = getComputedStyle(target) as CSSStyleDeclaration & { webkitUserSelect?: string };
+          const selectable = (style.userSelect || style.webkitUserSelect) !== "none";
           target.querySelector(".isn-label")!.toggleAttribute("data-selected", selectable);
         }, 720);
       }

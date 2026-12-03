@@ -2,7 +2,7 @@ import { defineRule, type ESTree, type Fixer, type Node } from "@oxlint/plugins"
 import { type ClassLiteral, type ClassOptions, DEFAULT_ATTRIBUTES, DEFAULT_CALLEES, classLiteralsOfAttribute, classLoc, splitClasses } from "../utils/classes.ts";
 import { fileMatches } from "../utils/files.ts";
 import { INTERACTIVE_ROLES } from "../utils/hit-slop.ts";
-import { attribute, hasClickHandler, passesThrough, stringAttribute } from "../utils/jsx.ts";
+import { appendClassFix, attribute, classAttributeOf, hasClickHandler, mayCarryClasses, stringAttribute } from "../utils/jsx.ts";
 import { DEFAULT_STYLE_ATTRIBUTES, type StyleOptions, StyleResolver, propertyKey, staticStyleValue } from "../utils/styles.ts";
 
 type Cursor = "pointer" | "default";
@@ -107,7 +107,7 @@ export default defineRule({
       JSXOpeningElement(element: ESTree.JSXOpeningElement) {
         if (!isClickable(element)) return;
         const name = (element.name as ESTree.JSXIdentifier).name;
-        const classAttribute = attributes.map((attr) => attribute(element, attr)).find(Boolean) ?? null;
+        const classAttribute = classAttributeOf(element, attributes);
         const literals = classAttribute ? classLiteralsOfAttribute(context, classAttribute, callees) : [];
         const cursorTokens = literals.flatMap((literal) =>
           splitClasses(literal.value)
@@ -135,20 +135,8 @@ export default defineRule({
 
         // Pointer: any cursor class or style counts as a decision (`cursor-grab` on a handle, `cursor-not-allowed`).
         if (cursorTokens.length > 0 || cursors.length > 0) return;
-        // Classes passed in from props, or spread props after the class attribute, may set it.
-        const classExpression = classAttribute?.value?.type === "JSXExpressionContainer" ? (classAttribute.value.expression as ESTree.Node) : null;
-        if (passesThrough(classExpression)) return;
-        const attributeIndex = classAttribute ? element.attributes.indexOf(classAttribute) : -1;
-        if (element.attributes.some((attr, index) => attr.type === "JSXSpreadAttribute" && index > attributeIndex && !styles.objectsOf(attr.argument).length)) return;
-
-        const value = classAttribute?.value;
-        let fix: ((fixer: Fixer) => ReturnType<Fixer["insertTextAfter"]>) | undefined;
-        if (value?.type === "Literal" && typeof value.value === "string") {
-          const separator = value.value.trim() === "" ? "" : " ";
-          fix = (fixer) => fixer.insertTextBeforeRange([value.end - 1, value.end - 1], `${separator}cursor-pointer`);
-        } else if (!classAttribute) {
-          fix = (fixer) => fixer.insertTextAfter(element.name as Node, ` ${attributes[0] ?? "className"}="cursor-pointer"`);
-        }
+        if (mayCarryClasses(element, classAttribute, styles)) return;
+        const fix = appendClassFix(element, classAttribute, attributes, "cursor-pointer");
         context.report({ messageId: "missingPointer", node: element.name, data: { name }, fix });
       },
     };
