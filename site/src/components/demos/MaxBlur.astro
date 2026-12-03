@@ -1,0 +1,184 @@
+---
+import BeforeAfter from "../BeforeAfter.astro";
+import { ruleById } from "../../lib/rules";
+
+// A list scrolling under a glass header and tab bar. Before: 40px backdrop blur. After: 16px.
+// They look nearly the same: past ~20px a larger radius barely changes the look, while it can
+// cost more to paint on slower devices.
+const rule = ruleById.get("max-blur")!;
+const rows = [
+  ["#ff7a59", "70%"],
+  ["#4c8dff", "55%"],
+  ["#2fbf71", "80%"],
+  ["#b46cf2", "60%"],
+  ["#ffb020", "75%"],
+  ["#ff5c8a", "50%"],
+];
+---
+
+<BeforeAfter rule={rule}>
+  {
+    (["before", "after"] as const).map((slot) => (
+      <div slot={slot} class="mb-scene" data-mb>
+        <div class="mb-frame" style={`--blur: ${slot === "before" ? 40 : 16}px`}>
+          <div class="mb-scroll" data-mb-scroll>
+            {[0, 1, 2].map(() =>
+              rows.map(([color, width]) => (
+                <div class="mb-row">
+                  <span class="mb-avatar" style={`background: ${color}`} />
+                  <span class="mb-lines">
+                    <span style={`width: ${width}`} />
+                    <span />
+                  </span>
+                </div>
+              )),
+            )}
+          </div>
+          <div class="mb-glass mb-header">
+            <span>Inbox</span>
+            <span class="mb-value">{slot === "before" ? "blur(40px)" : "blur(16px)"}</span>
+          </div>
+          <div class="mb-glass mb-tabs" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
+        </div>
+      </div>
+    ))
+  }
+</BeforeAfter>
+
+<style>
+  .mb-scene {
+    display: grid;
+    gap: var(--space-3);
+    width: min(260px, 100%);
+  }
+
+  .mb-frame {
+    position: relative;
+    height: 220px;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .mb-scroll {
+    display: grid;
+    gap: 10px;
+    padding: 10px 12px;
+    will-change: transform;
+  }
+
+  .mb-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 36px;
+  }
+
+  .mb-avatar {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+  }
+
+  .mb-lines {
+    display: grid;
+    flex: 1;
+    gap: 6px;
+  }
+
+  .mb-lines span {
+    height: 7px;
+    border-radius: var(--radius-full);
+    background: var(--line-strong);
+  }
+
+  .mb-lines span:last-child {
+    width: 40%;
+    background: var(--muted);
+  }
+
+  .mb-glass {
+    position: absolute;
+    left: 0;
+    right: 0;
+    background: color-mix(in oklab, var(--surface) 55%, transparent);
+    -webkit-backdrop-filter: blur(var(--blur));
+    backdrop-filter: blur(var(--blur));
+  }
+
+  .mb-header {
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 52px;
+    padding: 0 var(--space-4);
+    /* Chrome doesn't clip a backdrop filter to the parent's rounded overflow. */
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+    box-shadow: 0 var(--hairline) 0 var(--ring-color);
+  }
+
+  .mb-value {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-text);
+    color: var(--text-2);
+  }
+
+  .mb-tabs {
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    height: 48px;
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    box-shadow: 0 calc(-1 * var(--hairline)) 0 var(--ring-color);
+  }
+
+  .mb-tabs span {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    background: var(--line-strong);
+  }
+
+  .mb-tabs span:first-child {
+    background: var(--accent);
+  }
+
+</style>
+
+<script>
+  // Scroll both lists while the demo is on screen; reduced motion keeps them still.
+  for (const demo of document.querySelectorAll<HTMLElement>("[data-demo]")) {
+    const lists = [...demo.querySelectorAll<HTMLElement>("[data-mb-scroll]")];
+    if (!lists.length) continue;
+    const SPEED = 240; // px per second
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let raf = 0;
+    let last = 0;
+    let offset = 0;
+
+    function frame(now: number) {
+      const dt = last ? Math.min(now - last, 100) : 0;
+      last = now;
+      offset = (offset + (SPEED * dt) / 1000) % (lists[0].scrollHeight / 3);
+      for (const list of lists) list.style.transform = `translateY(${-offset}px)`;
+      raf = requestAnimationFrame(frame);
+    }
+
+    new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(raf);
+      last = 0;
+      if (entry.isIntersecting && !reduced.matches) raf = requestAnimationFrame(frame);
+    }).observe(demo);
+  }
+</script>

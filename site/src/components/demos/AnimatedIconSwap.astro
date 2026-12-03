@@ -1,0 +1,182 @@
+---
+import BeforeAfter from "../BeforeAfter.astro";
+import { ruleById } from "../../lib/rules";
+
+// A copy button that turns into a checkmark. Before: a hard cut. After: the icons crossfade
+// with a little scale and blur, which reads as a response to the click.
+const rule = ruleById.get("animated-icon-swap")!;
+---
+
+<BeforeAfter rule={rule} motion>
+  <div slot="before" class="ais-scene" data-ais>
+    <div class="ais-field">
+      <code>pnpm add -D systemic</code>
+      <button type="button" class="ais-button" data-ais-button aria-label="Copy">
+        <svg class="ais-icon ais-copy" viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="6.25" y="6.25" width="7" height="7" rx="1.75" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <path d="M4.5 9.75A1.75 1.75 0 0 1 2.75 8V4.5a1.75 1.75 0 0 1 1.75-1.75H8a1.75 1.75 0 0 1 1.75 1.75" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
+        </svg>
+        <svg class="ais-icon ais-check" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="m3.4 7.9 3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+  <div slot="after" class="ais-scene ais-animated" data-ais>
+    <div class="ais-field">
+      <code>pnpm add -D systemic</code>
+      <button type="button" class="ais-button" data-ais-button aria-label="Copy">
+        <svg class="ais-icon ais-copy" viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="6.25" y="6.25" width="7" height="7" rx="1.75" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+          <path d="M4.5 9.75A1.75 1.75 0 0 1 2.75 8V4.5a1.75 1.75 0 0 1 1.75-1.75H8a1.75 1.75 0 0 1 1.75 1.75" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
+        </svg>
+        <svg class="ais-icon ais-check" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="m3.4 7.9 3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+</BeforeAfter>
+
+<style>
+  .ais-scene {
+    width: min(240px, 100%);
+  }
+
+  .ais-field {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 48px;
+    padding: 0 6px 0 var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .ais-field code {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--text-sm);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ais-button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: calc(var(--radius-lg) - 6px); /* concentric with the field (6px inset) */
+    background: var(--muted);
+    color: var(--text-2);
+    cursor: pointer;
+    transition: transform calc(120ms * var(--demo-speed, 1)) var(--ease-out);
+  }
+
+  .ais-button:active {
+    transform: scale(0.94);
+  }
+
+  .ais-icon {
+    grid-area: 1 / 1;
+    width: 18px;
+    height: 18px;
+  }
+
+  .ais-check {
+    color: var(--ok);
+  }
+
+  /* Before: a hard cut. */
+  .ais-check,
+  .ais-scene[data-copied] .ais-copy {
+    opacity: 0;
+  }
+
+  .ais-scene[data-copied] .ais-check {
+    opacity: 1;
+  }
+
+  /* After: crossfade with scale and blur. */
+  .ais-animated .ais-icon {
+    transition:
+      opacity calc(200ms * var(--demo-speed, 1)) var(--ease-out),
+      transform calc(200ms * var(--demo-speed, 1)) var(--ease-out),
+      filter calc(200ms * var(--demo-speed, 1)) var(--ease-out);
+  }
+
+  .ais-animated .ais-check,
+  .ais-animated[data-copied] .ais-copy {
+    transform: scale(0.5);
+    filter: blur(3px);
+  }
+
+  .ais-animated[data-copied] .ais-check {
+    transform: none;
+    filter: none;
+  }
+</style>
+
+<script>
+  for (const demo of document.querySelectorAll<HTMLElement>("[data-demo]")) {
+    const scenes = [...demo.querySelectorAll<HTMLElement>("[data-ais]")];
+    if (!scenes.length) continue;
+
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    let visible = false;
+    const speed = () => (demo.dataset.slow === "true" ? 4 : 1);
+    const clear = () => {
+      timers.forEach(clearTimeout);
+      timers = [];
+    };
+    const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms * speed()));
+
+    const copy = (targets: HTMLElement[]) => {
+      for (const s of targets) {
+        s.toggleAttribute("data-copied", true);
+        s.querySelector("[data-ais-button]")!.setAttribute("aria-label", "Copied");
+      }
+    };
+    const reset = (targets: HTMLElement[]) => {
+      for (const s of targets) {
+        s.removeAttribute("data-copied");
+        s.querySelector("[data-ais-button]")!.setAttribute("aria-label", "Copy");
+      }
+    };
+
+    const cycle = () => {
+      clear();
+      copy(scenes);
+      later(() => reset(scenes), 1300);
+      later(() => visible && cycle(), 2400);
+    };
+
+    for (const scene of scenes) {
+      scene.querySelector("[data-ais-button]")!.addEventListener("click", () => {
+        clear();
+        reset(scenes);
+        requestAnimationFrame(() => copy([scene]));
+        later(() => reset([scene]), 1300);
+        later(() => visible && cycle(), 2600);
+      });
+    }
+
+    const restart = () => {
+      clear();
+      reset(scenes);
+      later(cycle, 400);
+    };
+    demo.addEventListener("demo:replay", restart);
+    demo.addEventListener("demo:speed", () => visible && restart());
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) later(cycle, 500);
+      else clear();
+    }).observe(demo);
+  }
+</script>

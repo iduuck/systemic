@@ -1,0 +1,15 @@
+---
+import { getEntry, render } from "astro:content";
+import GuideLayout from "../layouts/GuideLayout.astro";
+
+const doc = (await getEntry("guides", "styling"))!;
+const { Content, headings } = await render(doc);
+---
+
+<GuideLayout
+  title="Styling"
+  lede="Every rule that looks at styles reads all the ways to write them: Tailwind classes, inline styles, StyleX and stylesheets."
+  headings={headings}
+>
+  <Content />
+</GuideLayout>

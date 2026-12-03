@@ -1,0 +1,83 @@
+---
+// Layout for guide pages: Markdown pages (frontmatter: title, lede) and pages rendered from docs/.
+import type { MarkdownHeading } from "astro";
+import DocsLayout from "./DocsLayout.astro";
+import Toc from "../components/Toc.astro";
+import PageActions from "../components/PageActions.astro";
+import { inlineCode } from "../lib/inline-code";
+
+interface Props {
+  title?: string;
+  lede?: string;
+  headings?: MarkdownHeading[];
+  frontmatter?: { title: string; lede?: string };
+}
+
+const props = Astro.props;
+const title = props.title ?? props.frontmatter?.title ?? "";
+const lede = props.lede ?? props.frontmatter?.lede;
+// Markdown pages pass headings through getHeadings().
+const headings: MarkdownHeading[] = props.headings ?? (await (Astro.props as any).getHeadings?.()) ?? [];
+---
+
+<DocsLayout title={title} description={lede?.replace(/`/g, "")}>
+  <header class="head">
+    <div class="title-row">
+      <h1>{title}</h1>
+      <PageActions />
+    </div>
+    {lede && <p class="lede" set:html={inlineCode(lede)} />}
+  </header>
+  <div class="prose">
+    <slot />
+  </div>
+  <div slot="rail" class="rail-inner">
+    <Toc headings={headings} />
+  </div>
+</DocsLayout>
+
+<style>
+  .head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-bottom: var(--space-10);
+  }
+
+  .title-row {
+    display: flex;
+    flex-wrap: wrap-reverse;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-4);
+  }
+
+  h1 {
+    font-size: var(--text-2xl);
+    letter-spacing: -0.02em;
+  }
+
+  .lede {
+    margin: 0;
+    font-size: var(--text-lg);
+    line-height: 1.55;
+    color: var(--text-2);
+    max-width: 60ch;
+  }
+
+  .lede :global(code) {
+    font-size: 0.86em;
+    padding: 0.08em 0.32em;
+    border-radius: var(--radius-sm);
+    background: var(--muted);
+  }
+
+  .prose > :global(:first-child) {
+    margin-top: 0;
+  }
+
+  .rail-inner {
+    position: sticky;
+    top: var(--space-16);
+  }
+</style>

@@ -1,0 +1,272 @@
+---
+import BeforeAfter from "../BeforeAfter.astro";
+import { ruleById } from "../../lib/rules";
+
+// A full-height onboarding screen in a mobile browser. 100vh is the height with the toolbars
+// retracted, so while they show, the bottom of the screen (the Continue button) sits under the
+// toolbar. 100dvh follows the toolbars as they show and hide.
+const rule = ruleById.get("prefer-dvh")!;
+---
+
+<BeforeAfter rule={rule} motion>
+  <div slot="before" class="pd-phone pd-before" data-pd data-toolbars="shown">
+    <div class="pd-screen">
+      <div class="pd-page">
+        <span class="pd-unit">100vh</span>
+        <span class="pd-hero"></span>
+        <span class="pd-title">Welcome</span>
+        <span class="pd-line"></span>
+        <span class="pd-line pd-short"></span>
+        <span class="pd-cta">Continue</span>
+      </div>
+      <div class="pd-url"><span class="pd-url-pill">systemic.dev</span></div>
+      <div class="pd-bar" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+  </div>
+  <div slot="after" class="pd-phone pd-after" data-pd data-toolbars="shown">
+    <div class="pd-screen">
+      <div class="pd-page">
+        <span class="pd-unit">100dvh</span>
+        <span class="pd-hero"></span>
+        <span class="pd-title">Welcome</span>
+        <span class="pd-line"></span>
+        <span class="pd-line pd-short"></span>
+        <span class="pd-cta">Continue</span>
+      </div>
+      <div class="pd-url"><span class="pd-url-pill">systemic.dev</span></div>
+      <div class="pd-bar" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+  </div>
+</BeforeAfter>
+
+<style>
+  .pd-phone {
+    --screen: 286px;
+    --url-full: 30px;
+    --url-compact: 16px;
+    --bar: 34px;
+    --t: calc(380ms * var(--demo-speed, 1));
+    width: 168px;
+    height: 300px;
+    padding: 7px;
+    border-radius: 30px;
+    /* A device is dark in either theme; the ring keeps it visible on a dark page. */
+    background: #16161b;
+    box-shadow:
+      0 0 0 1px var(--line-strong),
+      var(--shadow-card);
+  }
+
+  .pd-phone[data-toolbars="shown"] {
+    --url: var(--url-full);
+    --bar-shown: var(--bar);
+  }
+
+  .pd-phone[data-toolbars="hidden"] {
+    --url: var(--url-compact);
+    --bar-shown: 0px;
+  }
+
+  .pd-screen {
+    position: relative;
+    height: 100%;
+    border-radius: 23px;
+    background: var(--surface);
+    overflow: hidden;
+    clip-path: inset(0 round 23px);
+  }
+
+  .pd-page {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--url);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px 10px;
+    transition:
+      top var(--t) var(--ease-in-out),
+      height var(--t) var(--ease-in-out);
+  }
+
+  /* 100vh: the viewport with the toolbars retracted, whatever they do now. */
+  .pd-before .pd-page {
+    height: calc(var(--screen) - 14px - var(--url-compact));
+  }
+
+  /* 100dvh: what is visible right now. */
+  .pd-after .pd-page {
+    height: calc(var(--screen) - 14px - var(--url) - var(--bar-shown));
+  }
+
+  .pd-unit {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 0 5px;
+    border-radius: var(--radius-full);
+    font-family: var(--font-mono);
+    font-size: 8px;
+    line-height: 14px;
+  }
+
+  .pd-before .pd-unit {
+    background: var(--danger-wash);
+    color: var(--danger);
+  }
+
+  .pd-after .pd-unit {
+    background: var(--ok-wash);
+    color: var(--ok);
+  }
+
+  .pd-hero {
+    width: 34px;
+    height: 34px;
+    margin-top: 14px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+  }
+
+  .pd-title {
+    margin-top: 6px;
+    font-size: 15px;
+    font-weight: var(--weight-display);
+    font-variation-settings: "ROND" var(--round-display);
+    line-height: 1.2;
+  }
+
+  .pd-line {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--muted);
+  }
+
+  .pd-short {
+    width: 60%;
+  }
+
+  .pd-cta {
+    display: grid;
+    place-items: center;
+    height: 28px;
+    margin-top: auto;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 9px;
+    font-weight: var(--weight-strong);
+  }
+
+  /* Browser chrome */
+  .pd-url {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--url);
+    display: grid;
+    place-items: end center;
+    padding-bottom: 4px;
+    background: color-mix(in oklab, var(--surface-2) 92%, transparent);
+    border-bottom: 1px solid var(--line);
+    transition: height var(--t) var(--ease-in-out);
+  }
+
+  .pd-url-pill {
+    padding: 0 10px;
+    border-radius: var(--radius-full);
+    background: var(--muted);
+    color: var(--text-2);
+    font-size: 7.5px;
+    line-height: 14px;
+    transition:
+      transform var(--t) var(--ease-in-out),
+      background-color var(--t) var(--ease-in-out);
+    transform-origin: 50% 100%;
+  }
+
+  [data-toolbars="hidden"] .pd-url-pill {
+    transform: scale(0.8);
+    background: transparent;
+  }
+
+  .pd-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(var(--bar) + 14px);
+    padding-bottom: 14px;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    background: color-mix(in oklab, var(--surface-2) 88%, transparent);
+    border-top: 1px solid var(--line);
+    transition: transform var(--t) var(--ease-in-out);
+  }
+
+  [data-toolbars="hidden"] .pd-bar span {
+    opacity: 0;
+  }
+
+  [data-toolbars="hidden"] .pd-bar {
+    transform: translateY(calc(var(--bar) + 1px));
+  }
+
+  .pd-bar span {
+    transition: opacity var(--t) var(--ease-in-out);
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    border: 1.5px solid var(--text-3);
+  }
+</style>
+
+<script>
+  for (const demo of document.querySelectorAll<HTMLElement>("[data-demo]")) {
+    const phones = [...demo.querySelectorAll<HTMLElement>("[data-pd]")];
+    if (!phones.length) continue;
+
+    let speed = demo.dataset.slow === "true" ? 4 : 1;
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    let visible = false;
+
+    const clear = () => {
+      for (const t of timers) clearTimeout(t);
+      timers = [];
+    };
+    const later = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms * speed));
+    const set = (state: "shown" | "hidden") => {
+      for (const phone of phones) phone.dataset.toolbars = state;
+    };
+
+    // Toolbars shown (the cut-off state) → hidden, as after a scroll → shown again.
+    const loop = () => {
+      clear();
+      set("shown");
+      later(2600, () => set("hidden"));
+      later(4600, loop);
+    };
+
+    demo.addEventListener("demo:replay", () => loop());
+    demo.addEventListener("demo:speed", (e) => {
+      speed = (e as CustomEvent<number>).detail;
+      if (visible) loop();
+    });
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) loop();
+      else {
+        clear();
+        set("shown");
+      }
+    }).observe(demo);
+  }
+</script>

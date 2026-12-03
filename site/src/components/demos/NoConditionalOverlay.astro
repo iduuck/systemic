@@ -1,0 +1,358 @@
+---
+import BeforeAfter from "../BeforeAfter.astro";
+import { ruleById } from "../../lib/rules";
+
+// A confirm dialog whose backdrop covers the whole stage. Both open with an animation.
+// Before ({open && <ConfirmDialog />}): closing unmounts it, so it vanishes and focus is lost.
+// After (open={open}): it animates out and focus goes back to the button that opened it.
+const rule = ruleById.get("no-conditional-overlay")!;
+const scenes = [
+  { variant: "before", focusAfterClose: "Focus: lost" },
+  { variant: "after", focusAfterClose: "Focus: back on “Delete”" },
+];
+---
+
+<BeforeAfter rule={rule} motion>
+  {
+    scenes.map(({ variant, focusAfterClose }) => (
+      <div slot={variant} class:list={["nco-scene", { "nco-mounted": variant === "after" }]} data-nco>
+        <div class="nco-card">
+          <div class="nco-row">
+            <span class="nco-dot" aria-hidden="true" />
+            <span class="nco-name">Project Alpha</span>
+          </div>
+          <span class="nco-meta">12 files · edited 2h ago</span>
+          <button type="button" class="nco-trigger" data-nco-trigger>
+            Delete
+          </button>
+        </div>
+
+        <div class="nco-overlay" data-nco-overlay hidden>
+          <div class="nco-dialog" role="dialog" aria-modal="false" aria-label="Delete project?">
+            <p class="nco-title">Delete project?</p>
+            <p class="nco-text">This can't be undone.</p>
+            <div class="nco-actions">
+              <button type="button" class="nco-btn" data-nco-cancel>
+                Cancel
+              </button>
+              <button type="button" class="nco-btn nco-danger" data-nco-cancel>
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <p class="nco-status" data-nco-status data-closed-text={focusAfterClose} aria-live="polite">
+          &nbsp;
+        </p>
+      </div>
+    ))
+  }
+</BeforeAfter>
+
+<style>
+  /* A dark backdrop barely shows on a dark page; make it stronger there. */
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .nco-scene {
+      --nco-backdrop: rgb(0 0 0 / 0.5);
+    }
+  }
+
+  :global(:root[data-theme="dark"]) .nco-scene {
+    --nco-backdrop: rgb(0 0 0 / 0.5);
+  }
+
+  .nco-scene {
+    --nco-in: calc(200ms * var(--demo-speed, 1));
+    --nco-out: calc(150ms * var(--demo-speed, 1));
+    /* Not positioned: the overlay fills the demo's whole stage (BeforeAfter .stage), like a
+       real modal covers the page, instead of a box around the card. */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    width: min(250px, 100%);
+  }
+
+  .nco-card {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .nco-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .nco-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .nco-name {
+    font-weight: var(--weight-strong);
+    font-size: var(--text-sm);
+  }
+
+  .nco-meta {
+    font-size: var(--text-xs);
+    color: var(--text-3);
+    margin-bottom: var(--space-3);
+  }
+
+  .nco-trigger,
+  .nco-btn {
+    height: 30px;
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-snippet);
+    color: var(--text);
+    font-size: var(--text-sm);
+    cursor: pointer;
+    transition:
+      box-shadow calc(150ms * var(--demo-speed, 1)) var(--ease-out),
+      transform 120ms var(--ease-out);
+  }
+
+  .nco-trigger {
+    align-self: flex-start;
+    color: var(--danger);
+  }
+
+  .nco-trigger:active,
+  .nco-btn:active {
+    transform: scale(0.97);
+  }
+
+  /* Focus rings only for keyboard users (our own focus-visible rule): focus does return to the
+     trigger after a mouse click too, but the browser only draws the ring after keyboard use.
+     The status line below says where focus went either way. */
+  .nco-trigger:focus-visible,
+  .nco-btn:focus-visible {
+    outline: none;
+    box-shadow:
+      var(--shadow-snippet),
+      0 0 0 2px var(--surface),
+      0 0 0 4px var(--accent);
+  }
+
+  .nco-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    background: var(--nco-backdrop, rgb(10 10 20 / 0.18));
+    animation: nco-fade-in var(--nco-in) var(--ease-out);
+  }
+
+  .nco-overlay[hidden] {
+    display: none;
+  }
+
+  .nco-dialog {
+    width: min(270px, calc(100% - 32px));
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-pop);
+    animation: nco-dialog-in var(--nco-in) var(--ease-out);
+  }
+
+  .nco-overlay[data-closing] {
+    animation: nco-fade-out var(--nco-out) var(--ease-out) forwards;
+  }
+
+  .nco-overlay[data-closing] .nco-dialog {
+    animation: nco-dialog-out var(--nco-out) var(--ease-out) forwards;
+  }
+
+  .nco-title {
+    margin: 0;
+    font-weight: var(--weight-strong);
+    font-size: var(--text-sm);
+  }
+
+  .nco-text {
+    margin: 2px 0 var(--space-3);
+    font-size: var(--text-xs);
+    color: var(--text-2);
+  }
+
+  .nco-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+
+  .nco-btn {
+    height: 28px;
+    font-size: var(--text-xs);
+  }
+
+  .nco-danger {
+    border-color: transparent;
+    background: var(--danger);
+    color: #fff;
+  }
+
+  .nco-status {
+    position: relative;
+    z-index: 4;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--text-3);
+    min-height: 1.6em;
+  }
+
+  .nco-status[data-state="lost"] {
+    color: var(--danger);
+  }
+
+  .nco-status[data-state="back"] {
+    color: var(--ok);
+  }
+
+  @keyframes nco-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes nco-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes nco-dialog-in {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+  }
+
+  @keyframes nco-dialog-out {
+    to {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+  }
+</style>
+
+<script>
+  for (const demo of document.querySelectorAll<HTMLElement>("[data-demo]")) {
+    const scenes = [...demo.querySelectorAll<HTMLElement>("[data-nco]")];
+    if (!scenes.length) continue;
+
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    let visible = false;
+    let auto = true;
+    const speed = () => (demo.dataset.slow === "true" ? 4 : 1);
+    const clear = () => {
+      timers.forEach(clearTimeout);
+      timers = [];
+    };
+    const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms * speed()));
+
+    const parts = (scene: HTMLElement) => ({
+      trigger: scene.querySelector<HTMLButtonElement>("[data-nco-trigger]")!,
+      overlay: scene.querySelector<HTMLElement>("[data-nco-overlay]")!,
+      status: scene.querySelector<HTMLElement>("[data-nco-status]")!,
+      mounted: scene.classList.contains("nco-mounted"),
+    });
+
+    const open = (scene: HTMLElement) => {
+      const { trigger, overlay, status } = parts(scene);
+      overlay.removeAttribute("data-closing");
+      overlay.hidden = false;
+      status.textContent = "Focus: in the dialog";
+      status.removeAttribute("data-state");
+    };
+
+    const close = (scene: HTMLElement, userInitiated = false) => {
+      const { trigger, overlay, status, mounted } = parts(scene);
+      if (overlay.hidden) return;
+      status.textContent = status.dataset.closedText!;
+      if (!mounted) {
+        // Unmounted: gone in the same frame, focus falls back to the page.
+        overlay.hidden = true;
+        status.dataset.state = "lost";
+        if (userInitiated) (document.activeElement as HTMLElement | null)?.blur();
+        return;
+      }
+      overlay.toggleAttribute("data-closing", true);
+      overlay.addEventListener(
+        "animationend",
+        () => {
+          overlay.hidden = true;
+          overlay.removeAttribute("data-closing");
+        },
+        { once: true },
+      );
+      status.dataset.state = "back";
+      // Real focus only when the visitor closed it; the autoplay must not move the page's focus.
+      if (userInitiated) trigger.focus({ preventScroll: true });
+    };
+
+    const cycle = () => {
+      clear();
+      scenes.forEach((s) => open(s));
+      later(() => scenes.forEach((s) => close(s)), 1500);
+      later(() => auto && visible && cycle(), 3300);
+    };
+
+    const reset = () => {
+      clear();
+      for (const scene of scenes) {
+        const { trigger, overlay, status } = parts(scene);
+        overlay.hidden = true;
+        overlay.removeAttribute("data-closing");
+        status.innerHTML = "&nbsp;";
+        status.removeAttribute("data-state");
+      }
+    };
+
+    for (const scene of scenes) {
+      const { trigger } = parts(scene);
+      trigger.addEventListener("click", () => {
+        auto = false;
+        clear();
+        open(scene);
+      });
+      for (const button of scene.querySelectorAll("[data-nco-cancel]")) {
+        button.addEventListener("click", () => {
+          auto = false;
+          clear();
+          close(scene, true);
+        });
+      }
+    }
+
+    const restart = () => {
+      auto = true;
+      reset();
+      later(cycle, 400);
+    };
+    demo.addEventListener("demo:replay", restart);
+    demo.addEventListener("demo:speed", () => auto && visible && restart());
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible && auto) later(cycle, 500);
+      else if (!visible) clear();
+    }).observe(demo);
+  }
+</script>

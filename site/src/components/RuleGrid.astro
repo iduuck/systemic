@@ -1,0 +1,124 @@
+---
+import Badge from "./Badge.astro";
+import { groups, rulesInGroup } from "../lib/rules";
+import { inlineCode } from "../lib/inline-code";
+
+interface Props {
+  /** Heading level of the group titles: 2 on /rules, 3 under the "Rules" heading on the home page. */
+  level?: 2 | 3;
+}
+const { level = 2 } = Astro.props;
+const Heading = `h${level}` as "h2" | "h3";
+---
+
+<div class="groups">
+  {
+    groups.map((group) => (
+      <section class="group">
+        <Heading id={group.id}>{group.title}</Heading>
+        <ul>
+          {rulesInGroup(group.id).map((rule) => (
+            <li>
+              <a href={`/rules/${rule.id}`}>
+                <span class="top">
+                  <span class="title">{rule.title}</span>
+                  <Badge kind={rule.severity} size="sm" />
+                </span>
+                <span class="summary" set:html={inlineCode(rule.summary)} />
+                <span class="tags">
+                  {rule.preset === "suggestion" && <Badge kind="suggestion" size="sm" />}
+                  {rule.stylelint && <Badge kind="stylelint" size="sm" />}
+                  {rule.fix && <Badge kind={rule.fix === "suggestion" ? "suggested-fix" : rule.fix} size="sm" />}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .groups {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-10);
+  }
+
+  .groups :is(h2, h3) {
+    margin-top: 0;
+    font-size: var(--text-lg);
+    margin-bottom: var(--space-3);
+    scroll-margin-top: var(--space-6);
+  }
+
+  .groups ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: var(--space-3);
+  }
+
+  .groups a {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    height: 100%;
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+    text-decoration: none;
+    transition: box-shadow 150ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .groups a:hover {
+      box-shadow: var(--shadow-card-hover);
+    }
+  }
+
+  .groups a:active {
+    transform: scale(0.99);
+  }
+
+  .groups li + li {
+    margin-top: 0;
+  }
+
+  .top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .title {
+    font-weight: var(--weight-strong);
+    font-variation-settings: "ROND" var(--round-ui);
+  }
+
+
+  .summary {
+    font-size: var(--text-sm);
+    color: var(--text-2);
+    line-height: 1.5;
+  }
+
+  .summary :global(code) {
+    font-size: 0.9em;
+    padding: 0.05em 0.3em;
+    border-radius: var(--radius-sm);
+    background: var(--muted);
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin-top: auto;
+  }
+</style>

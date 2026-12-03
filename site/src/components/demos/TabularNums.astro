@@ -1,0 +1,120 @@
+---
+import BeforeAfter from "../BeforeAfter.astro";
+import { ruleById } from "../../lib/rules";
+
+// A cart total that keeps changing. Without tabular figures the digits change width,
+// so the total and the currency next to it jitter; with them, only the digits change.
+const rule = ruleById.get("tabular-nums")!;
+---
+
+<BeforeAfter rule={rule}>
+  <div slot="before" class="tn-card" data-tn>
+    <span class="tn-label">Total</span>
+    <span class="tn-row"><span class="tn-value" data-tn-value>$1,111.11</span><span class="tn-unit">USD</span></span>
+    <span class="tn-guide" aria-hidden="true"></span>
+  </div>
+  <div slot="after" class="tn-card tabular" data-tn>
+    <span class="tn-label">Total</span>
+    <span class="tn-row"><span class="tn-value" data-tn-value>$1,111.11</span><span class="tn-unit">USD</span></span>
+    <span class="tn-guide" aria-hidden="true"></span>
+  </div>
+</BeforeAfter>
+
+<style>
+  .tn-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    width: min(220px, 100%);
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .tn-label {
+    font-size: var(--text-sm);
+    color: var(--text-3);
+  }
+
+  .tn-row {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    align-self: flex-start;
+    font-size: 1.75rem;
+    font-weight: var(--weight-display);
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    font-variant-numeric: proportional-nums;
+  }
+
+  .tabular .tn-row {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tn-unit {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+    color: var(--text-3);
+  }
+
+  /* A fixed line at the unit's resting edge makes the jitter visible. */
+  .tn-guide {
+    position: absolute;
+    top: var(--space-3);
+    bottom: var(--space-3);
+    left: var(--guide, 0);
+    width: 1px;
+    background: repeating-linear-gradient(to bottom, var(--danger) 0 3px, transparent 3px 6px);
+    opacity: 0.5;
+  }
+
+  .tabular .tn-guide {
+    background: repeating-linear-gradient(to bottom, var(--ok) 0 3px, transparent 3px 6px);
+  }
+</style>
+
+<script>
+  const values = [1111.11, 8888.88, 1171.41, 9049.08, 1211.17, 7980.5, 1411.1, 4004.4];
+  const format = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+  for (const demo of document.querySelectorAll<HTMLElement>("[data-demo]")) {
+    const cards = [...demo.querySelectorAll<HTMLElement>("[data-tn]")];
+    if (!cards.length) continue;
+    let i = 0;
+    let timer: ReturnType<typeof setInterval> | undefined;
+
+    const placeGuide = () => {
+      for (const card of cards) {
+        // Rest the guide where the unit ends for the first value.
+        const unit = card.querySelector<HTMLElement>(".tn-unit")!;
+        const left = unit.offsetLeft + unit.offsetWidth;
+        card.style.setProperty("--guide", `${left}px`);
+      }
+    };
+
+    const tick = () => {
+      i = (i + 1) % values.length;
+      for (const card of cards) card.querySelector("[data-tn-value]")!.textContent = format.format(values[i]);
+    };
+
+    const start = (speed = 1) => {
+      clearInterval(timer);
+      timer = setInterval(tick, 700 * speed);
+    };
+
+    // Only run while visible.
+    document.fonts.ready.then(placeGuide);
+
+    new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        placeGuide();
+        start(demo.dataset.slow === "true" ? 4 : 1);
+      } else clearInterval(timer);
+    }).observe(demo);
+
+    demo.addEventListener("demo:speed", (e) => start((e as CustomEvent<number>).detail));
+  }
+</script>

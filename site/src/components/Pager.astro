@@ -1,0 +1,70 @@
+---
+import { neighbours } from "../lib/nav";
+
+interface Props {
+  current: string;
+}
+const { prev, next } = neighbours(Astro.props.current);
+---
+
+{
+  (prev || next) && (
+    <nav class="pager" aria-label="Previous and next page">
+      {prev ? (
+        <a href={prev.href} class="prev">
+          <span class="label">Previous</span>
+          <span class="title">← {prev.title}</span>
+        </a>
+      ) : (
+        <span />
+      )}
+      {next && (
+        <a href={next.href} class="next">
+          <span class="label">Next</span>
+          <span class="title">{next.title} →</span>
+        </a>
+      )}
+    </nav>
+  )
+}
+
+<style>
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4);
+    margin-top: var(--space-16);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--line);
+  }
+
+  a {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-decoration: none;
+    padding: var(--space-2) 0;
+  }
+
+  .next {
+    text-align: right;
+    grid-column: 2;
+  }
+
+  .label {
+    font-size: var(--text-sm);
+    color: var(--text-3);
+  }
+
+  .title {
+    font-weight: var(--weight-strong);
+    font-variation-settings: "ROND" var(--round-ui);
+    transition: color 150ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    a:hover .title {
+      color: var(--accent-text);
+    }
+  }
+</style>

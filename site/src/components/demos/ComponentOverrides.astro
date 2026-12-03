@@ -1,0 +1,95 @@
+---
+import BeforeAfter from "../BeforeAfter.astro";
+import { ruleById } from "../../lib/rules";
+
+// A dialog footer with three design-system Buttons. Before, one call site restyles its Button
+// with classes, so it no longer matches its siblings. After, it asks for the danger tone.
+const rule = ruleById.get("component-overrides")!;
+---
+
+<BeforeAfter rule={rule}>
+  <div slot="before" class="co-footer" data-co>
+    <span class="co-guide co-guide-top" aria-hidden="true"></span>
+    <span class="co-guide co-guide-bottom" aria-hidden="true"></span>
+    <button type="button" class="co-btn co-secondary">Cancel</button>
+    <button type="button" class="co-btn co-secondary">Archive</button>
+    <button type="button" class="co-btn co-overridden">Delete</button>
+  </div>
+  <div slot="after" class="co-footer" data-co>
+    <span class="co-guide co-guide-top" aria-hidden="true"></span>
+    <span class="co-guide co-guide-bottom" aria-hidden="true"></span>
+    <button type="button" class="co-btn co-secondary">Cancel</button>
+    <button type="button" class="co-btn co-secondary">Archive</button>
+    <button type="button" class="co-btn co-danger">Delete</button>
+  </div>
+</BeforeAfter>
+
+<style>
+  .co-footer {
+    --co-height: 36px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-5) var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .co-guide {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 0;
+    border-top: 1px dashed var(--accent);
+    opacity: 0.45;
+    pointer-events: none;
+  }
+
+  .co-guide-top {
+    top: calc(50% - var(--co-height) / 2);
+  }
+
+  .co-guide-bottom {
+    top: calc(50% + var(--co-height) / 2);
+  }
+
+  .co-btn {
+    height: var(--co-height);
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 120ms var(--ease-out);
+  }
+
+  .co-btn:active {
+    transform: scale(0.97);
+  }
+
+  .co-secondary {
+    background: var(--muted);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  /* What `className="h-[52px] bg-red-500 rounded-none"` does to the Button. */
+  .co-overridden {
+    height: 52px;
+    border-radius: 0;
+    background: #ef4444;
+    color: #fff;
+    outline: 1.5px solid var(--danger);
+    outline-offset: 3px;
+  }
+
+  /* tone="danger": the system's own danger variant. */
+  .co-danger {
+    background: var(--danger);
+    color: #fff;
+  }
+</style>

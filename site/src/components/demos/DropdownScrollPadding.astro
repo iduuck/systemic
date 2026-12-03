@@ -1,0 +1,134 @@
+---
+import BeforeAfter from "../BeforeAfter.astro";
+import { ruleById } from "../../lib/rules";
+
+// A scrolling listbox with 8px padding, driven by the keyboard: the highlight walks down and
+// back up. Before: every item scrolled into view sits flush against the edge. After:
+// scroll-padding-block keeps the same 8px gap. Focus a list and use the arrow keys to try it.
+const rule = ruleById.get("dropdown-scroll-padding")!;
+const items = ["Design", "Engineering", "Finance", "Marketing", "Operations", "Product", "Research", "Sales", "Support"];
+---
+
+<BeforeAfter rule={rule} motion>
+  <ul slot="before" class="dsp-list" role="listbox" tabindex="0" aria-label="Team" data-dsp>
+    {items.map((item, i) => <li role="option" aria-selected={i === 0 ? "true" : "false"}>{item}</li>)}
+  </ul>
+  <ul slot="after" class="dsp-list dsp-padded" role="listbox" tabindex="0" aria-label="Team" data-dsp>
+    {items.map((item, i) => <li role="option" aria-selected={i === 0 ? "true" : "false"}>{item}</li>)}
+  </ul>
+</BeforeAfter>
+
+<style>
+  .dsp-list {
+    position: relative; /* offsetTop of the items is measured against the list */
+    box-sizing: border-box;
+    width: min(200px, 100%);
+    max-height: 176px;
+    margin: 0;
+    padding: var(--space-2);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    list-style: none;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-pop);
+    outline: none;
+  }
+
+  .dsp-list:focus-visible {
+    box-shadow:
+      0 0 0 2px var(--accent),
+      var(--shadow-pop);
+  }
+
+  .dsp-padded {
+    scroll-padding-block: var(--space-2);
+  }
+
+  .dsp-list li {
+    display: flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 var(--space-3);
+    border-radius: calc(var(--radius-lg) - var(--space-2));
+    font-size: var(--text-sm);
+    color: var(--text-2);
+    user-select: none;
+  }
+
+  .dsp-list li[aria-selected="true"] {
+    background: var(--accent-wash);
+    color: var(--accent-text);
+  }
+</style>
+
+<script>
+  for (const demo of document.querySelectorAll<HTMLElement>("[data-demo]")) {
+    const lists = [...demo.querySelectorAll<HTMLElement>("[data-dsp]")];
+    if (!lists.length) continue;
+
+    const count = lists[0].children.length;
+    let index = 0;
+    let direction = 1;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let visible = false;
+    const speed = () => (demo.dataset.slow === "true" ? 4 : 1);
+
+    // What the browser does for keyboard navigation (scrollIntoView, block: "nearest"),
+    // including scroll-padding, without scrolling the page along with it.
+    function reveal(list: HTMLElement, item: HTMLElement) {
+      const style = getComputedStyle(list);
+      const padTop = parseFloat(style.scrollPaddingTop) || 0;
+      const padBottom = parseFloat(style.scrollPaddingBottom) || 0;
+      const top = item.offsetTop - padTop;
+      const bottom = item.offsetTop + item.offsetHeight + padBottom;
+      if (top < list.scrollTop) list.scrollTop = top;
+      else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+    }
+
+    function select(i: number, targets = lists) {
+      index = Math.max(0, Math.min(count - 1, i));
+      for (const list of targets) {
+        const items = [...list.children] as HTMLElement[];
+        items.forEach((item, n) => item.setAttribute("aria-selected", String(n === index)));
+        reveal(list, items[index]);
+      }
+    }
+
+    const stop = () => clearTimeout(timer);
+    function step() {
+      if (index + direction < 0 || index + direction >= count) direction = -direction;
+      select(index + direction);
+      timer = setTimeout(() => visible && step(), (index === 0 || index === count - 1 ? 900 : 380) * speed());
+    }
+
+    function restart() {
+      stop();
+      direction = 1;
+      for (const list of lists) list.scrollTop = 0;
+      select(0);
+      timer = setTimeout(() => visible && step(), 600 * speed());
+    }
+
+    for (const list of lists) {
+      list.addEventListener("keydown", (e) => {
+        const delta = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+        const edge = { Home: 0, End: count - 1 }[e.key];
+        if (delta === undefined && edge === undefined) return;
+        e.preventDefault();
+        stop();
+        select(edge ?? index + delta!);
+      });
+    }
+
+    demo.addEventListener("demo:replay", restart);
+    demo.addEventListener("demo:speed", () => visible && restart());
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) restart();
+      else stop();
+    }).observe(demo);
+  }
+</script>

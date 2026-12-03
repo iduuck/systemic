@@ -1,0 +1,8 @@
+---
+import { renderCode, type CodeOptions } from "../lib/code";
+
+type Props = CodeOptions;
+const html = await renderCode(Astro.props);
+---
+
+<Fragment set:html={html} />

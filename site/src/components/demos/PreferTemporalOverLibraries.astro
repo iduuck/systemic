@@ -1,0 +1,163 @@
+---
+import BeforeAfter from "../BeforeAfter.astro";
+import { ruleById } from "../../lib/rules";
+
+// "One week from Dec 2": the same result with date-fns and with Temporal.
+// The difference is what ships to the browser. Sizes are approximate (gzipped, tree-shaken).
+const rule = ruleById.get("prefer-temporal-over-libraries")!;
+---
+
+<BeforeAfter rule={rule}>
+  <div slot="before" class="ptl-card" data-ptl="before">
+    <pre class="ptl-code"><code><span class="ptl-k">import</span> {"{"} addDays, format {"}"} <span class="ptl-k">from</span> <span class="ptl-s">"date-fns"</span>;
+
+format(addDays(date, <span class="ptl-n">7</span>), <span class="ptl-s">"PP"</span>)</code></pre>
+    <div class="ptl-result">
+      <span class="ptl-label">Result</span>
+      <span class="ptl-value" data-ptl-result>Dec 9, 2026</span>
+    </div>
+    <div class="ptl-bundle">
+      <span class="ptl-label">Shipped to the browser</span>
+      <span class="ptl-bar"><span class="ptl-fill ptl-fill-lib"></span></span>
+      <span class="ptl-size">≈ 6 kB <span>date-fns, gzipped</span></span>
+    </div>
+  </div>
+  <div slot="after" class="ptl-card" data-ptl="after">
+    <pre class="ptl-code"><code><span class="ptl-c">// Built in, nothing to import</span>
+
+date.add({"{"} days: <span class="ptl-n">7</span> {"}"}).toLocaleString()</code></pre>
+    <div class="ptl-result">
+      <span class="ptl-label">Result</span>
+      <span class="ptl-value" data-ptl-result>Dec 9, 2026</span>
+    </div>
+    <div class="ptl-bundle">
+      <span class="ptl-label">Shipped to the browser</span>
+      <span class="ptl-bar"><span class="ptl-fill ptl-fill-none"></span></span>
+      <span class="ptl-size">0 kB <span>a small polyfill until Safari ships it</span></span>
+    </div>
+  </div>
+</BeforeAfter>
+
+<style>
+  .ptl-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    width: min(300px, 100%);
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .ptl-code {
+    margin: 0;
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-snippet);
+    font-size: 0.6875rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--text);
+  }
+
+  .ptl-k {
+    color: var(--danger);
+  }
+
+  .ptl-s {
+    color: var(--ok);
+  }
+
+  .ptl-n {
+    color: var(--accent-text);
+  }
+
+  .ptl-c {
+    color: var(--text-3);
+  }
+
+  .ptl-result,
+  .ptl-bundle {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .ptl-label {
+    font-size: var(--text-xs);
+    color: var(--text-3);
+  }
+
+  .ptl-value {
+    font-weight: var(--weight-strong);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ptl-bar {
+    position: relative;
+    height: 6px;
+    margin-block: 4px 2px;
+    border-radius: var(--radius-full);
+    background: var(--muted);
+    overflow: hidden;
+  }
+
+  .ptl-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: inherit;
+  }
+
+  .ptl-fill-lib {
+    width: 60%;
+    background: var(--warn);
+  }
+
+  .ptl-fill-none {
+    width: 0;
+  }
+
+  .ptl-size {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ptl-size span {
+    font-weight: var(--weight-text);
+    color: var(--text-3);
+    font-size: var(--text-xs);
+    margin-left: 4px;
+  }
+</style>
+
+<script>
+  type PlainDate = { add(d: { days: number }): PlainDate; toLocaleString(l: string, o: object): string };
+  const options = { dateStyle: "medium" } as const;
+
+  for (const demo of document.querySelectorAll<HTMLElement>("[data-demo]")) {
+    const sides = [...demo.querySelectorAll<HTMLElement>("[data-ptl]")];
+    if (!sides.length) continue;
+
+    // What date-fns does: Date math in local time, then format.
+    const viaDate = () => {
+      const date = new Date(2026, 11, 2);
+      date.setDate(date.getDate() + 7);
+      return date.toLocaleDateString("en-US", options);
+    };
+
+    // Temporal where the browser has it, otherwise the same calendar math pinned to UTC.
+    const viaTemporal = () => {
+      const Temporal = (globalThis as { Temporal?: { PlainDate: { from(s: string): PlainDate } } }).Temporal;
+      if (Temporal) return Temporal.PlainDate.from("2026-12-02").add({ days: 7 }).toLocaleString("en-US", options);
+      return new Date(Date.UTC(2026, 11, 2 + 7)).toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
+    };
+
+    for (const side of sides) {
+      side.querySelector("[data-ptl-result]")!.textContent = side.dataset.ptl === "before" ? viaDate() : viaTemporal();
+    }
+  }
+</script>

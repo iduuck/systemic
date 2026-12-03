@@ -1,0 +1,152 @@
+---
+// One tooltip for all lint marks on the page. Marks live in the code files' shadow roots
+// ([data-lint][data-lint-id], see lib/code.ts); their messages sit next to each shadow root as
+// hidden light DOM ([data-lint-notes] > [data-lint-note]). Hover, focus or tap a mark to see it.
+// The tooltip is a manual popover, so it renders in the top layer and no overflow clips it.
+---
+
+<div class="lint-tip" popover="manual" role="tooltip" id="lint-tip" data-lint-tip></div>
+
+<style is:global>
+  .lint-tip {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    width: max-content;
+    max-width: min(440px, calc(100vw - 16px));
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-pop);
+    color: var(--text);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(var(--tip-shift, 4px)) scale(0.98);
+    transform-origin: var(--tip-origin, bottom left);
+    transition:
+      opacity 120ms var(--ease-out),
+      transform 120ms var(--ease-out),
+      overlay 120ms allow-discrete,
+      display 120ms allow-discrete;
+  }
+
+  .lint-tip:popover-open {
+    opacity: 1;
+    transform: none;
+  }
+
+  @starting-style {
+    .lint-tip:popover-open {
+      opacity: 0;
+      transform: translateY(var(--tip-shift, 4px)) scale(0.98);
+    }
+  }
+
+  .lint-tip .lint-note {
+    margin: 0;
+    border-radius: inherit;
+  }
+</style>
+
+<script>
+  const tip = document.querySelector<HTMLElement>("[data-lint-tip]")!;
+  const GAP = 6;
+  const EDGE = 8;
+  let active: { root: ShadowRoot; id: string } | undefined;
+  let hideTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const marks = (root: ShadowRoot, id: string) =>
+    [...root.querySelectorAll<HTMLElement>(`[data-lint-id="${id}"]`)];
+
+  function place(mark: HTMLElement) {
+    // The mark may be split into several spans (one per token); use the pieces on the same line.
+    const rect = mark.getBoundingClientRect();
+    const line = marks(mark.getRootNode() as ShadowRoot, mark.dataset.lintId!)
+      .map((m) => m.getBoundingClientRect())
+      .filter((r) => Math.abs(r.top - rect.top) < 2);
+    const left = Math.min(...line.map((r) => r.left));
+    const top = rect.top;
+    const bottom = rect.bottom;
+
+    // offset* sizes: unaffected by the scale of the enter animation.
+    const width = tip.offsetWidth;
+    const height = tip.offsetHeight;
+    const above = top - GAP - height >= EDGE;
+    const x = Math.max(EDGE, Math.min(left, window.innerWidth - width - EDGE));
+    tip.style.left = `${x}px`;
+    tip.style.top = `${above ? top - GAP - height : bottom + GAP}px`;
+    tip.style.setProperty("--tip-shift", above ? "4px" : "-4px");
+    tip.style.setProperty("--tip-origin", `${left - x}px ${above ? "100%" : "0"}`);
+  }
+
+  function show(mark: HTMLElement) {
+    clearTimeout(hideTimer);
+    const root = mark.getRootNode() as ShadowRoot;
+    const id = mark.dataset.lintId!;
+    if (active?.root === root && active.id === id) return;
+    clearActive();
+    const note = root.host.querySelector(`[data-lint-note="${id}"]`);
+    if (!note) return;
+    tip.replaceChildren(note.cloneNode(true));
+    active = { root, id };
+    for (const m of marks(root, id)) m.toggleAttribute("data-active", true);
+    if (!tip.matches(":popover-open")) tip.showPopover();
+    place(mark);
+  }
+
+  function clearActive() {
+    if (!active) return;
+    for (const m of marks(active.root, active.id)) m.removeAttribute("data-active");
+    active = undefined;
+  }
+
+  function hide(delay = 0) {
+    clearTimeout(hideTimer);
+    const run = () => {
+      clearActive();
+      if (tip.matches(":popover-open")) tip.hidePopover();
+    };
+    if (delay) hideTimer = setTimeout(run, delay);
+    else run();
+  }
+
+  const markOf = (event: Event) =>
+    (event.composedPath()[0] as Element | undefined)?.closest?.<HTMLElement>("[data-lint-id]") ?? null;
+
+  for (const host of document.querySelectorAll<HTMLElement>("diffs-container")) {
+    const root = host.shadowRoot;
+    if (!root || !host.querySelector("[data-lint-notes]")) continue;
+
+    root.addEventListener("pointerover", (e) => {
+      const mark = markOf(e);
+      if (mark && (e as PointerEvent).pointerType === "mouse") show(mark);
+    });
+    root.addEventListener("pointerout", (e) => {
+      const to = (e as PointerEvent).relatedTarget as Element | null;
+      // Moving between pieces of the same mark keeps it open.
+      if (markOf(e) && to?.closest?.("[data-lint-id]")?.getAttribute("data-lint-id") !== active?.id) hide(80);
+    });
+    // Touch: a tap focuses the mark (tabindex) or lands on a piece; either way, show it.
+    root.addEventListener("click", (e) => {
+      const mark = markOf(e);
+      if (mark) show(mark);
+    });
+    root.addEventListener("focusin", (e) => {
+      const mark = markOf(e);
+      if (mark) show(mark);
+    });
+    root.addEventListener("focusout", () => hide(80));
+  }
+
+  // Tap outside closes it; scrolling or resizing moves the mark away from the tooltip.
+  document.addEventListener("pointerdown", (e) => {
+    if (!markOf(e)) hide();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") hide();
+  });
+  document.addEventListener("scroll", () => hide(), { capture: true, passive: true });
+  window.addEventListener("resize", () => hide());
+</script>

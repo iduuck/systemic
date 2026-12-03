@@ -1,0 +1,210 @@
+---
+import BeforeAfter from "../BeforeAfter.astro";
+import { ruleById } from "../../lib/rules";
+
+// A menu that scales in. Before: from its own center, so it seems to appear out of thin air
+// below the button. After: from the trigger's corner, so it grows out of what you clicked.
+// The small crosshair marks the transform origin while the menu animates.
+const rule = ruleById.get("origin-aware-scale")!;
+const items = ["Profile", "Settings", "Keyboard shortcuts", "Sign out"];
+---
+
+<BeforeAfter rule={rule} motion>
+  <div slot="before" class="oas-scene" data-oas>
+    <button type="button" class="oas-trigger" data-oas-trigger aria-expanded="false">
+      <span class="oas-avatar" aria-hidden="true">N</span>
+      Account
+    </button>
+    <div class="oas-menu" role="menu" aria-label="Account">
+      {items.map((item) => <span class="oas-item" role="menuitem">{item}</span>)}
+      <span class="oas-origin" aria-hidden="true"></span>
+    </div>
+  </div>
+  <div slot="after" class="oas-scene oas-aware" data-oas>
+    <button type="button" class="oas-trigger" data-oas-trigger aria-expanded="false">
+      <span class="oas-avatar" aria-hidden="true">N</span>
+      Account
+    </button>
+    <div class="oas-menu" role="menu" aria-label="Account">
+      {items.map((item) => <span class="oas-item" role="menuitem">{item}</span>)}
+      <span class="oas-origin" aria-hidden="true"></span>
+    </div>
+  </div>
+</BeforeAfter>
+
+<style>
+  .oas-scene {
+    --oas-duration: calc(220ms * var(--demo-speed, 1));
+    --oas-origin-x: 50%;
+    --oas-origin-y: 50%;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    width: min(196px, 100%);
+    height: 176px;
+  }
+
+  .oas-aware {
+    --oas-origin-x: 18px;
+    --oas-origin-y: -6px;
+  }
+
+  .oas-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 32px;
+    padding: 0 var(--space-3) 0 4px;
+    border-radius: var(--radius-full);
+    background: var(--surface);
+    color: var(--text);
+    font-size: var(--text-sm);
+    box-shadow: var(--shadow-snippet);
+    cursor: pointer;
+    transition: transform 120ms var(--ease-out);
+  }
+
+  .oas-trigger:active {
+    transform: scale(0.97);
+  }
+
+  .oas-avatar {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-strong);
+  }
+
+  .oas-menu {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 180px;
+    padding: var(--space-1);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-pop);
+    transform-origin: var(--oas-origin-x) var(--oas-origin-y);
+    opacity: 0;
+    transform: scale(0.9);
+    pointer-events: none;
+    transition:
+      opacity var(--oas-duration) var(--ease-out),
+      transform var(--oas-duration) var(--ease-out);
+  }
+
+  .oas-scene[data-open] .oas-menu {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+
+  .oas-item {
+    padding: 5px var(--space-2);
+    border-radius: calc(var(--radius-lg) - var(--space-1)); /* concentric with the menu */
+    font-size: var(--text-sm);
+    color: var(--text-2);
+    white-space: nowrap;
+  }
+
+  .oas-item:first-child {
+    background: var(--muted);
+    color: var(--text);
+  }
+
+  .oas-origin {
+    position: absolute;
+    left: var(--oas-origin-x);
+    top: var(--oas-origin-y);
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    border-radius: 50%;
+    border: 1.5px solid var(--danger);
+    background:
+      linear-gradient(var(--danger), var(--danger)) center / 1.5px 100% no-repeat,
+      linear-gradient(var(--danger), var(--danger)) center / 100% 1.5px no-repeat;
+    opacity: 0;
+    transition: opacity calc(150ms * var(--demo-speed, 1)) var(--ease-out);
+  }
+
+  .oas-aware .oas-origin {
+    border-color: var(--ok);
+    background:
+      linear-gradient(var(--ok), var(--ok)) center / 1.5px 100% no-repeat,
+      linear-gradient(var(--ok), var(--ok)) center / 100% 1.5px no-repeat;
+  }
+
+  /* Visible while the menu animates. */
+  .oas-scene[data-animating] .oas-origin {
+    opacity: 1;
+  }
+</style>
+
+<script>
+  for (const demo of document.querySelectorAll<HTMLElement>("[data-demo]")) {
+    const scenes = [...demo.querySelectorAll<HTMLElement>("[data-oas]")];
+    if (!scenes.length) continue;
+
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    let visible = false;
+    let auto = true;
+    const speed = () => (demo.dataset.slow === "true" ? 4 : 1);
+    const clear = () => {
+      timers.forEach(clearTimeout);
+      timers = [];
+    };
+    const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms * speed()));
+
+    const set = (scene: HTMLElement, open: boolean) => {
+      scene.toggleAttribute("data-open", open);
+      scene.querySelector("[data-oas-trigger]")!.setAttribute("aria-expanded", String(open));
+      scene.toggleAttribute("data-animating", true);
+      const menu = scene.querySelector<HTMLElement>(".oas-menu")!;
+      const done = (event: TransitionEvent) => {
+        if (event.target !== menu || event.propertyName !== "transform") return;
+        scene.removeAttribute("data-animating");
+        menu.removeEventListener("transitionend", done);
+      };
+      menu.addEventListener("transitionend", done);
+    };
+
+    const cycle = () => {
+      clear();
+      scenes.forEach((s) => set(s, true));
+      later(() => scenes.forEach((s) => set(s, false)), 1700);
+      later(() => auto && visible && cycle(), 2900);
+    };
+
+    const restart = () => {
+      auto = true;
+      clear();
+      for (const s of scenes) s.removeAttribute("data-open");
+      later(cycle, 350);
+    };
+
+    for (const scene of scenes) {
+      scene.querySelector("[data-oas-trigger]")!.addEventListener("click", () => {
+        auto = false;
+        clear();
+        set(scene, !scene.hasAttribute("data-open"));
+      });
+    }
+
+    demo.addEventListener("demo:replay", restart);
+    demo.addEventListener("demo:speed", () => auto && visible && restart());
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible && auto) later(cycle, 400);
+      else if (!visible) clear();
+    }).observe(demo);
+  }
+</script>
