@@ -1,0 +1,14 @@
+{
+  // Compiles src/ to JavaScript for the npm package (scripts/build.ts). Node can't strip types under node_modules.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "dist/lib",
+    "rewriteRelativeImportExtensions": true,
+    "declaration": true,
+    "sourceMap": false
+  },
+  "include": ["src"],
+  "exclude": []
+}
