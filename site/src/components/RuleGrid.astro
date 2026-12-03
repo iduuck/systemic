@@ -1,5 +1,5 @@
 ---
-import Badge from "./Badge.astro";
+import RuleTraits from "./RuleTraits.astro";
 import { groups, rulesInGroup } from "../lib/rules";
 import { inlineCode } from "../lib/inline-code";
 
@@ -22,14 +22,9 @@ const Heading = `h${level}` as "h2" | "h3";
               <a href={`/rules/${rule.id}`}>
                 <span class="top">
                   <span class="title">{rule.title}</span>
-                  <Badge kind={rule.severity} size="sm" />
+                  <RuleTraits rule={rule} />
                 </span>
                 <span class="summary" set:html={inlineCode(rule.summary)} />
-                <span class="tags">
-                  {rule.preset === "suggestion" && <Badge kind="suggestion" size="sm" />}
-                  {rule.stylelint && <Badge kind="stylelint" size="sm" />}
-                  {rule.fix && <Badge kind={rule.fix === "suggestion" ? "suggested-fix" : rule.fix} size="sm" />}
-                </span>
               </a>
             </li>
           ))}
@@ -97,6 +92,7 @@ const Heading = `h${level}` as "h2" | "h3";
   }
 
   .title {
+    min-width: 0;
     font-weight: var(--weight-strong);
     font-variation-settings: "ROND" var(--round-ui);
   }
@@ -113,12 +109,5 @@ const Heading = `h${level}` as "h2" | "h3";
     padding: 0.05em 0.3em;
     border-radius: var(--radius-sm);
     background: var(--muted);
-  }
-
-  .tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-    margin-top: auto;
   }
 </style>
