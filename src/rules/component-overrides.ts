@@ -1,5 +1,6 @@
 import path from "node:path";
 import { defineRule, type ESTree } from "@oxlint/plugins";
+import { allowsAll, describePolicy, forbidsProp, policyMatcher, type PropPolicy } from "../utils/annotations.ts";
 import { classMatcher, styleMatcher } from "../utils/class-groups.ts";
 import { classLoc, classLiteralsOfAttribute, DEFAULT_ATTRIBUTES, DEFAULT_CALLEES, splitClasses } from "../utils/classes.ts";
 import { policyOfComponent } from "../utils/components.ts";
@@ -29,22 +30,20 @@ function staticValue(node: ESTree.JSXAttribute): string | undefined {
   return undefined;
 }
 
-const list = (values: string[]) => values.map((value) => `\`${value}\``).join(", ");
-
 export default defineRule({
   meta: {
     type: "problem",
     docs: {
       url: "https://github.com/iduuck/systomic/blob/main/docs/rules/component-overrides.md",
       description:
-        "Enforce the `@systomic-allow` annotations of a component: which classes, style properties and prop values call sites may pass.",
+        "Enforce the `@systomic-allow` and `@systomic-disallow` annotations of a component: which classes, style properties and prop values call sites may pass.",
     },
     messages: {
       propNotAllowed: "`<{{ component }}>` doesn't accept `{{ prop }}` from call sites (see {{ file }}).",
       classNotAllowed:
-        "`<{{ component }}>` only accepts {{ allowed }} classes. `{{ found }}` changes how it looks; use a prop or variant instead.",
+        "`<{{ component }}>` doesn't accept `{{ found }}` (allowed classes: {{ allowed }}). It changes how the component looks; use a prop or variant instead.",
       styleNotAllowed: "`<{{ component }}>` doesn't accept `{{ property }}` in `{{ prop }}`. Allowed: {{ allowed }}.",
-      valueNotAllowed: "`<{{ component }}>` only accepts {{ prop }}={{ allowed }}, not `{{ found }}`.",
+      valueNotAllowed: "`<{{ component }}>` doesn't accept {{ prop }}=`{{ found }}`. Allowed: {{ allowed }}.",
     },
     schema: [
       {
@@ -87,10 +86,11 @@ export default defineRule({
       objects: ESTree.ObjectExpression[],
       attribute: ESTree.JSXAttribute | ESTree.JSXSpreadAttribute,
       prop: string,
-      allowed: string[],
+      rule: PropPolicy,
       component: string,
     ) {
-      const matches = styleMatcher(allowed);
+      const matches = styleMatcher(rule);
+      const allowed = describePolicy(rule);
       const reported = new Set<string>();
       for (const object of objects) {
         const inline = object.start >= attribute.start && object.end <= attribute.end;
@@ -103,7 +103,7 @@ export default defineRule({
           context.report({
             messageId: "styleNotAllowed",
             node: inline ? entry.property : attribute,
-            data: { component, property: entry.name, prop, allowed: list(allowed) },
+            data: { component, property: entry.name, prop, allowed },
           });
         }
       }
@@ -116,17 +116,18 @@ export default defineRule({
     function checkModuleClasses(
       opening: ESTree.JSXOpeningElement,
       attribute: ESTree.JSXAttribute,
-      allowed: string[],
+      rule: PropPolicy,
       component: string,
     ) {
       const sheet = css.ofElement({ ...opening, attributes: [attribute] } as ESTree.JSXOpeningElement, classAttributes, callees);
-      const matchesStyle = styleMatcher(allowed);
-      const matchesClass = classMatcher(allowed);
+      const matchesStyle = styleMatcher(rule);
+      const matchesClass = classMatcher(rule);
+      const allowed = describePolicy(rule);
       const reported = new Set<string>();
       const report = (found: string) => {
         if (reported.has(found)) return;
         reported.add(found);
-        context.report({ messageId: "classNotAllowed", node: attribute, data: { component, allowed: list(allowed), found } });
+        context.report({ messageId: "classNotAllowed", node: attribute, data: { component, allowed, found } });
       };
       for (const declaration of sheet.declarations) {
         if (declaration.fromModule && !matchesStyle(declaration.prop)) report(`.${declaration.className} { ${declaration.prop} }`);
@@ -148,26 +149,27 @@ export default defineRule({
         for (const attribute of node.attributes) {
           if (attribute.type === "JSXSpreadAttribute") {
             // `{...stylex.props(...)}` passes `className` + `style`; governed by the `style` annotation.
-            const allowed = policy.get("style");
-            if (!allowed || allowed.includes("*") || !isStylexProps(attribute.argument, styles.imports)) continue;
-            if (allowed.length === 0 || allowed.includes("none")) {
+            const rule = policy.get("style");
+            if (!rule || allowsAll(rule) || !isStylexProps(attribute.argument, styles.imports)) continue;
+            if (forbidsProp(rule)) {
               context.report({ messageId: "propNotAllowed", node: attribute, data: { component, prop: "style", file } });
               continue;
             }
-            checkStyles(styles.objectsOf(attribute.argument), attribute, "style", allowed, component);
+            checkStyles(styles.objectsOf(attribute.argument), attribute, "style", rule, component);
             continue;
           }
           const prop = attributeName(attribute);
-          const allowed = policy.get(prop);
-          if (!allowed || allowed.includes("*")) continue;
+          const rule = policy.get(prop);
+          if (!rule || allowsAll(rule)) continue;
 
-          if (allowed.length === 0 || allowed.includes("none")) {
+          if (forbidsProp(rule)) {
             context.report({ messageId: "propNotAllowed", node: attribute, data: { component, prop, file } });
             continue;
           }
 
           if (classAttributes.includes(prop)) {
-            const matches = classMatcher(allowed);
+            const matches = classMatcher(rule);
+            const allowed = describePolicy(rule);
             for (const literal of classLiteralsOfAttribute(context, attribute, callees)) {
               for (const token of splitClasses(literal.value)) {
                 if (matches(token.utility)) continue;
@@ -175,27 +177,27 @@ export default defineRule({
                   messageId: "classNotAllowed",
                   // Report where the classes are passed, not where a shared variable defines them.
                   loc: literal.via ? literal.via.loc : classLoc(context, literal, token),
-                  data: { component, allowed: list(allowed), found: token.raw },
+                  data: { component, allowed, found: token.raw },
                 });
               }
             }
-            checkModuleClasses(node, attribute, allowed, component);
+            checkModuleClasses(node, attribute, rule, component);
             continue;
           }
 
           if (styleAttributes.includes(prop)) {
             const value = attribute.value;
             if (value?.type !== "JSXExpressionContainer") continue;
-            checkStyles(styles.objectsOf(value.expression), attribute, prop, allowed, component);
+            checkStyles(styles.objectsOf(value.expression), attribute, prop, rule, component);
             continue;
           }
 
           const found = staticValue(attribute);
-          if (found === undefined || allowed.includes(found)) continue;
+          if (found === undefined || policyMatcher(rule, (value) => (input: string) => input === value)(found)) continue;
           context.report({
             messageId: "valueNotAllowed",
             node: attribute,
-            data: { component, prop, allowed: list(allowed), found },
+            data: { component, prop, allowed: describePolicy(rule), found },
           });
         }
       },

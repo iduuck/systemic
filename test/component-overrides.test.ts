@@ -11,7 +11,18 @@ const ds = `import { Button, Card, Input, Tag } from "@/design-system";\n`;
 describe("parsePolicy", () => {
   it("reads one line per prop and merges repeats", () => {
     const policy = parsePolicy("*\n * @systomic-allow className placement w-*\n * @systomic-allow style none\n * @systomic-allow className h-8 ");
-    expect(Object.fromEntries(policy)).toEqual({ className: ["placement", "w-*", "h-8"], style: ["none"] });
+    expect(Object.fromEntries(policy)).toEqual({
+      className: { allow: ["placement", "w-*", "h-8"], disallow: [] },
+      style: { allow: ["none"], disallow: [] },
+    });
+  });
+
+  it("reads `@systomic-disallow` next to `@systomic-allow`", () => {
+    const policy = parsePolicy("*\n * @systomic-disallow className sizing\n * @systomic-allow style layout\n * @systomic-disallow style height ");
+    expect(Object.fromEntries(policy)).toEqual({
+      className: { allow: null, disallow: ["sizing"] },
+      style: { allow: ["layout"], disallow: ["height"] },
+    });
   });
 });
 
@@ -21,6 +32,46 @@ describe("classMatcher", () => {
     expect(["mt-2", "absolute", "col-span-2", "z-10", "text-sm", "hidden"].every(matches)).toBe(true);
     expect(["h-[52px]", "bg-red-500", "rounded-full", "p-2"].some(matches)).toBe(false);
   });
+
+  it("subtracts disallowed groups and globs", () => {
+    const anythingButSizing = classMatcher({ allow: null, disallow: ["sizing"] });
+    expect(["mt-2", "bg-red-500", "rounded-full"].every(anythingButSizing)).toBe(true);
+    expect(["w-full", "h-[52px]", "max-w-md", "aspect-video"].some(anythingButSizing)).toBe(false);
+
+    const layoutButHeight = classMatcher({ allow: ["layout"], disallow: ["h-*"] });
+    expect(["mt-2", "w-full"].every(layoutButHeight)).toBe(true);
+    expect(["h-8", "bg-red-500"].some(layoutButHeight)).toBe(false);
+  });
+});
+
+const panel = `import { Panel, Strip } from "@/design-system";\n`;
+
+ruleTester.run("component-overrides (disallow)", rule, {
+  valid: [
+    { filename, code: panel + `<Panel className="mt-4 bg-muted rounded-xl p-6" style={{ color: "red" }} size="md" />` },
+    { filename, code: panel + `<Strip className="mt-2 w-full" />` },
+  ],
+  invalid: [
+    {
+      filename,
+      code: panel + `<Panel className="mt-4 w-full h-[52px]" style={{ marginTop: 4, maxWidth: 200 }} size="xl" />`,
+      errors: [
+        { messageId: "classNotAllowed", data: { component: "Panel", allowed: "anything but `sizing`", found: "w-full" } },
+        { messageId: "classNotAllowed", data: { component: "Panel", allowed: "anything but `sizing`", found: "h-[52px]" } },
+        { messageId: "styleNotAllowed", data: { component: "Panel", property: "maxWidth", prop: "style", allowed: "anything but `sizing`" } },
+        { messageId: "valueNotAllowed", data: { component: "Panel", prop: "size", allowed: "anything but `xl`", found: "xl" } },
+      ],
+    },
+    {
+      filename,
+      code: panel + `<Strip className="w-full h-8 bg-red-500" tone="danger" />`,
+      errors: [
+        { messageId: "classNotAllowed", data: { component: "Strip", allowed: "`layout` but not `h-*`, `min-h-*`, `max-h-*`", found: "h-8" } },
+        { messageId: "classNotAllowed" },
+        { messageId: "propNotAllowed" },
+      ],
+    },
+  ],
 });
 
 ruleTester.run("component-overrides", rule, {

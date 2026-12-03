@@ -4,9 +4,9 @@ title: Annotations
 lede: Components describe their own contract in a comment above the declaration. Call sites in any file, or any package, are checked against it.
 ---
 
-## `@systomic-allow`
+## `@systomic-allow` and `@systomic-disallow`
 
-What a call site may pass. One line per prop; props without a line aren't checked. Used by [`component-overrides`](/rules/component-overrides).
+What a call site may pass. `@systomic-allow <prop> <values...>` lists what a prop may take, `@systomic-disallow <prop> <values...>` what it may not. Props without a line aren't checked. Used by [`component-overrides`](/rules/component-overrides).
 
 ```tsx
 /**
@@ -22,11 +22,50 @@ export function Button(props: ButtonProps) {}
 <Button className="h-[52px] bg-red-500" tone="primary" /> // reported, twice
 ```
 
-| Prop | Values |
+Often it's easier to say what's off limits. Everything except sizing:
+
+```tsx
+/** @systomic-disallow className sizing */
+export function Card(props: CardProps) {}
+```
+
+```tsx
+<Card className="mt-4 bg-muted p-6" /> // fine
+<Card className="w-full h-64" />       // reported, twice
+```
+
+Both on one prop take the allowed values minus the disallowed ones. Layout, but no heights:
+
+```tsx
+/**
+ * @systomic-allow className layout
+ * @systomic-disallow className h-* min-h-* max-h-*
+ */
+```
+
+`@systomic-disallow <prop> *` forbids the prop entirely, like `@systomic-allow <prop> none`. Repeated lines for the same prop add up.
+
+### Values
+
+| Value | Meaning |
 | --- | --- |
-| `className` | `none`, `*`, class groups (`placement`, `sizing`, `layout`), or globs like `w-*`. |
-| `style`, `xstyle` | `none`, `*`, property groups, CSS properties or globs (`width margin*`). |
-| any other prop | `none`, `*`, or the allowed literal values. |
+| `*` | Everything. |
+| `none` | Nothing (only with `allow`: the prop can't be passed). |
+| `placement`, `sizing`, `layout` | A group, see below. Only for `className`, `style` and `xstyle`. |
+| `w-*`, `margin*`, `h-8` | A glob or exact class / CSS property. |
+| `neutral danger` | Literal values, for any other prop. |
+
+### Groups
+
+| Group | Tailwind classes (`className`) | CSS properties (`style`, `xstyle`, CSS modules) |
+| --- | --- | --- |
+| `placement` | Margin: `m-*`, `mx-*`, `my-*`, `mt-*`, `mr-*`, `mb-*`, `ml-*`, `ms-*`, `me-*`<br>Position: `static`, `fixed`, `absolute`, `relative`, `sticky`<br>Inset: `inset-*`, `inset-x-*`, `inset-y-*`, `inset-s-*`, `inset-e-*`, `top-*`, `right-*`, `bottom-*`, `left-*`, `start-*`, `end-*`<br>Stacking: `z-*`<br>Self-alignment: `self-*`, `justify-self-*`, `place-self-*`<br>Grid/flex child: `order-*`, `col-span-*`, `col-start-*`, `col-end-*`, `row-span-*`, `row-start-*`, `row-end-*`, `col-auto`, `row-auto`, `col-span-full`, `row-span-full`, `grow`, `shrink`, `basis-*`, `flex-1`, `flex-auto`, `flex-initial`, `flex-none`<br>Display toggles: `hidden`, `block`, `inline-block`, `inline`, `contents` | `margin*`, `position`, `inset*`, `top*`, `right*`, `bottom*`, `left*`, `zIndex`, `order`, `display`, `alignSelf`, `justifySelf`, `placeSelf`, `gridArea*`, `gridColumn*`, `gridRow*`, `flex`, `flexGrow`, `flexShrink`, `flexBasis` |
+| `sizing` | `w-*`, `h-*`, `size-*`, `min-w-*`, `min-h-*`, `max-w-*`, `max-h-*`, `aspect-*` | `width`, `height`, `minWidth`, `minHeight`, `maxWidth`, `maxHeight`, `inlineSize`, `blockSize`, `minInlineSize`, `minBlockSize`, `maxInlineSize`, `maxBlockSize`, `aspectRatio` |
+| `layout` | `placement` + `sizing` | `placement` + `sizing` |
+
+Not in any group, so only reachable through `*` or a glob: padding, gap, colors, typography, borders, radius, shadows, opacity, transforms, transitions. These are what a component decides itself.
+
+Classes are matched without variants, `!` and a leading `-` (`md:-mt-2` counts as `mt-2`). CSS properties are matched in camelCase (`margin-top` counts as `marginTop`). CSS-module classes are checked by the declarations behind them (`.big { height: 4rem }` is `sizing`).
 
 ## `@systomic-parts`
 

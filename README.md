@@ -35,7 +35,7 @@ Two presets:
 
 | Rule | Default | Stylelint | What it catches |
 | --- | --- | :---: | --- |
-| [`component-overrides`](docs/rules/component-overrides.md) | error | | Props, classes and styles a component doesn't allow, based on its `@systomic-allow` annotation. |
+| [`component-overrides`](docs/rules/component-overrides.md) | error | | Props, classes and styles a component doesn't allow, based on its `@systomic-allow` and `@systomic-disallow` annotations. |
 | [`focus-visible`](docs/rules/focus-visible.md) | error | ✓ | `focus:` / `:focus` instead of `focus-visible`. Autofix. |
 | [`no-conditional-overlay`](docs/rules/no-conditional-overlay.md) | error | | Dialogs, sheets, popovers and menus rendered conditionally instead of opened through `open`. |
 | [`origin-aware-scale`](docs/rules/origin-aware-scale.md) | error | ✓ | Dropdowns, popovers, menus and tooltips that scale in from their center instead of their trigger. |
@@ -68,7 +68,7 @@ Each rule has its own page in [docs/rules](docs/rules) with examples, what is an
 
 ## Inspiration
 
-Many of these rules started from [Outtrue](https://jakub.kr/outtrue) by [Jakub Krehel](https://jakub.kr), a collection of lint rules for UI quality. `required-parts` and `no-hardcoded-values` are based on its `complete-composition` and `no-raw-values`. systomic adds annotations on the components themselves (`@systomic-allow`, `@systomic-parts`, `@systomic-overlay`) and checks inline styles, StyleX and stylesheets alongside Tailwind.
+Many of these rules started from [Outtrue](https://jakub.kr/outtrue) by [Jakub Krehel](https://jakub.kr), a collection of lint rules for UI quality. `required-parts` and `no-hardcoded-values` are based on its `complete-composition` and `no-raw-values`. systomic adds annotations on the components themselves (`@systomic-allow`, `@systomic-disallow`, `@systomic-parts`, `@systomic-overlay`) and checks inline styles, StyleX and stylesheets alongside Tailwind.
 
 ## Development
 

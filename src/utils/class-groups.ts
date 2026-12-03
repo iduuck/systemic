@@ -1,5 +1,7 @@
+import { policyMatcher, type PropPolicy } from "./annotations.ts";
+
 /**
- * Named groups of utilities for `@systomic-allow className <group>`.
+ * Named groups of utilities for `@systomic-allow className <group>` and `@systomic-disallow className <group>`.
  * Matched against the utility without variants, `!` and leading `-`.
  */
 const PLACEMENT = [
@@ -33,21 +35,20 @@ function globToRegExp(glob: string): RegExp {
   return new RegExp(`^${escaped}$`);
 }
 
-/** Build a matcher from the values of `@systomic-allow className ...`. */
-export function classMatcher(values: string[]): (utility: string) => boolean {
-  if (values.includes("*")) return () => true;
-  const patterns: RegExp[] = [];
-  for (const value of values) {
-    if (value === "none") continue;
-    const group = CLASS_GROUPS[value];
-    if (group) patterns.push(...group);
-    else patterns.push(globToRegExp(value));
-  }
-  return (utility) => patterns.some((pattern) => pattern.test(utility));
+const asPolicy = (rule: PropPolicy | string[]): PropPolicy => (Array.isArray(rule) ? { allow: rule, disallow: [] } : rule);
+
+const expandWith = (groups: Record<string, RegExp[]>) => (value: string) => {
+  const patterns = groups[value] ?? [globToRegExp(value)];
+  return (input: string) => patterns.some((pattern) => pattern.test(input));
+};
+
+/** Build a matcher from the `@systomic-allow` / `@systomic-disallow` values of `className`. */
+export function classMatcher(rule: PropPolicy | string[]): (utility: string) => boolean {
+  return policyMatcher(asPolicy(rule), expandWith(CLASS_GROUPS));
 }
 
 /**
- * The same groups for CSS properties (inline styles, StyleX), for `@systomic-allow style <group>`.
+ * The same groups for CSS properties (inline styles, StyleX), for `style <group>`.
  * Matched against camelCase property names.
  */
 const PLACEMENT_PROPERTIES = [
@@ -67,15 +68,7 @@ export const STYLE_GROUPS: Record<string, RegExp[]> = {
   layout: [...PLACEMENT_PROPERTIES, ...SIZING_PROPERTIES],
 };
 
-/** Build a matcher from the values of `@systomic-allow style ...`. */
-export function styleMatcher(values: string[]): (property: string) => boolean {
-  if (values.includes("*")) return () => true;
-  const patterns: RegExp[] = [];
-  for (const value of values) {
-    if (value === "none") continue;
-    const group = STYLE_GROUPS[value];
-    if (group) patterns.push(...group);
-    else patterns.push(globToRegExp(value));
-  }
-  return (property) => patterns.some((pattern) => pattern.test(property));
+/** Build a matcher from the `@systomic-allow` / `@systomic-disallow` values of `style` or `xstyle`. */
+export function styleMatcher(rule: PropPolicy | string[]): (property: string) => boolean {
+  return policyMatcher(asPolicy(rule), expandWith(STYLE_GROUPS));
 }
