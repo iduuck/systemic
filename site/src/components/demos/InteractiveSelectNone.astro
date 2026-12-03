@@ -164,7 +164,7 @@ const controls = ["Undo", "Preview", "Publish"];
 
     const cycle = () => {
       if (!visible) return;
-      index = (index + 1) % 3;
+      index = (index + 1) % scenes[0].querySelectorAll("[data-isn-target]").length;
       doubleClick(index);
       later(cycle, 1600);
     };

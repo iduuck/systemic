@@ -727,23 +727,33 @@ const interactiveSelectNone: Rule = (primary) => (root, result) => {
         (child) => child.type === "atrule" && child.name === "apply" && child.params.split(/\s+/).some((token) => /^select-(none|text|all|auto)$/.test(parseClass(token).utility)),
       );
       const entry = controls.get(base) ?? { rule: null, userSelect: false };
-      if (base === compound) entry.rule = rule;
+      // The first stateless rule outside `@media` / `@supports`, so a fix there applies everywhere.
+      if (base === compound && (!entry.rule || (insideConditionalAtRule(entry.rule) && !insideConditionalAtRule(rule)))) entry.rule = rule;
       entry.userSelect ||= declared || applied;
       controls.set(base, entry);
     }
   });
 
+  /** One report per CSS rule, naming its unset control selectors (`.icon-button, .close-button { … }`). */
+  const missing = new Map<CssRule, string[]>();
   for (const [selector, { rule, userSelect }] of controls) {
     // Only selectors with a stateless rule here: `.button:focus` alone styles a state of a control defined elsewhere.
     if (!rule || userSelect) continue;
+    missing.set(rule, [...(missing.get(rule) ?? []), selector]);
+  }
+  for (const [rule, selectors] of missing) {
+    // A rule that also styles something else (`.icon-button, .nav-link`) is reported without a fix: it would reach the link too.
+    const others = resolveSelector(rule).split(",").length > selectors.length;
     report({
       ruleName: INTERACTIVE_SELECT_NONE,
       result,
       node: rule,
-      message: selectNoneMessages.missingSelectNone(selector),
-      fix: () => {
-        rule.append({ prop: "-webkit-user-select", value: "none" }, { prop: "user-select", value: "none" });
-      },
+      message: selectNoneMessages.missingSelectNone(selectors.join(", ")),
+      fix: others
+        ? undefined
+        : () => {
+            rule.append({ prop: "-webkit-user-select", value: "none" }, { prop: "user-select", value: "none" });
+          },
     });
   }
 };

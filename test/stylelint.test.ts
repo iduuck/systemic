@@ -269,4 +269,21 @@ describe("systomic/interactive-select-none (stylelint)", () => {
     expect((await lint(code, { rules })).warnings).toEqual(["1:systomic/interactive-select-none:warning"]);
     expect((await lint(".icon-button { width: 32px; }", { rules, fix: true })).code).toBe(".icon-button { width: 32px; -webkit-user-select: none; user-select: none; }");
   });
+
+  it("reports a rule once, fixes it once, and not when it also styles a link", async () => {
+    const rules = { "systomic/interactive-select-none": [true, { severity: "warning" }] };
+    const grouped = ".icon-button, .close-button { width: 32px; }";
+    expect((await lint(grouped, { rules })).warnings).toEqual(["1:systomic/interactive-select-none:warning"]);
+    expect((await lint(grouped, { rules, fix: true })).code).toBe(".icon-button, .close-button { width: 32px; -webkit-user-select: none; user-select: none; }");
+    const withLink = ".icon-button, .nav-link { width: 32px; }";
+    expect((await lint(withLink, { rules, fix: true })).code).toBe(withLink);
+  });
+
+  it("fixes the top-level rule, not one inside @media", async () => {
+    const rules = { "systomic/interactive-select-none": [true, { severity: "warning" }] };
+    const code = ".icon-button { width: 32px; }\n@media (min-width: 640px) { .icon-button { width: 40px; } }";
+    expect((await lint(code, { rules, fix: true })).code).toBe(
+      ".icon-button { width: 32px; -webkit-user-select: none; user-select: none; }\n@media (min-width: 640px) { .icon-button { width: 40px; } }",
+    );
+  });
 });
