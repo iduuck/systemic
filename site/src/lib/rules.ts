@@ -138,10 +138,26 @@ export const rules: Rule[] = [
     fix: null,
     summary: "Two icons swapped by a ternary without animation.",
     lede: "When a copy button turns into a checkmark, a short crossfade tells you something happened. A hard cut reads as a glitch, or isn't noticed at all.",
-    related: ["animation-duration", "origin-aware-scale"],
+    related: ["animated-text-swap", "animation-duration", "origin-aware-scale"],
     demo: {
       before: "{copied ? <CheckIcon /> : <CopyIcon />}",
       after: "<AnimatePresence mode=\"popLayout\">…</AnimatePresence>",
+    },
+  },
+  {
+    id: "animated-text-swap",
+    title: "Animated text swap",
+    group: "motion",
+    preset: "suggestion",
+    severity: "warn",
+    stylelint: false,
+    fix: null,
+    summary: "Labels that swap text without animation, so the button jumps in width.",
+    lede: "When Copy turns into Copied, the button snaps to its new width and everything next to it shifts. Morphing the text lets the box follow the letters instead.",
+    related: ["animated-icon-swap", "animation-duration"],
+    demo: {
+      before: '{copied ? "Copied" : "Copy"}',
+      after: '<TextMorph>{copied ? "Copied" : "Copy"}</TextMorph>',
     },
   },
   {

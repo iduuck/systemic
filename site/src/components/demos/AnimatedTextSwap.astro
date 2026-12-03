@@ -1,0 +1,146 @@
+---
+import BeforeAfter from "../BeforeAfter.astro";
+import { ruleById } from "../../lib/rules";
+
+// A "Copy page" button whose label turns into "Copied", next to a second button. Before: the
+// label is swapped, so the button snaps to its new width and its neighbour jumps. After: Torph
+// morphs the letters and the button (and its neighbour) ease to the new width.
+const rule = ruleById.get("animated-text-swap")!;
+
+const COPY =
+  '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.25" y="2.75" width="9.5" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 2.75v-.25c0-.55.45-1 1-1h2c.55 0 1 .45 1 1v.25c0 .55-.45 1-1 1H7c-.55 0-1-.45-1-1Z" fill="var(--surface)" stroke="currentColor" stroke-width="1.4"/></svg>';
+const SHARE =
+  '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2.75m0 0-2.5 2.5M8 2.75l2.5 2.5M4.75 7.5h-.5a1.5 1.5 0 0 0-1.5 1.5v3a1.5 1.5 0 0 0 1.5 1.5h7.5a1.5 1.5 0 0 0 1.5-1.5V9a1.5 1.5 0 0 0-1.5-1.5h-.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+---
+
+<BeforeAfter rule={rule} motion>
+  {
+    (["before", "after"] as const).map((side) => (
+      <div slot={side} class="ats-row" data-ats={side}>
+        <button type="button" class="ats-button" data-ats-button>
+          <Fragment set:html={COPY} />
+          <span data-ats-label>Copy page</span>
+        </button>
+        <button type="button" class="ats-button ats-share" tabindex="-1" aria-hidden="true">
+          <Fragment set:html={SHARE} />
+          Share
+        </button>
+      </div>
+    ))
+  }
+</BeforeAfter>
+
+<style>
+  .ats-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    /* Left-aligned, so a width change moves the second button instead of being split. */
+    width: 220px;
+  }
+
+  .ats-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    height: 34px;
+    padding: 0 var(--space-3) 0 11px;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: var(--surface);
+    box-shadow: var(--shadow-snippet);
+    color: var(--text-2);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-strong);
+    font-variation-settings: "ROND" var(--round-ui);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform calc(120ms * var(--demo-speed, 1)) var(--ease-out);
+  }
+
+  .ats-button:active {
+    transform: scale(0.96);
+  }
+
+  .ats-button :global(svg) {
+    width: 15px;
+    height: 15px;
+  }
+
+  .ats-share {
+    pointer-events: none;
+  }
+</style>
+
+<script>
+  import { TextMorph } from "torph";
+
+  for (const demo of document.querySelectorAll<HTMLElement>("[data-demo]")) {
+    const rows = [...demo.querySelectorAll<HTMLElement>("[data-ats]")];
+    if (!rows.length) continue;
+
+    const speed = () => (demo.dataset.slow === "true" ? 4 : 1);
+    const IDLE = "Copy page";
+    const DONE = "Copied";
+
+    // Before swaps textContent. After morphs with Torph; the morph is rebuilt when the speed
+    // changes, since its duration is fixed at creation.
+    const after = rows.find((row) => row.dataset.ats === "after")!;
+    const afterLabel = after.querySelector<HTMLElement>("[data-ats-label]")!;
+    let morph: TextMorph;
+    const build = () => {
+      morph?.destroy();
+      morph = new TextMorph({ element: afterLabel, duration: 300 * speed() });
+      morph.update(IDLE);
+    };
+    build();
+
+    const set = (row: HTMLElement, text: string) => {
+      if (row === after) morph.update(text);
+      else row.querySelector<HTMLElement>("[data-ats-label]")!.textContent = text;
+    };
+
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    let visible = false;
+    const clear = () => {
+      timers.forEach(clearTimeout);
+      timers = [];
+    };
+    const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms * speed()));
+    const copy = (targets: HTMLElement[]) => targets.forEach((row) => set(row, DONE));
+    const reset = (targets: HTMLElement[]) => targets.forEach((row) => set(row, IDLE));
+
+    const cycle = () => {
+      clear();
+      copy(rows);
+      later(() => reset(rows), 1400);
+      later(() => visible && cycle(), 2800);
+    };
+
+    for (const row of rows) {
+      row.querySelector("[data-ats-button]")!.addEventListener("click", () => {
+        clear();
+        copy([row]);
+        later(() => reset([row]), 1400);
+        later(() => visible && cycle(), 2800);
+      });
+    }
+
+    const restart = () => {
+      clear();
+      build();
+      reset(rows);
+      later(cycle, 400);
+    };
+    demo.addEventListener("demo:replay", restart);
+    demo.addEventListener("demo:speed", restart);
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) later(cycle, 500);
+      else clear();
+    }).observe(demo);
+  }
+</script>

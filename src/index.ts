@@ -1,5 +1,6 @@
 import { definePlugin } from "@oxlint/plugins";
 import animatedIconSwap from "./rules/animated-icon-swap.ts";
+import animatedTextSwap from "./suggestions/animated-text-swap.ts";
 import animationDuration from "./rules/animation-duration.ts";
 import concentricRadius from "./rules/concentric-radius.ts";
 import componentOverrides from "./rules/component-overrides.ts";
@@ -23,6 +24,7 @@ const plugin = definePlugin({
   meta: { name: "systomic" },
   rules: {
     "animated-icon-swap": animatedIconSwap,
+    "animated-text-swap": animatedTextSwap,
     "animation-duration": animationDuration,
     "component-overrides": componentOverrides,
     "concentric-radius": concentricRadius,

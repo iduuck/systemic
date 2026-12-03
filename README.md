@@ -57,6 +57,7 @@ Two presets:
 
 | Rule | Default | Stylelint | What it suggests |
 | --- | --- | :---: | --- |
+| [`animated-text-swap`](docs/rules/animated-text-swap.md) | warn | | Labels that swap text without animation (`{copied ? "Copied" : "Copy"}`, `el.textContent = …`). Suggests [Torph](https://torph.lochie.me). |
 | [`max-blur`](docs/rules/max-blur.md) | warn | ✓ | Blur and backdrop blur over 20px, which get expensive to paint. |
 | [`prefer-dvh`](docs/rules/prefer-dvh.md) | warn | ✓ | `dvh` instead of `h-screen` / `100vh`. |
 

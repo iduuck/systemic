@@ -302,6 +302,8 @@ const items = [
 </style>
 
 <script>
+  import { TextMorph } from "torph";
+
   for (const root of document.querySelectorAll<HTMLElement>("[data-page-actions]")) {
     const toggle = root.querySelector<HTMLButtonElement>(".toggle")!;
     const main = root.querySelector<HTMLButtonElement>(".main")!;
@@ -328,15 +330,27 @@ const items = [
       }
     }
 
-    function done(button: HTMLElement, label: string) {
+    // "Copy page" → "Copied" morphs with Torph, so the button eases to its new width instead of
+    // jumping (systomic/animated-text-swap). The first update only renders the label.
+    const labels = new Map<HTMLElement, { morph: TextMorph; original: string; timer?: ReturnType<typeof setTimeout> }>();
+    for (const span of root.querySelectorAll<HTMLElement>("[data-label]")) {
+      const original = span.textContent!.trim();
+      const morph = new TextMorph({ element: span, duration: 300 });
+      morph.update(original);
+      labels.set(span, { morph, original });
+    }
+
+    function done(button: HTMLElement, text: string) {
       const span = button.querySelector<HTMLElement>("[data-label]");
-      const original = span?.textContent;
+      const label = span && labels.get(span);
       button.toggleAttribute("data-done", true);
-      if (span) span.textContent = label;
-      setTimeout(() => {
+      label?.morph.update(text);
+      clearTimeout(label?.timer);
+      const timer = setTimeout(() => {
         button.removeAttribute("data-done");
-        if (span && original) span.textContent = original;
+        label?.morph.update(label.original);
       }, 1500);
+      if (label) label.timer = timer;
     }
 
     const ask = (base: string) => {

@@ -12,6 +12,7 @@
     "@astrojs/markdown-remark": "^7.3.10",
     "@pierre/diffs": "1.7.2",
     "allo-font": "1.1.1",
-    "astro": "^7.4.0"
+    "astro": "^7.4.0",
+    "torph": "0.1.4"
   }
 }

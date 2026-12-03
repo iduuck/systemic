@@ -1,6 +1,7 @@
 {
   "jsPlugins": ["../src/index.ts"],
   "rules": {
+    "systomic/animated-text-swap": "warn",
     "systomic/max-blur": "warn",
     "systomic/prefer-dvh": "warn"
   }
