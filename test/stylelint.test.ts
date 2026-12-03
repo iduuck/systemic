@@ -284,6 +284,12 @@ describe("systomic/interactive-select-none (stylelint)", () => {
     expect((await lint(withState, { rules, fix: true })).code).toBe(".icon-button, .icon-button:hover { width: 32px; -webkit-user-select: none; user-select: none; }");
   });
 
+  it("counts modifier classes toward their control", async () => {
+    const rules = { "systomic/interactive-select-none": [true, { severity: "warning" }] };
+    const code = [".icon-button { width: 32px; user-select: none; }", ".icon-button.is-active { color: red; }", ".button--primary { color: red; }", ".button { padding: 4px; }"].join("\n");
+    expect((await lint(code, { rules })).warnings).toEqual(["4:systomic/interactive-select-none:warning"]);
+  });
+
   it("fixes the bare top-level rule, not one inside @media or under a parent", async () => {
     const rules = { "systomic/interactive-select-none": [true, { severity: "warning" }] };
     const code = ".toolbar .icon-button { width: 28px; }\n@media (min-width: 640px) { .icon-button { width: 40px; } }\n.icon-button { width: 32px; }";

@@ -707,11 +707,16 @@ const selectNoneMessages = ruleMessages(INTERACTIVE_SELECT_NONE, {
 });
 
 /**
- * A class that names a control other than a link: link text is content people copy, so `.nav-link`
- * stays selectable. A class with another control word is a control: `.link-button`, `.btn-link`.
+ * The class in a compound that names a control other than a link, without a BEM modifier
+ * (`.button--primary` → `.button`). Link text is content people copy, so `.nav-link` stays
+ * selectable; a class with another control word is a control: `.link-button`, `.btn-link`.
  */
-const selectNoneControl = (compound: string) =>
-  [...compound.matchAll(/\.([\w-]+)/g)].some((match) => isInteractiveName(kebabName(match[1] as string).replace(/(^|-)link(?=-|$)/g, "$1x")));
+const selectNoneControl = (compound: string): string | null => {
+  for (const [, name] of compound.matchAll(/\.([\w-]+)/g)) {
+    if (isInteractiveName(kebabName(name as string).replace(/(^|-)link(?=-|$)/g, "$1x"))) return `.${(name as string).replace(/--.*$/, "")}`;
+  }
+  return null;
+};
 
 /** Class selectors that name a control (`.icon-button`, `.tab-trigger`) need `user-select` in one of their rules. */
 const interactiveSelectNone: Rule = (primary) => (root, result) => {
@@ -728,9 +733,11 @@ const interactiveSelectNone: Rule = (primary) => (root, result) => {
   root.walkRules((rule) => {
     for (const raw of resolveSelector(rule).split(",")) {
       const compound = raw.trim().split(/\s*[\s>+~]\s*/).at(-1) ?? "";
-      const base = compound.replace(/::?[\w-]+(\([^)]*\))?/g, "").replace(/\[[^\]]*\]/g, (attr) => (attr.startsWith("[role=") ? attr : ""));
       // Only class selectors; `button` / `[role=…]` rules are resets that may live in another file.
-      if (!base || !selectNoneControl(base)) {
+      // Modifiers count toward their control: `.icon-button.is-active`, `.button--primary` and
+      // `.icon-button:hover` are states of `.icon-button`, not controls of their own.
+      const base = selectNoneControl(compound.replace(/::?[\w-]+(\([^)]*\))?/g, "").replace(/\[[^\]]*\]/g, ""));
+      if (!base) {
         mixed.add(rule);
         continue;
       }

@@ -32,7 +32,7 @@ Intrinsic elements only (components set it where they render the element):
 
 - `button`, `summary`,
 - `role="button"`, `"tab"`, `"checkbox"`, `"radio"`, `"switch"`, `"slider"`, `"menuitem"`, `"option"`, …,
-- `<a>` without `href` but with a click handler,
+- `<a>` without `href` but with `onClick`, and any `<a>` with one of those roles,
 - any other element with `onClick`, reported without an autofix. `select-none` is inherited, so on a clickable card or table row it would also stop people from copying the content inside. Put `select-none` on the part that acts as a control, or `select-text` on the element to keep its content copyable.
 
 Not reported: elements with only `onMouseDown`, `onPointerDown` and the like (usually wrappers that stop propagation), links with `href` and `role="link"` (their text is content people copy), `input`, `select` and `textarea`, `role="spinbutton"`, `aria-hidden="true"` elements, and elements whose classes come from props (`className={cn("px-3", className)}`, `props.className`) or that spread props after the class attribute, since those may carry it.

@@ -59,12 +59,14 @@ export default defineRule({
       if (element.name.type !== "JSXIdentifier" || !/^[a-z]/.test(element.name.name)) return null;
       const tag = element.name.name;
       if (stringAttribute(element, "aria-hidden") === "true") return null;
-      // Links with `href` are content: their text stays copyable. Inputs and selects have no label to select.
-      if (tag === "a") return !attribute(element, "href") && attribute(element, "onClick") ? "control" : null;
+      // Inputs and selects have no label to select.
       if (tag === "input" || tag === "select" || tag === "textarea" || tag === "option") return null;
-      if (tag === "button" || tag === "summary") return "control";
+      // An explicit role wins: `<a href="#" role="button">` is a control.
       const role = stringAttribute(element, "role");
       if (role && INTERACTIVE_ROLES.has(role)) return SKIPPED_ROLES.has(role) ? null : "control";
+      // Links with `href` are content: their text stays copyable.
+      if (tag === "a") return !attribute(element, "href") && attribute(element, "onClick") ? "control" : null;
+      if (tag === "button" || tag === "summary") return "control";
       return attribute(element, "onClick") ? "handler" : null;
     }
 

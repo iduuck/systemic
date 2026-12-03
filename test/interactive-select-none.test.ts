@@ -49,6 +49,7 @@ ruleTester.run("interactive-select-none", rule, {
     { code: `<li onClick={select} className="flex">Item</li>`, errors: 1 },
     { code: `<tr onClick={open}><td>INV-0042</td></tr>`, errors: 1 },
     { code: `<a onClick={open}>More</a>`, output: `<a className="select-none" onClick={open}>More</a>`, errors: 1 },
+    { code: `<a href="#" role="button">More</a>`, output: `<a className="select-none" href="#" role="button">More</a>`, errors: 1 },
     // Other properties in the style don't count; class expressions get no fix.
     { code: `<button onPointerDown={press} style={{ cursor: "pointer" }}>Save</button>`, output: `<button className="select-none" onPointerDown={press} style={{ cursor: "pointer" }}>Save</button>`, errors: 1 },
     // A StyleX spread sets its own className, so adding one would do nothing: reported without a fix.
