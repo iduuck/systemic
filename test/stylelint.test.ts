@@ -261,8 +261,9 @@ describe("systomic/interactive-select-none (stylelint)", () => {
       ".card { padding: 16px; }",
       "button { font: inherit; }",
       ".close-button:disabled { opacity: 0.5; }",
+      ".nav-link { color: blue; }",
     ].join("\n");
-    // Opt-in: not in the preset, since a global reset may set it.
+    // Opt-in: not in the preset, since a global reset may set it. Links are content: their text stays selectable.
     const rules = { "systomic/interactive-select-none": [true, { severity: "warning" }] };
     expect((await lint(code, { rules })).warnings).toEqual(["1:systomic/interactive-select-none:warning"]);
     expect((await lint(".icon-button { width: 32px; }", { rules, fix: true })).code).toBe(".icon-button { width: 32px; user-select: none; }");

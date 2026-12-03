@@ -706,6 +706,10 @@ const selectNoneMessages = ruleMessages(INTERACTIVE_SELECT_NONE, {
     `\`${selector}\` styles a clickable element but sets no \`user-select\`. A double click or a drag across it selects its label: add \`user-select: none\`.`,
 });
 
+/** A class that names a control other than a link: link text is content people copy (`.nav-link` stays selectable). */
+const selectNoneControl = (compound: string) =>
+  [...compound.matchAll(/\.([\w-]+)/g)].some((match) => isInteractiveName(match[1] as string) && !/(^|-)link(-|$)/.test(match[1] as string));
+
 /** Class selectors that name a control (`.icon-button`, `.tab-trigger`) need `user-select` in one of their rules. */
 const interactiveSelectNone: Rule = (primary) => (root, result) => {
   if (!validateOptions(result, INTERACTIVE_SELECT_NONE, { actual: primary })) return;
@@ -717,7 +721,7 @@ const interactiveSelectNone: Rule = (primary) => (root, result) => {
       const compound = raw.trim().split(/\s*[\s>+~]\s*/).at(-1) ?? "";
       const base = compound.replace(/::?[\w-]+(\([^)]*\))?/g, "").replace(/\[[^\]]*\]/g, (attr) => (attr.startsWith("[role=") ? attr : ""));
       // Only class selectors; `button` / `[role=…]` rules are resets that may live in another file.
-      if (!base || !/\.[\w-]/.test(base) || !interactiveSelector(base)) continue;
+      if (!base || !selectNoneControl(base)) continue;
       const declared = (rule.nodes ?? []).some((child) => child.type === "decl" && /^(-webkit-)?user-select$/.test(child.prop));
       const applied = (rule.nodes ?? []).some(
         (child) => child.type === "atrule" && child.name === "apply" && child.params.split(/\s+/).some((token) => /^select-(none|text|all|auto)$/.test(parseClass(token).utility)),
