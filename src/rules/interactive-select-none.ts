@@ -49,18 +49,23 @@ export default defineRule({
     const styleAttributes = options.styleAttributes ?? DEFAULT_STYLE_ATTRIBUTES;
     const styles = new StyleResolver(context.sourceCode.ast as unknown as ESTree.Program);
 
-    /** Intrinsic elements with a label you click. Components set it where they render the element. */
-    function isClickable(element: ESTree.JSXOpeningElement): boolean {
-      if (element.name.type !== "JSXIdentifier" || !/^[a-z]/.test(element.name.name)) return false;
+    /**
+     * Intrinsic elements with a label you click: `"control"` for buttons, summaries, links without
+     * `href` and interactive roles, `"handler"` for any other element with `onClick`. Components set
+     * it where they render the element.
+     */
+    function clickable(element: ESTree.JSXOpeningElement): "control" | "handler" | null {
+      if (element.name.type !== "JSXIdentifier" || !/^[a-z]/.test(element.name.name)) return null;
       const tag = element.name.name;
-      if (stringAttribute(element, "aria-hidden") === "true") return false;
+      if (stringAttribute(element, "aria-hidden") === "true") return null;
       // Links with `href` are content: their text stays copyable. Inputs and selects have no label to select.
-      if (tag === "a") return !attribute(element, "href") && hasClickHandler(element);
-      if (tag === "input" || tag === "select" || tag === "textarea" || tag === "option") return false;
-      if (tag === "button" || tag === "summary") return true;
+      if (tag === "a") return !attribute(element, "href") && hasClickHandler(element) ? "control" : null;
+      if (tag === "input" || tag === "select" || tag === "textarea" || tag === "option") return null;
+      if (tag === "button" || tag === "summary") return "control";
       const role = stringAttribute(element, "role");
-      if (role && INTERACTIVE_ROLES.has(role)) return !SKIPPED_ROLES.has(role);
-      return hasClickHandler(element);
+      if (role && INTERACTIVE_ROLES.has(role)) return SKIPPED_ROLES.has(role) ? null : "control";
+      // Only `onClick`: `onMouseDown` / `onPointerDown` alone are usually wrappers that stop propagation.
+      return attribute(element, "onClick") ? "handler" : null;
     }
 
     /** Whether inline styles or StyleX on the element set `user-select`, in any condition. */
@@ -77,14 +82,16 @@ export default defineRule({
 
     return {
       JSXOpeningElement(element: ESTree.JSXOpeningElement) {
-        if (!isClickable(element)) return;
+        const kind = clickable(element);
+        if (!kind) return;
         const name = (element.name as ESTree.JSXIdentifier).name;
         const classAttribute = classAttributeOf(element, attributes);
         const literals = classAttribute ? classLiteralsOfAttribute(context, classAttribute, callees) : [];
         if (literals.some((literal) => splitClasses(literal.value).some((token) => SELECT_CLASS.test(token.utility)))) return;
         if (stylesUserSelect(element)) return;
         if (mayCarryClasses(element, classAttribute, styles)) return;
-        const fix = appendClassFix(element, classAttribute, attributes, "select-none");
+        // `select-none` is inherited: on a clickable card or table row it would also block copying the content inside, so no fix.
+        const fix = kind === "control" ? appendClassFix(element, classAttribute, attributes, "select-none") : undefined;
         context.report({ messageId: "missingSelectNone", node: element.name, data: { name }, fix });
       },
     };

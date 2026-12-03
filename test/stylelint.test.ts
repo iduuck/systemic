@@ -278,13 +278,15 @@ describe("systomic/interactive-select-none (stylelint)", () => {
     expect((await lint(grouped, { rules, fix: true })).code).toBe(".icon-button, .close-button { width: 32px; -webkit-user-select: none; user-select: none; }");
     const withLink = ".icon-button, .nav-link { width: 32px; }";
     expect((await lint(withLink, { rules, fix: true })).code).toBe(withLink);
+    const withState = ".icon-button, .icon-button:hover { width: 32px; }";
+    expect((await lint(withState, { rules, fix: true })).code).toBe(".icon-button, .icon-button:hover { width: 32px; -webkit-user-select: none; user-select: none; }");
   });
 
-  it("fixes the top-level rule, not one inside @media", async () => {
+  it("fixes the bare top-level rule, not one inside @media or under a parent", async () => {
     const rules = { "systomic/interactive-select-none": [true, { severity: "warning" }] };
-    const code = ".icon-button { width: 32px; }\n@media (min-width: 640px) { .icon-button { width: 40px; } }";
+    const code = ".toolbar .icon-button { width: 28px; }\n@media (min-width: 640px) { .icon-button { width: 40px; } }\n.icon-button { width: 32px; }";
     expect((await lint(code, { rules, fix: true })).code).toBe(
-      ".icon-button { width: 32px; -webkit-user-select: none; user-select: none; }\n@media (min-width: 640px) { .icon-button { width: 40px; } }",
+      ".toolbar .icon-button { width: 28px; }\n@media (min-width: 640px) { .icon-button { width: 40px; } }\n.icon-button { width: 32px; -webkit-user-select: none; user-select: none; }",
     );
   });
 });

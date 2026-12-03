@@ -26,6 +26,8 @@ ruleTester.run("interactive-select-none", rule, {
     `<div role="spinbutton" />`,
     `<Button variant="primary" />`,
     `<span aria-hidden="true" onClick={close} />`,
+    // Pointer and mouse handlers alone are usually wrappers that stop propagation.
+    `<div onMouseDown={(event) => event.stopPropagation()}>Content</div>`,
     // Classes from props, or props spread after the class attribute.
     `function Trigger({ className, ...props }) { return <button className={cn("px-3", className)} {...props} />; }`,
     `function Trigger(props) { return <button className={props.className} />; }`,
@@ -42,10 +44,12 @@ ruleTester.run("interactive-select-none", rule, {
     // Roles, handlers, links without href.
     { code: `<div role="tab" className="px-3" />`, output: `<div role="tab" className="px-3 select-none" />`, errors: 1 },
     { code: `<div role="slider" className="px-3" />`, output: `<div role="slider" className="px-3 select-none" />`, errors: 1 },
-    { code: `<li onClick={select} className="flex">Item</li>`, output: `<li onClick={select} className="flex select-none">Item</li>`, errors: 1 },
+    // Any other element with onClick is reported without a fix: select-none would reach the content inside.
+    { code: `<li onClick={select} className="flex">Item</li>`, errors: 1 },
+    { code: `<tr onClick={open}><td>INV-0042</td></tr>`, errors: 1 },
     { code: `<a onClick={open}>More</a>`, output: `<a className="select-none" onClick={open}>More</a>`, errors: 1 },
     // Other properties in the style don't count; class expressions get no fix.
-    { code: `<button style={{ cursor: "pointer" }}>Save</button>`, output: `<button className="select-none" style={{ cursor: "pointer" }}>Save</button>`, errors: 1 },
+    { code: `<button onPointerDown={press} style={{ cursor: "pointer" }}>Save</button>`, output: `<button className="select-none" onPointerDown={press} style={{ cursor: "pointer" }}>Save</button>`, errors: 1 },
     // A StyleX spread sets its own className, so adding one would do nothing: reported without a fix.
     { code: stylex + `const styles = stylex.create({ button: { cursor: "pointer" } });\n<button {...stylex.props(styles.button)} />`, errors: 1 },
     { code: `function T(props) { return <button {...props} className="px-3" />; }`, output: `function T(props) { return <button {...props} className="px-3 select-none" />; }`, errors: 1 },

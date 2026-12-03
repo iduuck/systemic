@@ -717,21 +717,30 @@ const selectNoneControl = (compound: string) =>
 const interactiveSelectNone: Rule = (primary) => (root, result) => {
   if (!validateOptions(result, INTERACTIVE_SELECT_NONE, { actual: primary })) return;
   /** Class compound without states (`.icon-button`) → its stateless rule, if any, and whether any of its rules sets `user-select`. */
-  const controls = new Map<string, { rule: CssRule | null; userSelect: boolean }>();
+  const controls = new Map<string, { rule: CssRule | null; rank: number; userSelect: boolean }>();
+  /** Rules with a selector that isn't a control (`.icon-button, .nav-link`): a fix there would reach it too. */
+  const mixed = new Set<CssRule>();
+  /** Where a fix applies most widely: outside `@media` / `@supports`, then the bare class over `.toolbar .icon-button`. */
+  const rankOf = (rule: CssRule, raw: string, compound: string) => (insideConditionalAtRule(rule) ? 0 : 2) + (raw.trim() === compound ? 1 : 0);
 
   root.walkRules((rule) => {
     for (const raw of resolveSelector(rule).split(",")) {
       const compound = raw.trim().split(/\s*[\s>+~]\s*/).at(-1) ?? "";
       const base = compound.replace(/::?[\w-]+(\([^)]*\))?/g, "").replace(/\[[^\]]*\]/g, (attr) => (attr.startsWith("[role=") ? attr : ""));
       // Only class selectors; `button` / `[role=…]` rules are resets that may live in another file.
-      if (!base || !selectNoneControl(base)) continue;
+      if (!base || !selectNoneControl(base)) {
+        mixed.add(rule);
+        continue;
+      }
       const declared = (rule.nodes ?? []).some((child) => child.type === "decl" && /^(-webkit-)?user-select$/.test(child.prop));
       const applied = (rule.nodes ?? []).some(
         (child) => child.type === "atrule" && child.name === "apply" && child.params.split(/\s+/).some((token) => /^select-(none|text|all|auto)$/.test(parseClass(token).utility)),
       );
-      const entry = controls.get(base) ?? { rule: null, userSelect: false };
-      // The first stateless rule outside `@media` / `@supports`, so a fix there applies everywhere.
-      if (base === compound && (!entry.rule || (insideConditionalAtRule(entry.rule) && !insideConditionalAtRule(rule)))) entry.rule = rule;
+      const entry = controls.get(base) ?? { rule: null, rank: -1, userSelect: false };
+      if (base === compound && rankOf(rule, raw, compound) > entry.rank) {
+        entry.rule = rule;
+        entry.rank = rankOf(rule, raw, compound);
+      }
       entry.userSelect ||= declared || applied;
       controls.set(base, entry);
     }
@@ -746,7 +755,7 @@ const interactiveSelectNone: Rule = (primary) => (root, result) => {
   }
   for (const [rule, selectors] of missing) {
     // A rule that also styles something else (`.icon-button, .nav-link`) is reported without a fix: it would reach the link too.
-    const others = resolveSelector(rule).split(",").length > selectors.length;
+    const others = mixed.has(rule);
     report({
       ruleName: INTERACTIVE_SELECT_NONE,
       result,

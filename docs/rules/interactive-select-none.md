@@ -15,7 +15,7 @@ A double click on a button, or a drag that starts on a tab, selects its label. N
 
 > `<button>` is clickable but has no `select-none`. A double click or a drag across it selects its label.
 
-The autofix appends `select-none` to a plain `className` string, or adds `className="select-none"` when there is none.
+The autofix appends `select-none` to a plain `className` string, or adds `className="select-none"` when there is none. Elements that spread props after it get no fix.
 
 Every way to set it counts:
 
@@ -32,10 +32,10 @@ Intrinsic elements only (components set it where they render the element):
 
 - `button`, `summary`,
 - `role="button"`, `"tab"`, `"checkbox"`, `"radio"`, `"switch"`, `"slider"`, `"menuitem"`, `"option"`, …,
-- any element with `onClick`, `onPointerDown`, `onPointerUp`, `onMouseDown` or `onMouseUp`,
-- `<a>` without `href` but with a click handler.
+- `<a>` without `href` but with a click handler,
+- any other element with `onClick`, reported without an autofix. `select-none` is inherited, so on a clickable card or table row it would also stop people from copying the content inside. Put `select-none` on the part that acts as a control, or `select-text` on the element to keep its content copyable.
 
-Not reported: links with `href` and `role="link"` (their text is content people copy), `input`, `select` and `textarea`, `role="spinbutton"`, `aria-hidden="true"` elements, and elements whose classes come from props (`className={cn("px-3", className)}`, `props.className`) or that spread props after the class attribute, since those may carry it.
+Not reported: elements with only `onMouseDown`, `onPointerDown` and the like (usually wrappers that stop propagation), links with `href` and `role="link"` (their text is content people copy), `input`, `select` and `textarea`, `role="spinbutton"`, `aria-hidden="true"` elements, and elements whose classes come from props (`className={cn("px-3", className)}`, `props.className`) or that spread props after the class attribute, since those may carry it.
 
 ## When not to use
 
