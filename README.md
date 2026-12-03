@@ -66,10 +66,6 @@ Rules check Tailwind classes, inline styles, StyleX and stylesheets (CSS modules
 
 Each rule has its own page in [docs/rules](docs/rules) with examples, what is and isn't reported, and options.
 
-## Inspiration
-
-Many of these rules started from [Outtrue](https://jakub.kr/outtrue) by [Jakub Krehel](https://jakub.kr), a collection of lint rules for UI quality. `required-parts` and `no-hardcoded-values` are based on its `complete-composition` and `no-raw-values`. systomic adds annotations on the components themselves (`@systomic-allow`, `@systomic-disallow`, `@systomic-parts`, `@systomic-overlay`) and checks inline styles, StyleX and stylesheets alongside Tailwind.
-
 ## Development
 
 ```sh
