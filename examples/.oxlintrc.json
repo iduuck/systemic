@@ -2,13 +2,17 @@
   "extends": ["../configs/recommended.json", "../configs/suggestions.json"],
   "overrides": [
     {
-      // Keep each rule's examples focused on that rule: hardcoded values only count in their own folder.
+      // Keep each rule's examples focused on that rule: hardcoded values and cursors only count in their own folder.
       "files": ["src/rules/**"],
-      "rules": { "systemic/no-hardcoded-values": "off" }
+      "rules": { "systemic/no-hardcoded-values": "off", "systemic/interactive-cursor": "off" }
     },
     {
       "files": ["src/rules/no-hardcoded-values/**"],
       "rules": { "systemic/no-hardcoded-values": "warn" }
+    },
+    {
+      "files": ["src/rules/interactive-cursor/**"],
+      "rules": { "systemic/interactive-cursor": "warn" }
     }
   ]
 }

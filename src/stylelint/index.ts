@@ -1,4 +1,4 @@
-import type { AtRule, Rule as CssRule } from "postcss";
+import type { AtRule, Rule as CssRule, Declaration } from "postcss";
 import stylelint, { type Rule } from "stylelint";
 import { formatClass, parseClass } from "../utils/classes.ts";
 import { indexSheet, insideConditionalAtRule, resolveSelector, type SheetRule } from "../utils/css.ts";
@@ -629,6 +629,72 @@ maxBlur.ruleName = MAX_BLUR;
 maxBlur.messages = blurMessages;
 maxBlur.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/max-blur.md", fixable: true };
 
+// ---------------------------------------------------------------------------------------------
+// systemic/interactive-cursor
+
+const INTERACTIVE_CURSOR = "systemic/interactive-cursor";
+
+const cursorMessages = ruleMessages(INTERACTIVE_CURSOR, {
+  missingPointer: (selector: string) =>
+    `\`${selector}\` styles a clickable element but sets no cursor. Clickable elements show the pointer cursor in this product: add \`cursor: pointer\`.`,
+  unexpectedPointer: (selector: string) =>
+    `\`${selector}\` sets \`cursor: pointer\`. Clickable elements keep the default cursor in this product, like native buttons.`,
+});
+
+/**
+ * `cursor: "pointer"`: class selectors that name a control (`.icon-button`, `.tab-trigger`) need a cursor in one of their rules.
+ * `cursor: "default"`: `cursor: pointer` on those selectors, and on `button` / `[role=…]`, is removed.
+ */
+const interactiveCursor: Rule = (primary, secondary: { cursor?: "pointer" | "default" } = {}) => (root, result) => {
+  if (
+    !validateOptions(result, INTERACTIVE_CURSOR, { actual: primary }, {
+      actual: secondary,
+      possible: { cursor: ["pointer", "default"] },
+      optional: true,
+    })
+  ) {
+    return;
+  }
+  const mode = secondary?.cursor ?? "pointer";
+  /** Class compound without states (`.icon-button`) → its stateless rule, if any, and whether any of its rules sets a cursor. */
+  const controls = new Map<string, { rule: CssRule | null; cursor: boolean }>();
+
+  root.walkRules((rule) => {
+    for (const raw of resolveSelector(rule).split(",")) {
+      const compound = raw.trim().split(/\s*[\s>+~]\s*/).at(-1) ?? "";
+      const base = compound.replace(/::?[\w-]+(\([^)]*\))?/g, "").replace(/\[[^\]]*\]/g, (attr) => (attr.startsWith("[role=") ? attr : ""));
+      if (!base || !interactiveSelector(base)) continue;
+      const cursorDecls = (rule.nodes ?? []).filter((child) => child.type === "decl" && child.prop === "cursor") as Declaration[];
+      const applied = (rule.nodes ?? []).some(
+        (child) => child.type === "atrule" && child.name === "apply" && child.params.split(/\s+/).some((token) => parseClass(token).utility.startsWith("cursor-")),
+      );
+      if (mode === "default") {
+        for (const decl of cursorDecls) {
+          if (decl.value.trim() !== "pointer") continue;
+          report({ ruleName: INTERACTIVE_CURSOR, result, node: decl, message: cursorMessages.unexpectedPointer(raw.trim()), fix: () => {
+            decl.remove();
+          } });
+        }
+        continue;
+      }
+      // Pointer: only class selectors; `button` / `[role=…]` rules are resets that may live in another file.
+      if (!/\.[\w-]/.test(base)) continue;
+      const entry = controls.get(base) ?? { rule: null, cursor: false };
+      if (base === compound) entry.rule = rule;
+      entry.cursor ||= cursorDecls.length > 0 || applied;
+      controls.set(base, entry);
+    }
+  });
+
+  for (const [selector, { rule, cursor }] of controls) {
+    // Only selectors with a stateless rule here: `.button:focus` alone styles a state of a control defined elsewhere.
+    if (rule && !cursor) report({ ruleName: INTERACTIVE_CURSOR, result, node: rule, message: cursorMessages.missingPointer(selector) });
+  }
+};
+interactiveCursor.ruleName = INTERACTIVE_CURSOR;
+interactiveCursor.messages = cursorMessages;
+interactiveCursor.meta = { url: "https://github.com/iduuck/systemic/blob/main/docs/rules/interactive-cursor.md", fixable: true };
+
 export default [
   createPlugin(INPUT_FONT_SIZE, inputFontSize),
   createPlugin(FOCUS_VISIBLE, focusVisible),
@@ -639,4 +705,5 @@ export default [
   createPlugin(CONCENTRIC_RADIUS, concentricRadius),
   createPlugin(HIT_SLOP, hitSlop),
   createPlugin(MAX_BLUR, maxBlur),
+  createPlugin(INTERACTIVE_CURSOR, interactiveCursor),
 ];

@@ -211,3 +211,29 @@ describe("systemic/max-blur (stylelint)", () => {
     );
   });
 });
+
+describe("systemic/interactive-cursor (stylelint)", () => {
+  it("pointer: control classes need a cursor in one of their rules", async () => {
+    const code = [
+      ".icon-button { width: 32px; }",
+      ".tab-trigger { padding: 4px; }",
+      ".tab-trigger:hover { cursor: pointer; }",
+      ".menu-item { @apply px-2 cursor-pointer; }",
+      ".card { padding: 16px; }",
+      "button { font: inherit; }",
+      ".close-button:disabled { opacity: 0.5; }",
+    ].join("\n");
+    // Opt-in: not in the preset, since a global reset or classes on the element may set the cursor.
+    const rules = { "systemic/interactive-cursor": [true, { severity: "warning" }] };
+    expect((await lint(code, { rules })).warnings).toEqual(["1:systemic/interactive-cursor:warning"]);
+  });
+
+  it("default: removes cursor: pointer from controls", async () => {
+    const rules = { "systemic/interactive-cursor": [true, { cursor: "default", severity: "warning" }] };
+    const code = [".icon-button { width: 32px; cursor: pointer; }", "[role=tab]:hover { cursor: pointer; }", ".card { cursor: pointer; }", ".thumb { cursor: grab; }"].join("\n");
+    expect((await lint(code, { rules })).warnings).toEqual(["1:systemic/interactive-cursor:warning", "2:systemic/interactive-cursor:warning"]);
+    expect((await lint(code, { rules, fix: true })).code).toBe(
+      [".icon-button { width: 32px; }", "[role=tab]:hover { }", ".card { cursor: pointer; }", ".thumb { cursor: grab; }"].join("\n"),
+    );
+  });
+});

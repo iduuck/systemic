@@ -13,6 +13,7 @@
     "systemic/hit-slop": "warn",
     "systemic/tabular-nums": "warn",
     "systemic/input-font-size": "warn",
+    "systemic/interactive-cursor": "warn",
     "systemic/no-hardcoded-values": "warn",
     "systemic/prefer-temporal": "warn",
     "systemic/prefer-temporal-over-libraries": "warn"
