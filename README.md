@@ -66,6 +66,10 @@ Rules check Tailwind classes, inline styles, StyleX and stylesheets (CSS modules
 
 Each rule has its own page in [docs/rules](docs/rules) with examples, what is and isn't reported, and options.
 
+## Inspiration
+
+Most of these rules grew out of the design engineering notes [@n___vc](https://x.com/n___vc) posts on X. Rules that build on someone else's work credit it on their own page.
+
 ## Development
 
 ```sh
