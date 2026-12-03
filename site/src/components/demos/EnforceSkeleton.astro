@@ -1,0 +1,283 @@
+---
+import BeforeAfter from "../BeforeAfter.astro";
+import { ruleById } from "../../lib/rules";
+
+// A settings card loads the signed-in user. Before ({data && …}): nothing renders while loading,
+// then the row pops in and pushes "Notifications" down. After: a skeleton with the row's final
+// size holds the space, so nothing below it moves.
+const rule = ruleById.get("enforce-skeleton")!;
+---
+
+<BeforeAfter rule={rule} motion align="start" stageHeight={250}>
+  {
+    (["before", "after"] as const).map((slot) => (
+      <div slot={slot} class:list={["es-card", slot === "after" && "es-skeleton"]} data-es>
+        <p class="es-heading">Account</p>
+        <div class="es-slot">
+          <div class="es-user" aria-hidden="true">
+            <span class="es-avatar">AL</span>
+            <span class="es-lines">
+              <span class="es-name">Ada Lovelace</span>
+              <span class="es-mail">ada@example.com</span>
+            </span>
+          </div>
+          <div class="es-placeholder" aria-hidden="true">
+            <span class="es-avatar" />
+            <span class="es-lines">
+              <span class="es-bar" />
+              <span class="es-bar short" />
+            </span>
+          </div>
+        </div>
+        <div class="es-row" data-es-row>
+          <span>Notifications</span>
+          <span class="es-toggle" aria-hidden="true" />
+        </div>
+        <div class="es-row">
+          <span>Language</span>
+          <span class="es-value">English</span>
+        </div>
+        <span class="es-shift" aria-hidden="true">Layout shift</span>
+      </div>
+    ))
+  }
+</BeforeAfter>
+
+<style>
+  .es-card {
+    --es-in: calc(180ms * var(--demo-speed, 1));
+    position: relative;
+    width: min(260px, 100%);
+    padding: var(--space-3);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+    font-size: var(--text-sm);
+  }
+
+  .es-heading {
+    margin: 0 0 var(--space-2);
+    padding: 0 var(--space-1);
+    font-size: var(--text-xs);
+    color: var(--text-3);
+  }
+
+  /* The loaded row and the skeleton share one grid cell. Before has no skeleton: while loading
+     the cell is empty (display: none), like {data && …}. */
+  .es-slot {
+    display: grid;
+  }
+
+  .es-user,
+  .es-placeholder {
+    grid-area: 1 / 1;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-1);
+  }
+
+  .es-user {
+    display: none;
+  }
+
+  .es-card[data-loaded] .es-user {
+    display: flex;
+    animation: es-in var(--es-in) var(--ease-out);
+  }
+
+  .es-placeholder {
+    display: none;
+  }
+
+  .es-skeleton:not([data-loaded]) .es-placeholder {
+    display: flex;
+  }
+
+  @keyframes es-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .es-avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-strong);
+  }
+
+  .es-lines {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    line-height: 1.35;
+  }
+
+  .es-name {
+    font-weight: var(--weight-strong);
+  }
+
+  .es-mail {
+    font-size: var(--text-xs);
+    color: var(--text-3);
+  }
+
+  .es-placeholder .es-avatar {
+    background: var(--muted);
+  }
+
+  .es-placeholder .es-lines {
+    gap: 7px;
+    width: 100%;
+  }
+
+  .es-bar {
+    width: 60%;
+    height: 9px;
+    border-radius: var(--radius-full);
+    background: var(--muted);
+    animation: es-pulse calc(1200ms * var(--demo-speed, 1)) ease-in-out infinite;
+  }
+
+  .es-bar.short {
+    width: 75%;
+    height: 7px;
+  }
+
+  @keyframes es-pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
+
+  .es-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 40px;
+    padding: 0 var(--space-1);
+    border-top: var(--hairline) solid var(--line);
+    color: var(--text-2);
+  }
+
+  .es-slot + .es-row {
+    margin-top: var(--space-1);
+  }
+
+  .es-toggle {
+    position: relative;
+    width: 28px;
+    height: 16px;
+    border-radius: var(--radius-full);
+    background: var(--accent);
+  }
+
+  .es-toggle::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+  }
+
+  .es-value {
+    color: var(--text-3);
+  }
+
+  /* Before: the jump is marked, so it's visible even when you blink. */
+  .es-shift {
+    position: absolute;
+    right: var(--space-2);
+    bottom: calc(100% + var(--space-2));
+    padding: 1px 8px;
+    border-radius: var(--radius-full);
+    background: var(--warn-wash);
+    box-shadow: inset 0 0 0 var(--hairline) color-mix(in oklab, var(--warn) 30%, transparent);
+    color: var(--warn);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-strong);
+    opacity: 0;
+    transform: translateY(4px);
+    transition:
+      opacity calc(150ms * var(--demo-speed, 1)) var(--ease-out),
+      transform calc(150ms * var(--demo-speed, 1)) var(--ease-out);
+    pointer-events: none;
+  }
+
+  .es-card[data-shifted] .es-shift {
+    opacity: 1;
+    transform: none;
+  }
+
+  .es-card[data-shifted] [data-es-row] {
+    animation: es-flash calc(900ms * var(--demo-speed, 1)) var(--ease-out);
+  }
+
+  @keyframes es-flash {
+    from {
+      background: var(--warn-wash);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .es-bar {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  for (const demo of document.querySelectorAll<HTMLElement>("[data-demo]")) {
+    const cards = [...demo.querySelectorAll<HTMLElement>("[data-es]")];
+    if (!cards.length) continue;
+
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    let visible = false;
+    const speed = () => (demo.dataset.slow === "true" ? 4 : 1);
+    const clear = () => {
+      timers.forEach(clearTimeout);
+      timers = [];
+    };
+    const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms * speed()));
+
+    const reset = () => {
+      for (const c of cards) {
+        c.removeAttribute("data-loaded");
+        c.removeAttribute("data-shifted");
+      }
+    };
+
+    const cycle = () => {
+      clear();
+      reset();
+      later(() => {
+        for (const c of cards) {
+          c.toggleAttribute("data-loaded", true);
+          // Only the card without a skeleton moves.
+          if (!c.classList.contains("es-skeleton")) c.toggleAttribute("data-shifted", true);
+        }
+      }, 1400);
+      later(() => cards.forEach((c) => c.removeAttribute("data-shifted")), 2600);
+      later(() => visible && cycle(), 4200);
+    };
+
+    demo.addEventListener("demo:replay", cycle);
+    demo.addEventListener("demo:speed", () => visible && cycle());
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) later(cycle, 300);
+      else clear();
+    }).observe(demo);
+  }
+</script>

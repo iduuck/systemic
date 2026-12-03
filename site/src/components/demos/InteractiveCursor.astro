@@ -1,0 +1,198 @@
+---
+import BeforeAfter from "../BeforeAfter.astro";
+import { ruleById } from "../../lib/rules";
+
+// A toolbar with a link, a tab and a button. A cursor moves across them. Before: the link and the
+// tab show the hand, the plain <button> keeps the arrow, so the same kind of control behaves
+// differently. After: every clickable element shows the hand. The real elements carry the same
+// cursors, so hovering them yourself shows the same thing.
+const rule = ruleById.get("interactive-cursor")!;
+const controls = [
+  { label: "Docs", kind: "link" },
+  { label: "General", kind: "tab" },
+  { label: "Save", kind: "button" },
+];
+---
+
+<BeforeAfter rule={rule} motion>
+  {
+    (["before", "after"] as const).map((slot) => (
+      <div slot={slot} class:list={["ic-scene", slot]} data-ic>
+        <div class="ic-bar">
+          {controls.map((c) => (
+            <button type="button" class:list={["ic-control", c.kind]} data-ic-target>
+              {c.label}
+            </button>
+          ))}
+        </div>
+        <span class="ic-cursor" aria-hidden="true">
+          <svg class="ic-arrow" viewBox="0 0 16 20">
+            <path
+              d="M1.5 1.5v14.2l3.6-3.4 2.4 5.6 2.5-1.1-2.4-5.5h5z"
+              fill="var(--text)"
+              stroke="var(--surface)"
+              stroke-width="1.2"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <svg class="ic-hand" viewBox="0 0 18 20">
+            <path
+              d="M6.5 9V2.75a1.25 1.25 0 0 1 2.5 0V8.5V7.25a1.25 1.25 0 0 1 2.5 0V9V8a1.25 1.25 0 0 1 2.5 0v1.5V9.25a1.25 1.25 0 0 1 2.5 0V13a5.5 5.5 0 0 1-5.5 5.5H10a5.5 5.5 0 0 1-4.6-2.5L2.6 11.6a1.3 1.3 0 0 1 2-1.6L6.5 12Z"
+              fill="var(--surface)"
+              stroke="var(--text)"
+              stroke-width="1.2"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </span>
+      </div>
+    ))
+  }
+</BeforeAfter>
+
+<style>
+  .ic-scene {
+    position: relative;
+    padding: var(--space-6) var(--space-4);
+  }
+
+  .ic-bar {
+    display: flex;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .ic-control {
+    height: 30px;
+    padding: 0 var(--space-3);
+    /* Concentric with the bar: 14px − 4px. */
+    border-radius: calc(var(--radius-lg) - var(--space-1));
+    background: none;
+    color: var(--text-2);
+    font: inherit;
+    font-size: var(--text-sm);
+    cursor: default;
+  }
+
+  .ic-control.link {
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .ic-control.button {
+    background: var(--text);
+    color: var(--surface);
+  }
+
+  .ic-control[data-hover]:not(.button),
+  .ic-control:hover:not(.button) {
+    background: var(--muted);
+  }
+
+  /* Before: links and tabs got the hand, the plain <button> didn't. After: all of them. */
+  .before .ic-control.link,
+  .before .ic-control.tab,
+  .after .ic-control {
+    cursor: pointer;
+  }
+
+  .ic-cursor {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 18px;
+    height: 20px;
+    pointer-events: none;
+    transform: translate(var(--x, 0), var(--y, 0));
+    transition: transform calc(450ms * var(--demo-speed, 1)) var(--ease-in-out);
+    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.2));
+  }
+
+  .ic-cursor svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .ic-hand {
+    display: none;
+  }
+
+  .ic-cursor[data-hand] .ic-hand {
+    display: block;
+  }
+
+  .ic-cursor[data-hand] .ic-arrow {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ic-cursor {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  for (const demo of document.querySelectorAll<HTMLElement>("[data-demo]")) {
+    const scenes = [...demo.querySelectorAll<HTMLElement>("[data-ic]")];
+    if (!scenes.length) continue;
+
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    let visible = false;
+    let index = -1;
+    const speed = () => (demo.dataset.slow === "true" ? 4 : 1);
+    const clear = () => {
+      timers.forEach(clearTimeout);
+      timers = [];
+    };
+    const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms * speed()));
+
+    // Moves each scene's fake cursor onto a control and shows that control's real cursor,
+    // read from its computed style.
+    function moveTo(i: number) {
+      for (const scene of scenes) {
+        const targets = [...scene.querySelectorAll<HTMLElement>("[data-ic-target]")];
+        const cursor = scene.querySelector<HTMLElement>(".ic-cursor")!;
+        targets.forEach((t) => t.removeAttribute("data-hover"));
+        const target = targets[i];
+        const box = scene.getBoundingClientRect();
+        const r = target.getBoundingClientRect();
+        cursor.style.setProperty("--x", `${r.left - box.left + r.width * 0.55}px`);
+        cursor.style.setProperty("--y", `${r.top - box.top + r.height * 0.45}px`);
+        later(() => {
+          target.toggleAttribute("data-hover", true);
+          cursor.toggleAttribute("data-hand", getComputedStyle(target).cursor === "pointer");
+        }, 420);
+      }
+    }
+
+    const cycle = () => {
+      if (!visible) return;
+      index = (index + 1) % 3;
+      moveTo(index);
+      later(cycle, 1300);
+    };
+
+    const restart = () => {
+      clear();
+      index = -1;
+      for (const scene of scenes) scene.querySelector(".ic-cursor")!.removeAttribute("data-hand");
+      later(cycle, 300);
+    };
+
+    demo.addEventListener("demo:replay", restart);
+    demo.addEventListener("demo:speed", () => visible && restart());
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) restart();
+      else clear();
+    }).observe(demo);
+  }
+</script>
