@@ -4,14 +4,15 @@ import CopyLine from "../components/CopyLine.astro";
 import { groups, rules, rulesInGroup } from "../lib/rules";
 import { agentPromptHTML } from "../lib/agent-prompt";
 import { inlineCode } from "../lib/inline-code";
+import { brandLogos } from "../lib/brand-logos";
 
 const sources = [
-  { code: 'className="…"', label: "Tailwind" },
-  { code: "cva({ … })", label: "cva and tv" },
-  { code: "style={{ … }}", label: "Inline styles" },
-  { code: "stylex.create", label: "StyleX" },
-  { code: ".module.css", label: "CSS modules" },
-  { code: "@apply", label: "Stylesheets" },
+  { logo: "tailwind", label: "Tailwind" },
+  { logo: "cva", label: "cva and tv" },
+  { logo: "react", label: "Inline styles" },
+  { logo: "stylex", label: "StyleX" },
+  { logo: "cssmodules", label: "CSS modules" },
+  { logo: "css", label: "Stylesheets" },
 ];
 
 const steps = [
@@ -118,7 +119,13 @@ const faq = [
         sources.map((source) => (
           <li>
             <div class="figure">
-              <code>{source.code}</code>
+              <svg
+                class:list={["logo", source.logo]}
+                viewBox={brandLogos[source.logo].viewBox}
+                fill="currentColor"
+                aria-hidden="true"
+                set:html={brandLogos[source.logo].svg}
+              />
             </div>
             <span>{source.label}</span>
           </li>
@@ -379,10 +386,25 @@ const faq = [
     user-select: none;
   }
 
-  .figure code {
-    font-family: var(--font-mono);
-    font-size: var(--text-sm);
+  /* Monochrome marks in the text color, so they follow light and dark mode. Sized by
+     their visual weight: wide marks get more width, dense ones less height. */
+  .logo {
+    width: 30%;
+    height: auto;
     color: var(--text-2);
+  }
+
+  .logo.tailwind,
+  .logo.cva {
+    width: 34%;
+  }
+
+  .logo.stylex {
+    width: 32%;
+  }
+
+  .logo.css {
+    width: 26%;
   }
 
   .figures span {
