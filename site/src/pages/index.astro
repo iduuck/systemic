@@ -453,9 +453,13 @@ const faq = [
     flex-wrap: wrap;
     align-items: baseline;
     gap: var(--space-1) var(--space-2);
+    /* Same weight and roundness as the links in the docs sidebar. */
+    font-weight: 470;
+    font-variation-settings: "ROND" var(--round-ui);
   }
 
   .tag {
+    font-weight: var(--weight-text);
     font-size: var(--text-xs);
     color: var(--text-3);
   }
