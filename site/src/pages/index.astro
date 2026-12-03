@@ -2,7 +2,7 @@
 import HomeLayout from "../layouts/HomeLayout.astro";
 import CopyLine from "../components/CopyLine.astro";
 import { groups, rules, rulesInGroup } from "../lib/rules";
-import { agentPromptHTML } from "../lib/agent-prompt";
+import { agentLinksHTML, agentPromptHTML } from "../lib/agent-prompt";
 import { inlineCode } from "../lib/inline-code";
 import { brandLogos } from "../lib/brand-logos";
 
@@ -86,9 +86,12 @@ const faq = [
         systomic catches them where they're written. Components declare their contract with a comment, and every call
         site is checked against it, across Tailwind, inline styles, StyleX and stylesheets.
       </p>
-      <div class="install">
-        <CopyLine code="pnpm add -D systomic oxlint" prefix="$" label="Copy install command" />
-        <Fragment set:html={agentPromptHTML()} />
+      <div>
+        <div class="install">
+          <CopyLine code="pnpm add -D systomic oxlint" prefix="$" label="Copy install command" />
+          <Fragment set:html={agentPromptHTML()} />
+        </div>
+        <Fragment set:html={agentLinksHTML()} />
       </div>
     </div>
   </section>

@@ -6,7 +6,7 @@
 //   becomes the file header.
 import { renderCode } from "./code.ts";
 import { copyLineHTML } from "./copy-line.ts";
-import { agentPromptHTML } from "./agent-prompt.ts";
+import { agentLinksHTML, agentPromptHTML } from "./agent-prompt.ts";
 
 const RULE_LINK = /^(?:\.\/|\.\.\/rules\/|rules\/)?([a-z0-9-]+)\.md(#.*)?$/;
 
@@ -58,7 +58,7 @@ export function remarkRuleDocs() {
     visitLinks(tree);
     // <!-- agent-prompt --> becomes the collapsed setup prompt for coding agents.
     for (const node of tree.children) {
-      if (node.type === "html" && node.value.trim() === "<!-- agent-prompt -->") node.value = agentPromptHTML();
+      if (node.type === "html" && node.value.trim() === "<!-- agent-prompt -->") node.value = agentPromptHTML() + agentLinksHTML();
     }
 
     /** @type {any[]} */

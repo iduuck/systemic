@@ -15,7 +15,7 @@
     });
   }
 
-  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
+  for (const button of document.querySelectorAll<HTMLElement>("[data-copy]")) {
     let timer: ReturnType<typeof setTimeout>;
     button.addEventListener("click", async () => {
       try {
