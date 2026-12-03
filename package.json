@@ -2,7 +2,7 @@
   "name": "systomic",
   "version": "0.0.0",
   "private": true,
-  "description": "Oxlint rules that keep UI code aligned with the design system.",
+  "description": "Oxlint rules that turn your design system into fixed rules.",
   "type": "module",
   "packageManager": "pnpm@12.23.0",
   "exports": {

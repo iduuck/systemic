@@ -14,7 +14,7 @@ const root = path.resolve(process.cwd(), "..");
 const pagesDir = path.join(process.cwd(), "src/pages");
 
 export const INTRO =
-  "systomic is an Oxlint plugin that keeps UI code aligned with your design system: components used the way they're built, motion that feels right, styles from the scale, focus rings only for keyboards.";
+  "systomic is an Oxlint plugin that turns your design system into fixed rules: components used the way they're built, motion that feels right, styles from the scale, focus rings only for keyboards.";
 
 /** Site route → its Markdown URL. "/" → "/index.md", "/rules/x#a" → "/rules/x.md#a". */
 export function markdownHref(href: string) {

@@ -4,7 +4,7 @@
 
 # systomic
 
-Oxlint rules (JS plugin) that keep UI code aligned with the design system.
+Oxlint rules (JS plugin) that turn your design system into fixed rules.
 
 The plugin is called `systomic`, so every rule is `systomic/<rule>`, and settings live under `settings.systomic`.
 
