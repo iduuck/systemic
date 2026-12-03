@@ -35,6 +35,23 @@ ruleTester.run("hit-slop", rule, {
         },
       ],
     },
+    // A switch whose `after:` is its knob, inside the track: not a hit area, so `before:` gets one.
+    {
+      code: `<button role="switch" className="relative h-4 w-7 after:absolute after:top-0.5 after:right-0.5 after:size-3" />`,
+      errors: [
+        {
+          messageId: "missing",
+          data: { name: "button", size: "28×16px", min: "24", replacement: "before:absolute before:-inset-1" },
+          suggestions: [
+            {
+              messageId: "add",
+              data: { replacement: "before:absolute before:-inset-1" },
+              output: `<button role="switch" className="relative h-4 w-7 after:absolute after:top-0.5 after:right-0.5 after:size-3 before:absolute before:-inset-1" />`,
+            },
+          ],
+        },
+      ],
+    },
     // A 12px color picker knob, positioned already; `after:` is taken, so `before:`.
     {
       code: `<div role="slider" className="absolute size-3 rounded-full after:rounded-full" />`,

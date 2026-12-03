@@ -193,6 +193,10 @@ export function hitArea(target: Target, minSize: number): HitArea | null {
     const grow = (a: number | null, b: number | null) => -(a ?? 0) - (b ?? 0);
     const areaWidth = Math.max(pseudo.width ?? 0, (width ?? minSize) + grow(pseudo.left, pseudo.right));
     const areaHeight = Math.max(pseudo.height ?? 0, (height ?? minSize) + grow(pseudo.top, pseudo.bottom));
+    // Smaller than the element and inside it (a toggle's knob, a dot): decoration, not a hit area.
+    const elementWidth = width ?? minSize;
+    const elementHeight = height ?? minSize;
+    if (areaWidth <= elementWidth && areaHeight <= elementHeight && (areaWidth < elementWidth || areaHeight < elementHeight)) continue;
     if (Math.min(areaWidth, areaHeight) > Math.min(best.width, best.height) || best.pseudo === null) {
       best = { size, width: areaWidth, height: areaHeight, pseudo: name };
     }

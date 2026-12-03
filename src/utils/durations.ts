@@ -82,7 +82,7 @@ const TIME = /(?<![\w.-])(\d*\.?\d+)(ms|s)(?![\w-])/gi;
 export function durationsOf(property: string, value: string): { ms: number; raw: string }[] {
   const shorthand = /^(transition|animation)$/i.test(property);
   const out: { ms: number; raw: string }[] = [];
-  for (const item of value.split(",")) {
+  for (const item of splitTopLevel(value)) {
     if (/\binfinite\b/i.test(item)) continue;
     const times = [...item.matchAll(TIME)];
     for (const time of shorthand ? times.slice(0, 1) : times) {
@@ -91,6 +91,24 @@ export function durationsOf(property: string, value: string): { ms: number; raw:
     }
   }
   return out;
+}
+
+/** Splits at commas outside parentheses, so `var(--speed, 1)` stays in one item. */
+function splitTopLevel(value: string): string[] {
+  const items: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < value.length; i++) {
+    const char = value[i];
+    if (char === "(") depth++;
+    else if (char === ")") depth = Math.max(0, depth - 1);
+    else if (char === "," && depth === 0) {
+      items.push(value.slice(start, i));
+      start = i + 1;
+    }
+  }
+  items.push(value.slice(start));
+  return items;
 }
 
 export const DURATION_PROPERTIES = /^(transition|transition-duration|animation|animation-duration|transitionDuration|animationDuration)$/;

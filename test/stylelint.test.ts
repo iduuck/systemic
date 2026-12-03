@@ -13,6 +13,7 @@ async function lint(code: string, options: { fix?: boolean; scss?: boolean; rule
   const warnings = result.results[0]?.warnings ?? [];
   return {
     warnings: warnings.map((warning) => `${warning.line}:${warning.rule}:${warning.severity}`),
+    messages: warnings.map((warning) => warning.text),
     code: result.code,
   };
 }
@@ -189,6 +190,17 @@ describe("systomic/hit-slop (stylelint)", () => {
       "4:systomic/hit-slop:warning",
       "5:systomic/hit-slop:warning",
     ]);
+  });
+
+  it("doesn't take a pseudo-element inside the control (a toggle's knob) for its hit area", async () => {
+    const code = [
+      ".toggle { position: relative; width: 28px; height: 16px; }",
+      ".toggle::after { content: ''; position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; }",
+    ].join("\n");
+    const { messages } = await lint(code);
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain("too small to hit reliably");
+    expect(messages[0]).toContain(".toggle::before");
   });
 });
 

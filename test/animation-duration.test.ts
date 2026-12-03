@@ -12,6 +12,9 @@ describe("durations", () => {
       { ms: 400, raw: ".4s" },
     ]);
     expect(durationsOf("animation", "spin 1s linear infinite")).toEqual([]);
+    // Commas inside functions don't split the shorthand.
+    expect(durationsOf("animation", "pulse calc(1200ms * var(--speed, 1)) ease-in-out infinite")).toEqual([]);
+    expect(durationsOf("transition", "transform calc(400ms * var(--speed, 1)) var(--ease, ease) 100ms").map((d) => d.ms)).toEqual([400]);
     expect(durationsOf("transitionDuration", "150ms, 200ms").map((d) => d.ms)).toEqual([150, 200]);
     expect(durationsOf("transition", "opacity var(--duration-fast)")).toEqual([]);
   });

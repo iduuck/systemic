@@ -35,6 +35,7 @@ import {
   applyClasses as applyHitClasses,
   applyDeclaration as applyHitDeclaration,
   emptyTarget,
+  freePseudo,
   hitArea,
   isInteractiveName,
   slopStep,
@@ -557,7 +558,7 @@ const hitSlop: Rule = (primary, secondary: { minSize?: number; spacing?: number 
       continue;
     }
     const inset = Number(slopStep(target, minSize, spacing)) * spacing;
-    const replacement = `${target.positioned ? "" : "position: relative; "}${selector}::after { content: ""; position: absolute; inset: -${inset}px; }`;
+    const replacement = `${target.positioned ? "" : "position: relative; "}${selector}::${freePseudo(target) ?? "after"} { content: ""; position: absolute; inset: -${inset}px; }`;
     report({ ruleName: HIT_SLOP, result, node: rule, message: hitSlopMessages.missing(selector, area.size, minSize, replacement) });
   }
 };
