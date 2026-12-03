@@ -104,10 +104,10 @@ CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs typecheck, lint
 
 ## Releasing
 
-The repo runs the TypeScript sources directly, but Node won't strip types under `node_modules`, so the package is built into `dist/` (compiled `lib/`, presets pointed at it) and published from there. The root `package.json` stays private.
+Releases go through [Changesets](https://github.com/changesets/changesets) and the [Release workflow](.github/workflows/release.yml):
 
-```sh
-# bump "version" in package.json first
-pnpm build && pnpm smoke:package
-npm publish ./dist --access public
-```
+1. A PR that changes what users get from the package adds a changeset: `pnpm changeset`, pick `patch` / `minor` / `major`, write one changelog line. Docs-site, CI and test-only PRs don't need one.
+2. When it merges, the workflow opens (or updates) a **"chore: release"** PR that bumps `version` in `package.json` and writes `CHANGELOG.md` from all pending changesets.
+3. Merging that PR releases: the workflow runs `pnpm release`, which builds `dist/`, runs the package smoke test and publishes to npm through trusted publishing (OIDC, with provenance, no npm token in the repo). Then it pushes the `v<version>` tag and creates the GitHub release with the changelog entry.
+
+The package is published from `dist/`, not from the repo root: the repo runs the TypeScript sources directly, but Node won't strip types under `node_modules`, so `pnpm build` compiles them into `dist/lib` and points the presets there. The root `package.json` stays private.
