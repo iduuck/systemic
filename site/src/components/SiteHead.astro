@@ -1,0 +1,46 @@
+---
+// Shared <head> contents for every page layout.
+import { markdownHref } from "../lib/markdown";
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const current = Astro.url.pathname.replace(/\/$/, "") || "/";
+const markdownUrl = markdownHref(current);
+const pageTitle = current === "/" ? "systomic" : `${title} · systomic`;
+// Social previews need absolute URLs; the site URL comes from astro.config (site).
+const pageUrl = new URL(current, Astro.site).href;
+const ogImage = new URL("/og.png", Astro.site).href;
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>{pageTitle}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={pageUrl} />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="systomic" />
+<meta property="og:title" content={pageTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={pageUrl} />
+<meta property="og:image" content={ogImage} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="oxlint src/ reports three systomic findings, then none: Ship it with systom(ic)." />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="alternate" type="text/markdown" href={markdownUrl} title="Markdown" />
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml" />
+<meta name="theme-color" content="#fafafb" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#111114" media="(prefers-color-scheme: dark)" />
+<script is:inline>
+  try {
+    const pref = localStorage.getItem("theme");
+    if (pref === "light" || pref === "dark") {
+      document.documentElement.dataset.theme = pref;
+      document.documentElement.dataset.themePref = pref;
+    }
+  } catch {}
+</script>
