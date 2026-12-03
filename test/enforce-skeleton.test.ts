@@ -1,10 +1,10 @@
-import rule from "../src/rules/loading-skeleton.ts";
+import rule from "../src/rules/enforce-skeleton.ts";
 import { ruleTester } from "./rule-tester.ts";
 
 const tanstack = `const { data, isLoading } = useQuery({ queryKey: ["user"], queryFn });\n`;
 const convex = `const tasks = useQuery(api.tasks.list);\n`;
 
-ruleTester.run("loading-skeleton", rule, {
+ruleTester.run("enforce-skeleton", rule, {
   valid: [
     // Skeletons and loading indicators.
     tanstack + `<p>{isLoading ? <Skeleton className="h-4 w-24" /> : data.name}</p>`,

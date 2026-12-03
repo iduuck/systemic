@@ -47,10 +47,10 @@ Two presets:
 | [`animation-duration`](docs/rules/animation-duration.md) | warn | ✓ | Animations longer than their element allows: 160ms press, 200ms tooltip, 250ms dropdown, 300ms default, 400ms toast, 500ms modal. |
 | [`concentric-radius`](docs/rules/concentric-radius.md) | warn | ✓ | Nested rounded corners that aren't concentric: the inner radius should be the outer radius minus padding and border. |
 | [`dropdown-scroll-padding`](docs/rules/dropdown-scroll-padding.md) | warn | ✓ | Scrolling selects, comboboxes and menus with padding but no `scroll-padding-block`. Autofix. |
+| [`enforce-skeleton`](docs/rules/enforce-skeleton.md) | warn | | Loading content that renders nothing (`{data && …}`, `if (isPending) return null`, `<Suspense fallback={null}>`) instead of a skeleton: layout shift. |
 | [`hit-slop`](docs/rules/hit-slop.md) | warn | ✓ | Small buttons, links and controls (under 24px) without a pseudo-element that extends their hit area. |
 | [`input-font-size`](docs/rules/input-font-size.md) | warn | ✓ | Text fields below 16px on phones (iOS Safari zooms in on focus). |
 | [`interactive-cursor`](docs/rules/interactive-cursor.md) | warn | opt-in | Clickable elements without `cursor-pointer`, or with it, depending on the team's `cursor` choice. Autofix. |
-| [`loading-skeleton`](docs/rules/loading-skeleton.md) | warn | | Loading content that renders nothing (`{data && …}`, `if (isPending) return null`, `<Suspense fallback={null}>`) instead of a skeleton: layout shift. |
 | [`no-hardcoded-values`](docs/rules/no-hardcoded-values.md) | warn | | Hardcoded lengths and colors (`p-[12px]`, `bg-[#fff]`, `padding: 12`). Autofix to the scale. |
 | [`prefer-temporal`](docs/rules/prefer-temporal.md) | warn | | `Date` instead of Temporal (`new Date()`, `Date.parse`, `: Date`, …), with the trap each pattern hides. |
 | [`prefer-temporal-over-libraries`](docs/rules/prefer-temporal-over-libraries.md) | warn | | Imports of date libraries (moment, dayjs, date-fns, luxon, …). |

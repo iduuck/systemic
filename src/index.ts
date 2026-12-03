@@ -4,11 +4,11 @@ import animationDuration from "./rules/animation-duration.ts";
 import concentricRadius from "./rules/concentric-radius.ts";
 import componentOverrides from "./rules/component-overrides.ts";
 import dropdownScrollPadding from "./rules/dropdown-scroll-padding.ts";
+import enforceSkeleton from "./rules/enforce-skeleton.ts";
 import focusVisible from "./rules/focus-visible.ts";
 import hitSlop from "./rules/hit-slop.ts";
 import interactiveCursor from "./rules/interactive-cursor.ts";
 import inputFontSize from "./rules/input-font-size.ts";
-import loadingSkeleton from "./rules/loading-skeleton.ts";
 import maxBlur from "./suggestions/max-blur.ts";
 import noConditionalOverlay from "./rules/no-conditional-overlay.ts";
 import noHardcodedValues from "./rules/no-hardcoded-values.ts";
@@ -27,11 +27,11 @@ const plugin = definePlugin({
     "component-overrides": componentOverrides,
     "concentric-radius": concentricRadius,
     "dropdown-scroll-padding": dropdownScrollPadding,
+    "enforce-skeleton": enforceSkeleton,
     "focus-visible": focusVisible,
     "hit-slop": hitSlop,
     "input-font-size": inputFontSize,
     "interactive-cursor": interactiveCursor,
-    "loading-skeleton": loadingSkeleton,
     "max-blur": maxBlur,
     "no-conditional-overlay": noConditionalOverlay,
     "no-hardcoded-values": noHardcodedValues,

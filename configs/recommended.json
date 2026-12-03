@@ -10,13 +10,13 @@
     "systemic/animation-duration": "warn",
     "systemic/concentric-radius": "warn",
     "systemic/dropdown-scroll-padding": "warn",
+    "systemic/enforce-skeleton": "warn",
     "systemic/hit-slop": "warn",
-    "systemic/tabular-nums": "warn",
     "systemic/input-font-size": "warn",
     "systemic/interactive-cursor": "warn",
-    "systemic/loading-skeleton": "warn",
     "systemic/no-hardcoded-values": "warn",
     "systemic/prefer-temporal": "warn",
-    "systemic/prefer-temporal-over-libraries": "warn"
+    "systemic/prefer-temporal-over-libraries": "warn",
+    "systemic/tabular-nums": "warn"
   }
 }
