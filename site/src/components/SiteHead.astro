@@ -1,6 +1,8 @@
 ---
 // Shared <head> contents for every page layout.
 import { markdownHref } from "../lib/markdown";
+// Same file global.css loads via allo-font, so Vite gives both one hashed URL.
+import alloFont from "allo-font/fonts/webfonts/AlloVariable.woff2?url";
 
 interface Props {
   title: string;
@@ -19,6 +21,10 @@ const ogImage = new URL("/og.png", Astro.site).href;
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>{pageTitle}</title>
+<link rel="preload" href={alloFont} as="font" type="font/woff2" crossorigin />
+<!-- Hold the first render until the main content is parsed, so the view transition
+     captures the finished page instead of a partial one (Chromium; ignored elsewhere). -->
+<link rel="expect" href="#main" blocking="render" />
 <meta name="description" content={description} />
 <link rel="canonical" href={pageUrl} />
 <meta property="og:type" content="website" />

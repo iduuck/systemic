@@ -54,7 +54,7 @@ const current = Astro.url.pathname.replace(/\/$/, "") || "/";
         </Sidebar>
       </aside>
 
-      <main class="main">
+      <main id="main" class="main">
         <article class="content">
           <slot />
           <Pager current={current} />
