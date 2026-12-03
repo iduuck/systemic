@@ -249,3 +249,22 @@ describe("systomic/interactive-cursor (stylelint)", () => {
     );
   });
 });
+
+describe("systomic/interactive-select-none (stylelint)", () => {
+  it("control classes need user-select in one of their rules", async () => {
+    const code = [
+      ".icon-button { width: 32px; }",
+      ".tab-trigger { padding: 4px; }",
+      ".tab-trigger:active { -webkit-user-select: none; user-select: none; }",
+      ".menu-item { @apply px-2 select-none; }",
+      ".copy-button { user-select: text; }",
+      ".card { padding: 16px; }",
+      "button { font: inherit; }",
+      ".close-button:disabled { opacity: 0.5; }",
+    ].join("\n");
+    // Opt-in: not in the preset, since a global reset may set it.
+    const rules = { "systomic/interactive-select-none": [true, { severity: "warning" }] };
+    expect((await lint(code, { rules })).warnings).toEqual(["1:systomic/interactive-select-none:warning"]);
+    expect((await lint(".icon-button { width: 32px; }", { rules, fix: true })).code).toBe(".icon-button { width: 32px; user-select: none; }");
+  });
+});

@@ -14,6 +14,7 @@
     "systomic/hit-slop": "warn",
     "systomic/input-font-size": "warn",
     "systomic/interactive-cursor": "warn",
+    "systomic/interactive-select-none": "warn",
     "systomic/no-hardcoded-values": "warn",
     "systomic/prefer-temporal": "warn",
     "systomic/prefer-temporal-over-libraries": "warn",

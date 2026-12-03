@@ -2,9 +2,9 @@
   "extends": ["../configs/recommended.json", "../configs/suggestions.json"],
   "overrides": [
     {
-      // Keep each rule's examples focused on that rule: hardcoded values and cursors only count in their own folder.
+      // Keep each rule's examples focused on that rule: hardcoded values, cursors and select-none only count in their own folder.
       "files": ["src/rules/**"],
-      "rules": { "systomic/no-hardcoded-values": "off", "systomic/interactive-cursor": "off" }
+      "rules": { "systomic/no-hardcoded-values": "off", "systomic/interactive-cursor": "off", "systomic/interactive-select-none": "off" }
     },
     {
       "files": ["src/rules/no-hardcoded-values/**"],
@@ -13,6 +13,10 @@
     {
       "files": ["src/rules/interactive-cursor/**"],
       "rules": { "systomic/interactive-cursor": "warn" }
+    },
+    {
+      "files": ["src/rules/interactive-select-none/**"],
+      "rules": { "systomic/interactive-select-none": "warn" }
     }
   ]
 }

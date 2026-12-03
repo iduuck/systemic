@@ -696,6 +696,57 @@ interactiveCursor.ruleName = INTERACTIVE_CURSOR;
 interactiveCursor.messages = cursorMessages;
 interactiveCursor.meta = { url: "https://github.com/iduuck/systomic/blob/main/docs/rules/interactive-cursor.md", fixable: true };
 
+// ---------------------------------------------------------------------------------------------
+// systomic/interactive-select-none
+
+const INTERACTIVE_SELECT_NONE = "systomic/interactive-select-none";
+
+const selectNoneMessages = ruleMessages(INTERACTIVE_SELECT_NONE, {
+  missingSelectNone: (selector: string) =>
+    `\`${selector}\` styles a clickable element but sets no \`user-select\`. A double click or a drag across it selects its label: add \`user-select: none\`.`,
+});
+
+/** Class selectors that name a control (`.icon-button`, `.tab-trigger`) need `user-select` in one of their rules. */
+const interactiveSelectNone: Rule = (primary) => (root, result) => {
+  if (!validateOptions(result, INTERACTIVE_SELECT_NONE, { actual: primary })) return;
+  /** Class compound without states (`.icon-button`) → its stateless rule, if any, and whether any of its rules sets `user-select`. */
+  const controls = new Map<string, { rule: CssRule | null; userSelect: boolean }>();
+
+  root.walkRules((rule) => {
+    for (const raw of resolveSelector(rule).split(",")) {
+      const compound = raw.trim().split(/\s*[\s>+~]\s*/).at(-1) ?? "";
+      const base = compound.replace(/::?[\w-]+(\([^)]*\))?/g, "").replace(/\[[^\]]*\]/g, (attr) => (attr.startsWith("[role=") ? attr : ""));
+      // Only class selectors; `button` / `[role=…]` rules are resets that may live in another file.
+      if (!base || !/\.[\w-]/.test(base) || !interactiveSelector(base)) continue;
+      const declared = (rule.nodes ?? []).some((child) => child.type === "decl" && /^(-webkit-)?user-select$/.test(child.prop));
+      const applied = (rule.nodes ?? []).some(
+        (child) => child.type === "atrule" && child.name === "apply" && child.params.split(/\s+/).some((token) => /^select-(none|text|all|auto)$/.test(parseClass(token).utility)),
+      );
+      const entry = controls.get(base) ?? { rule: null, userSelect: false };
+      if (base === compound) entry.rule = rule;
+      entry.userSelect ||= declared || applied;
+      controls.set(base, entry);
+    }
+  });
+
+  for (const [selector, { rule, userSelect }] of controls) {
+    // Only selectors with a stateless rule here: `.button:focus` alone styles a state of a control defined elsewhere.
+    if (!rule || userSelect) continue;
+    report({
+      ruleName: INTERACTIVE_SELECT_NONE,
+      result,
+      node: rule,
+      message: selectNoneMessages.missingSelectNone(selector),
+      fix: () => {
+        rule.append({ prop: "user-select", value: "none" });
+      },
+    });
+  }
+};
+interactiveSelectNone.ruleName = INTERACTIVE_SELECT_NONE;
+interactiveSelectNone.messages = selectNoneMessages;
+interactiveSelectNone.meta = { url: "https://github.com/iduuck/systomic/blob/main/docs/rules/interactive-select-none.md", fixable: true };
+
 export default [
   createPlugin(INPUT_FONT_SIZE, inputFontSize),
   createPlugin(FOCUS_VISIBLE, focusVisible),
@@ -707,4 +758,5 @@ export default [
   createPlugin(HIT_SLOP, hitSlop),
   createPlugin(MAX_BLUR, maxBlur),
   createPlugin(INTERACTIVE_CURSOR, interactiveCursor),
+  createPlugin(INTERACTIVE_SELECT_NONE, interactiveSelectNone),
 ];
