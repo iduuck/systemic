@@ -1,0 +1,11 @@
+// Docs site (site/) as a static Cloudflare Worker, deployed by Workers Builds.
+{
+  "name": "systomic",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./site/dist",
+    // Astro builds /annotations as annotations.html (trailingSlash: "never", format: "file").
+    "html_handling": "drop-trailing-slash"
+  },
+  "routes": [{ "pattern": "systomic.dev", "custom_domain": true }]
+}
