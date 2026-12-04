@@ -227,8 +227,9 @@ export default defineRule({
         if (keepsCategory(step.name) || partOf(step.name, step.category) !== null) return keepsCategory(step.name);
         if (BARE_OVERLAY.test(kebabName(step.name))) return inComponent;
         // A part of another overlay made into the trigger (`<DialogTrigger asChild><DropdownMenuItem />`) sits in that overlay.
+        // Only its items count (`DropdownMenuItem`); an icon named after an overlay (`MenuIcon`) is part of the button.
         const family = index === -1 ? null : familyOf(steps[index]!);
-        return family !== null && !sameFamily(step.name, family);
+        return family !== null && !sameFamily(step.name, family) && /(^|-)(item|option)$/.test(kebabName(step.name));
       };
       if (steps.slice(0, Math.max(index, 0)).some(isContent)) index = -1;
       if (index === -1) {
@@ -289,7 +290,8 @@ export default defineRule({
             const own = kinds.indexOf(step.category);
             kinds.splice(own === -1 ? kinds.indexOf("slot") : own, 1);
             rooted.add(step.category);
-            rootedFamilies.push(...families);
+            // A slot has no family of its own: the overlay it opens names it (`Select` for `classNames={{ trigger }}`).
+            rootedFamilies.push(...families.map((family) => family ?? kebabName(step.name!)));
             continue;
           }
           // Other parts of the trigger's own overlay around it (`Select.Control`, `Popover.Anchor`, `NavigationMenuItem`) are not its content.
