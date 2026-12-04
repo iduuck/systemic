@@ -51,6 +51,8 @@ function stringAttribute(element: ESTree.JSXOpeningElement, name: string): strin
 
 /** React Aria Components: `<TooltipTrigger>` / `<DialogTrigger>` wrap the overlay too, and a bare `<Tooltip>` is the overlay. */
 const WRAPPING_TRIGGER_PACKAGES = new Set(["react-aria-components"]);
+/** Ariakit: a bare `<Tooltip>` / `<Hovercard>` is the popup, its children are the popup's content. */
+const POPUP_PACKAGES = new Set(["@ariakit/react", "@ariakit/react-core"]);
 /** Props through which a root renders the overlay itself (`<Tooltip content={…}>`, MUI's `title`). */
 const OVERLAY_PROPS = new Set(["content", "title", "label", "overlay", "popup"]);
 /** A bare overlay name (`Menu`, `DropdownMenu`, `Popover`), not a part (`MenuItems`, `PopoverContent`): around a trigger, it's the root. */
@@ -124,16 +126,22 @@ export default defineRule({
     const styles = new StyleResolver(program);
     /** Local names imported from packages whose triggers wrap the overlay: no trigger/root split for those. */
     const wrapping = new Set<string>();
+    const popups = new Set<string>();
     for (const statement of program.body) {
-      if (statement.type !== "ImportDeclaration" || !WRAPPING_TRIGGER_PACKAGES.has(statement.source.value)) continue;
-      for (const specifier of statement.specifiers) wrapping.add(specifier.local.name);
+      if (statement.type !== "ImportDeclaration") continue;
+      const into = WRAPPING_TRIGGER_PACKAGES.has(statement.source.value) ? wrapping : POPUP_PACKAGES.has(statement.source.value) ? popups : null;
+      for (const specifier of statement.specifiers) into?.add(specifier.local.name);
     }
     /** Names from `components` and React Aria imports keep their category: no trigger/root split. */
     const keepsCategory = (name: string) => {
       const head = name.split(".")[0] as string;
       return !!configured[name] || !!configured[head] || wrapping.has(head);
     };
-    const partOf = (name: string, category: DurationCategory | null) => (keepsCategory(name) ? null : overlayPart(name, category));
+    const partOf = (name: string, category: DurationCategory | null) => {
+      if (keepsCategory(name)) return null;
+      const part = overlayPart(name, category);
+      return part === "root" && popups.has(name) && !/(^|-)(root|provider)$/.test(kebabName(name)) ? null : part;
+    };
 
     const named = (name: string | null | undefined): DurationCategory | null =>
       name ? (configured[name] ?? categoryOfName(name)) : null;
@@ -229,7 +237,8 @@ export default defineRule({
             continue;
           }
           // Providers (`TooltipProvider`) render nothing; a tooltip's root and its wrappers (`Tooltip` in `Tooltip.Root`) wrap the same trigger.
-          if (part === "root" && (/(^|-)provider$/.test(kebabName(step.name!)) || (step.category === "tooltip" && rooted.has("tooltip")))) continue;
+          // An Ariakit provider (`DialogProvider`) is the trigger's own root, so it's only skipped here when it isn't.
+          if (part === "root" && !ofKind(step.category) && (/(^|-)provider$/.test(kebabName(step.name!)) || (step.category === "tooltip" && rooted.has("tooltip")))) continue;
           // Only the trigger's own overlay's root is skipped: a menu trigger inside an open dialog or a `Command.Root` gets that one's limit.
           const root = (part === "root" && ofKind(step.category)) || (part === null && !keepsCategory(step.name!) && ofKind(step.category) && BARE_OVERLAY.test(kebabName(step.name!)));
           if (root && (step.via === null || !OVERLAY_PROPS.has(step.via))) {

@@ -243,6 +243,14 @@ ruleTester.run("animation-duration", rule, {
       options: [{ components: { Tooltip: "tooltip" } }],
       errors: [{ messageId: "tooLong", data: { found: "duration-250", ms: "250ms", label: "Tooltips", limit: "200" } }],
     },
+    {
+      code: `<Dialog open><DialogProvider><DialogDisclosure className="duration-600" /></DialogProvider></Dialog>`,
+      errors: [{ messageId: "tooLong", data: { found: "duration-600", ms: "600ms", label: "Modals, drawers and sheets", limit: "500" } }],
+    },
+    {
+      code: `import { Hovercard } from "@ariakit/react";\n<Hovercard><p className="duration-250" /></Hovercard>`,
+      errors: [{ messageId: "tooLong", data: { found: "duration-250", ms: "250ms", label: "Tooltips", limit: "200" } }],
+    },
     // Overlay content inside something named `…Trigger` stays the overlay.
     {
       code: `function TooltipTrigger() { return <Tooltip><TooltipContent className="duration-300" /></Tooltip>; }`,
