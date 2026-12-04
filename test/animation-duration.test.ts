@@ -57,6 +57,7 @@ ruleTester.run("animation-duration", rule, {
     `<Tooltip><TooltipTrigger render={<button><span className="transition-colors duration-300">1 kW</span></button>} /></Tooltip>`,
     `<Tooltip.Root><Tooltip.Trigger className="duration-300" /></Tooltip.Root>`,
     `<Tooltip title="Save"><button className="duration-300" /></Tooltip>`,
+    `<Tooltip title="Save" children={<button className="duration-300" />} />`,
     `<Menu.Root><Menu.Trigger render={<button className="duration-300" />} /></Menu.Root>`,
     `<Popover><PopoverTrigger><span className="duration-300" /></PopoverTrigger></Popover>`,
     `<Select.Root><Select.Trigger style={{ transition: "color 300ms" }} /></Select.Root>`,
@@ -227,6 +228,10 @@ ruleTester.run("animation-duration", rule, {
     {
       code: `<Command.Root><Tooltip><TooltipTrigger className="duration-300" /></Tooltip></Command.Root>`,
       errors: [{ messageId: "tooLong", data: { found: "duration-300", ms: "300ms", label: "Dropdowns, selects and menus", limit: "250" } }],
+    },
+    {
+      code: `function TooltipTrigger() { return <Tooltip title={<span className="duration-250" />}><button /></Tooltip>; }`,
+      errors: [{ messageId: "tooLong", data: { found: "duration-250", ms: "250ms", label: "Tooltips", limit: "200" } }],
     },
     // Overlay content inside something named `…Trigger` stays the overlay.
     {

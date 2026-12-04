@@ -190,7 +190,7 @@ export default defineRule({
       let index = steps.findIndex((step) => triggerKind(step) !== null);
       // Overlay content inside something named `…Trigger` (a React Aria wrapper, `function TooltipTrigger`) is still the overlay.
       const isContent = (step: Step) =>
-        !!step.category && (OVERLAY_CONTENT.test(kebabName(step.name!)) || (step.node.type === "JSXElement" && partOf(step.name!, step.category) === null && step.name !== null && (wrapping.has(step.name.split(".")[0] as string) || !!configured[step.name] || !!configured[step.name.split(".")[0] as string])));
+        !!step.category && ((step.via !== null && OVERLAY_PROPS.has(step.via)) || OVERLAY_CONTENT.test(kebabName(step.name!)) || (step.node.type === "JSXElement" && partOf(step.name!, step.category) === null && step.name !== null && (wrapping.has(step.name.split(".")[0] as string) || !!configured[step.name] || !!configured[step.name.split(".")[0] as string])));
       if (steps.slice(0, Math.max(index, 0)).some(isContent)) index = -1;
       if (index === -1) {
         // The element's own name first: a root's own classes are its own (Ariakit's bare `<Tooltip>` is the popup).
@@ -199,10 +199,10 @@ export default defineRule({
         if (press) return "press";
         for (const step of steps) {
           if (!step.category) continue;
-          // Reached through its children, a root wraps its trigger (MUI's `Tooltip`); through `render`, `content` or `title`, the overlay (Ariakit).
+          // Reached through its children (nested or `children={…}`), a root wraps its trigger (MUI's `Tooltip`); through `render`, `content` or `title`, the overlay (Ariakit).
           // Only tooltips wrap an implicit trigger; a `Command.Root` without one is the overlay.
           const wraps = step.node.type === "JSXElement" && step.category === "tooltip" && partOf(step.name!, step.category) === "root";
-          if (wraps && step.via === null) continue;
+          if (wraps && (step.via === null || step.via === "children")) continue;
           return step.category;
         }
         return "default";
