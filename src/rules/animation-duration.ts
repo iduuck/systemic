@@ -187,6 +187,13 @@ export default defineRule({
       return steps;
     }
 
+    /** `Select.Control` / `SettingsMenu` belong to the `select` / `menu` family. */
+    function sameFamily(name: string, family: string): boolean {
+      const kebab = kebabName(name);
+      const tail = family.split("-").at(-1) as string; // `UserMenu` for a `DropdownMenuTrigger`
+      return kebab === family || kebab.startsWith(`${family}-`) || kebab === tail || kebab.endsWith(`-${tail}`);
+    }
+
     /** The overlay a trigger belongs to, by name: `select` for `Select.Trigger`, `dropdown-menu` for `DropdownMenuTrigger`. */
     function familyOf(step: Step): string | null {
       if (isTriggerSlot(step.node)) return null;
@@ -217,7 +224,11 @@ export default defineRule({
         // A bare overlay inside a trigger component (`function MenuTrigger() { … <Menu open> }`) is the popup;
         // inside a JSX trigger it's a part of the button (lucide's `<Menu />` icon in a `SheetTrigger`).
         const inComponent = index !== -1 && steps[index]!.node.type !== "JSXElement";
-        return keepsCategory(step.name) || (inComponent && partOf(step.name, step.category) === null && BARE_OVERLAY.test(kebabName(step.name)));
+        if (keepsCategory(step.name) || partOf(step.name, step.category) !== null) return keepsCategory(step.name);
+        if (BARE_OVERLAY.test(kebabName(step.name))) return inComponent;
+        // A part of another overlay made into the trigger (`<DialogTrigger asChild><DropdownMenuItem />`) sits in that overlay.
+        const family = index === -1 ? null : familyOf(steps[index]!);
+        return family !== null && !sameFamily(step.name, family);
       };
       if (steps.slice(0, Math.max(index, 0)).some(isContent)) index = -1;
       if (index === -1) {
@@ -244,14 +255,13 @@ export default defineRule({
       const ofKind = (category: DurationCategory | null) => kinds.includes(category!) || (kinds.includes("slot") && slotOverlay(category));
       /** Name prefixes of the stacked triggers' overlays (`select` for `Select.Trigger`, `dropdown-menu`); `null` for a slot. */
       const families = [familyOf(steps[index]!)];
-      const ofFamily = (name: string) => {
-        const kebab = kebabName(name);
-        return families.some((family) => family === null || kebab === family || kebab.startsWith(`${family}-`) || kebab.endsWith(`-${family}`));
-      };
+      const ofFamily = (name: string) => families.some((family) => family === null || sameFamily(name, family));
+      /** Overlays whose root was skipped, by family: components named after them (`function UserMenu`) wrap the trigger. */
+      const rootedFamilies: (string | null)[] = [];
       for (const step of steps.slice(index + 1)) {
         if (!step.category) continue;
         // A menubar or a group of popovers (`PopoverGroup`) is a static bar of triggers, not an overlay.
-        if (/(^|-)(menubar(-root)?|group)$/.test(kebabName(step.name!))) continue;
+        if (/(^|-)(menubar(-root)?|popover-group)$/.test(kebabName(step.name!))) continue;
         if (step.node.type === "JSXElement") {
           const part = partOf(step.name!, step.category);
           if (part === "trigger") {
@@ -273,11 +283,12 @@ export default defineRule({
             const own = kinds.indexOf(step.category);
             kinds.splice(own === -1 ? kinds.indexOf("slot") : own, 1);
             rooted.add(step.category);
+            rootedFamilies.push(...families);
             continue;
           }
           // Other parts of the trigger's own overlay around it (`Select.Control`, `Popover.Anchor`, `NavigationMenuItem`) are not its content.
           if (ownPart && !OVERLAY_CONTENT.test(kebabName(step.name!)) && (step.via === null || !OVERLAY_PROPS.has(step.via))) continue;
-        } else if (triggerKind(step) !== null || ((ofKind(step.category) || rooted.has(step.category)) && !OVERLAY_CONTENT.test(kebabName(step.name!)))) continue;
+        } else if (triggerKind(step) !== null || ((ofKind(step.category) || rooted.has(step.category)) && (ofFamily(step.name!) || rootedFamilies.some((family) => family === null || sameFamily(step.name!, family))) && !OVERLAY_CONTENT.test(kebabName(step.name!)))) continue;
         return step.category;
       }
       return "default";
