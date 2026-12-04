@@ -199,10 +199,10 @@ interface Alias {
   path: string[];
 }
 
-/** The overlay element an app component returns, with its module and function. */
+/** The overlay elements an app component returns (one per return branch), with its module and function. */
 interface Returned {
   module: ParsedModule;
-  element: ESTree.JSXElement;
+  elements: ESTree.JSXElement[];
   fn: ESTree.Node;
 }
 
@@ -260,7 +260,7 @@ const WRAPPER = /(^|\.)(\w*Provider|Form|Suspense|ErrorBoundary|Transition|Anima
 
 /**
  * Elements at the top of what a component renders: the element, conditional branches, and what
- * fragments and providers wrap. A fragment with several elements renders content next to the
+ * fragments (also nested ones) and providers wrap. A fragment with several elements renders content next to the
  * overlay (`<><UsersTable /><EditDialog open={editing} /></>`): that's a page, not an overlay.
  */
 function topElements(node: ESTree.Node | null | undefined): ESTree.JSXElement[] {
@@ -272,7 +272,8 @@ function topElements(node: ESTree.Node | null | undefined): ESTree.JSXElement[] 
     // falls through: look at what the provider wraps
     case "JSXFragment": {
       const rendered = expression.children.flatMap((child): ESTree.Node[] => {
-        if (child.type === "JSXElement") return [child as ESTree.Node];
+        // Nested fragments count as what they wrap (`<><><Dialog.Root /></></>`).
+        if (child.type === "JSXElement" || child.type === "JSXFragment") return [child as ESTree.Node];
         if (child.type === "JSXExpressionContainer" && child.expression.type !== "JSXEmptyExpression") return [child.expression as ESTree.Node];
         return [];
       });
@@ -317,6 +318,28 @@ function stateIn(fn: ESTree.Node): Map<string, Set<string>> {
   return state;
 }
 
+/** Functions declared in a component (`function show() {}`, `const show = () => …`, `useCallback(() => …)`), by name. */
+function helpersIn(fn: ESTree.Node): Map<string, ESTree.Node> {
+  const helpers = new Map<string, ESTree.Node>();
+  const body = (fn as ESTree.Function).body as ESTree.Node | null;
+  if (body?.type !== "BlockStatement") return helpers;
+  walk(body, (child) => {
+    if (child.type === "FunctionDeclaration") {
+      if (child.id) helpers.set(child.id.name, child);
+      return false;
+    }
+    if (isFunction(child)) return false;
+    if (child.type !== "VariableDeclarator" || child.id.type !== "Identifier") return;
+    let init = unwrap(child.init as ESTree.Node | null);
+    if (init?.type === "CallExpression") {
+      const callee = pathOf(unwrap(init.callee as ESTree.Node) as ESTree.Node);
+      init = callee?.[callee.length - 1] === "useCallback" ? unwrap(init.arguments[0] as ESTree.Node | undefined) : null;
+    }
+    if (init && isFunction(init)) helpers.set(child.id.name, init);
+  });
+  return helpers;
+}
+
 /**
  * Whether `open={…}` (React Aria: `isOpen`) is exactly the component's own closed-start state (`open`, `disclosure.isOpen`),
  * and no effect opens it on mount (`useEffect(() => setOpen(true), [])`).
@@ -336,6 +359,7 @@ function ownsOpenState(fn: ESTree.Node, element: ESTree.JSXElement): boolean {
   const path = value ? pathOf(value) : null;
   const group = path ? stateIn(fn).get(path[0] as string) : undefined;
   if (!group) return false;
+  const helpers = helpersIn(fn);
   let openedOnMount = false;
   // Opened on mount by an effect, or from outside through `useImperativeHandle`.
   walk((fn as ESTree.Function).body as ESTree.Node, (child) => {
@@ -358,17 +382,34 @@ function ownsOpenState(fn: ESTree.Node, element: ESTree.JSXElement): boolean {
   });
   return !openedOnMount;
 
-  /** Whether an effect body opens the state, also a frame or a tick later (`requestAnimationFrame(() => setOpen(true))`). */
-  function scan(body: ESTree.Node): boolean {
+  /**
+   * Whether an effect body opens the state, also a frame or a tick later (`requestAnimationFrame(() => setOpen(true))`)
+   * or through a local helper (`const show = () => setOpen(true)`). `seen` guards against helpers calling each other.
+   */
+  function scan(body: ESTree.Node, seen = new Set<string>()): boolean {
     let found = opens(body);
+    const follow = (node: ESTree.Node | undefined): void => {
+      const target = unwrap(node);
+      if (!target) return;
+      if (isFunction(target)) {
+        if (scan((target as ESTree.Function).body as ESTree.Node, seen)) found = true;
+        return;
+      }
+      // A local helper, called or passed (`setTimeout(show)`).
+      if (target.type !== "Identifier" || seen.has(target.name)) return;
+      const helper = helpers.get(target.name);
+      if (!helper) return;
+      seen.add(target.name);
+      if (scan((helper as ESTree.Function).body as ESTree.Node, seen)) found = true;
+    };
     walk(body, (inner) => {
       if (found || isFunction(inner)) return false;
       if (inner.type !== "CallExpression") return;
       if (opens(inner)) found = true;
+      follow(inner.callee as ESTree.Node);
       const timer = pathOf(unwrap(inner.callee as ESTree.Node) as ESTree.Node);
       if (timer && /^(setTimeout|requestAnimationFrame|queueMicrotask|startTransition)$/.test(timer[timer.length - 1] as string)) {
-        const callback = unwrap(inner.arguments[0] as ESTree.Node | undefined);
-        if (callback && isFunction(callback) && scan((callback as ESTree.Function).body as ESTree.Node)) found = true;
+        follow(inner.arguments[0] as ESTree.Node | undefined);
       }
     });
     return found;
@@ -537,7 +578,7 @@ export default defineRule({
       // `<Local.Part>` of an app object (`Dialog = { Root, Content }`): not followed, so the name decides.
       if (members.length > 0) return fallbackPattern.test(path.join("."));
       if (definition.kind === "unknown") return fallbackPattern.test(root);
-      if (overlayReturnedBy(found.module, definition.fn, depth + 1) !== null) return true;
+      if (overlaysReturnedBy(found.module, definition.fn, depth + 1).length > 0) return true;
       if (!fallbackPattern.test(root)) return false;
       // Named like an overlay (`ConfirmModal`, not `ToastPortal`) and returning a portal, or rendering an overlay
       // in a shape not followed above (`const content = <Dialog />; return content;`).
@@ -557,20 +598,21 @@ export default defineRule({
       return overlay;
     }
 
-    /** The overlay a function component returns at its top (not one somewhere inside a page or form). */
-    function overlayReturnedBy(from: ParsedModule, fn: ESTree.Node, depth: number): ESTree.JSXElement | null {
+    /**
+     * The overlays a function component returns at its top (not ones somewhere inside a page or form),
+     * one per return branch that renders one: each branch decides on its own whether it opens on mount.
+     */
+    function overlaysReturnedBy(from: ParsedModule, fn: ESTree.Node, depth: number): ESTree.JSXElement[] {
+      const out: ESTree.JSXElement[] = [];
       for (const returned of returnedBy(fn)) {
         // Home-made overlays: `createPortal(<div role="dialog" …/>, document.body)`.
-        const portal = portals(returned)
-          .flatMap((call) => topElements(call.arguments[0] as ESTree.Node))
-          .find(isHomeMadeOverlay);
-        if (portal) return portal;
+        out.push(...portals(returned).flatMap((call) => topElements(call.arguments[0] as ESTree.Node)).filter(isHomeMadeOverlay));
         for (const element of topElements(returned)) {
           const path = pathOf(element.openingElement.name);
-          if (isHomeMadeOverlay(element) || (path && isOverlay(from, path, depth))) return element;
+          if (isHomeMadeOverlay(element) || (path && isOverlay(from, path, depth))) out.push(element);
         }
       }
-      return null;
+      return out;
     }
 
     /**
@@ -598,19 +640,20 @@ export default defineRule({
         canonicalTriggers(alias.module, alias.path, names, kinds);
       }
       const returned = local ? returnedOverlay(from, local, depth) : null;
-      const returnedPath = returned && pathOf(returned.element.openingElement.name);
-      if (returnedPath) {
+      for (const returnedElement of returned?.elements ?? []) {
+        const returnedPath = pathOf(returnedElement.openingElement.name);
+        if (!returnedPath) continue;
         triggerNames(returnedPath, names);
-        canonicalTriggers(returned.module, returnedPath, names, kinds);
+        canonicalTriggers((returned as Returned).module, returnedPath, names, kinds);
         addKind(returnedPath);
       }
       // A wrapper whose overlay can't be seen (another package, `lazy`, `@systomic-overlay`): any `…Trigger` inside may be its own.
       const unseen = !alias && !returned && canonicalName(from, path) === null;
       if (rendersTrigger(from, element, names, kinds, depth, unseen ? path.join(".") : null)) return true;
       if (!returned) return false;
-      // Opened through the component's own state (a button next to it, a shortcut): self-contained.
-      if (ownsOpenState(returned.fn, returned.element)) return true;
-      return selfTriggered(returned.module, returned.element, depth + 1);
+      // Every overlay it may return must be self-contained: opened through the component's own state
+      // (a button next to it, a shortcut) or by its own trigger. One branch opened on mount is enough to report.
+      return returned.elements.every((returnedElement) => ownsOpenState(returned.fn, returnedElement) || selfTriggered(returned.module, returnedElement, depth + 1));
     }
 
     /** Adds the library trigger names and kind of an overlay imported from a library (`D.Root` → `Dialog.Trigger`). */
@@ -669,10 +712,10 @@ export default defineRule({
       if (definition.kind === "alias") return definition.path.length === 1 ? returnedOverlay(found.module, definition.path[0] as string, depth + 1) : null;
       if (definition.kind !== "function") return null;
       // Components named like an overlay may render it next to other content (`<><Button /><Dialog.Root /></>`).
-      const element =
-        overlayReturnedBy(found.module, definition.fn, depth + 1) ??
-        (fallbackPattern.test(local) ? renderedOverlay(found.module, definition.fn, depth + 1) : null);
-      return element && { module: found.module, element, fn: definition.fn };
+      const returned = overlaysReturnedBy(found.module, definition.fn, depth + 1);
+      const rendered = returned.length === 0 && fallbackPattern.test(local) ? renderedOverlay(found.module, definition.fn, depth + 1) : null;
+      const elements = rendered ? [rendered] : returned;
+      return elements.length > 0 ? { module: found.module, elements, fn: definition.fn } : null;
     }
 
     /**
@@ -727,8 +770,10 @@ export default defineRule({
       const alias = aliasOf(from, path[0] as string, depth);
       if (alias) return isNestedRoot(alias.module, alias.path, kinds, depth + 1);
       const returned = returnedOverlay(from, path[0] as string, depth);
-      const returnedPath = returned && pathOf(returned.element.openingElement.name);
-      return returnedPath !== null && returned !== null && isNestedRoot(returned.module, returnedPath, kinds, depth + 1);
+      return (returned?.elements ?? []).some((returnedElement) => {
+        const returnedPath = pathOf(returnedElement.openingElement.name);
+        return returnedPath !== null && isNestedRoot((returned as Returned).module, returnedPath, kinds, depth + 1);
+      });
     }
 
     function componentRendersTrigger(from: ParsedModule, local: string, names: Set<string>, kinds: Set<string>, depth: number): boolean {

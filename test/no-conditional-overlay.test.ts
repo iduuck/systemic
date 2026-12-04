@@ -19,6 +19,12 @@ ruleTester.run("no-conditional-overlay", rule, {
     `{open && <Panel />}`,
     `{open && <SideMenu />}`,
     `{error && <Alert />}`,
+    // A local helper the effect calls only closes it.
+    radix +
+      `function Pumps() { const [open, setOpen] = useState(false); const hide = () => setOpen(false); useEffect(() => { hide(); }, [x]); return <Dialog.Root open={open} onOpenChange={setOpen}><Dialog.Content /></Dialog.Root>; }\n<>{canEdit && <Pumps />}</>`,
+    // Every branch brings its own trigger.
+    radix +
+      `function EditMenu({ compact }) { if (compact) return <DropdownMenu.Root><DropdownMenu.Trigger /><DropdownMenu.Content /></DropdownMenu.Root>; return <Popover.Root><Popover.Trigger /><Popover.Content /></Popover.Root>; }\n<>{canEdit && <EditMenu />}</>`,
     // Not rendered.
     `const dialog = open && getDialog();`,
     // Early returns that aren't about open state.
@@ -380,6 +386,27 @@ ruleTester.run("no-conditional-overlay", rule, {
       // A local wrapper around a library overlay with an early return on open state.
       code: radix + `function Details({ open }) {\n  if (!open) return null;\n  return <Panel open={open} />;\n}\nfunction Panel(props) { return <Dialog.Root {...props}><Dialog.Content /></Dialog.Root>; }`,
       errors: [{ messageId: "earlyReturn", data: { name: "Panel" }, line: 3 }],
+    },
+    {
+      // Nested fragments around the overlay.
+      code: radix + `function Details() { return <><><Dialog.Root><Dialog.Content /></Dialog.Root></></>; }\n<>{open && <Details />}</>`,
+      errors: [{ messageId: "conditional", data: { name: "Details" } }],
+    },
+    {
+      // One branch brings a trigger, another is opened on mount.
+      code:
+        radix +
+        `function ConfirmDialog({ mode, open }) { if (mode === "menu") return <Dialog.Root><Dialog.Trigger /><Dialog.Content /></Dialog.Root>; return <Dialog.Root open={open}><Dialog.Content /></Dialog.Root>; }\n<>{selected && <ConfirmDialog open />}</>`,
+      errors: [{ messageId: "conditional", data: { name: "ConfirmDialog" } }],
+    },
+    {
+      // Opened on mount through a local helper.
+      code: radix + `function Edit() { const [open, setOpen] = useState(false); const show = () => setOpen(true); useEffect(() => { show(); }, []); return <Dialog.Root open={open} onOpenChange={setOpen}><Dialog.Content /></Dialog.Root>; }\n<>{selected && <Edit />}</>`,
+      errors: [{ messageId: "conditional", data: { name: "Edit" } }],
+    },
+    {
+      code: radix + `function Edit() { const [open, setOpen] = useState(false); function show() { reveal(); } function reveal() { show(); setOpen(true); } useEffect(() => { show(); }, []); return <Dialog.Root open={open} onOpenChange={setOpen}><Dialog.Content /></Dialog.Root>; }\n<>{selected && <Edit />}</>`,
+      errors: [{ messageId: "conditional", data: { name: "Edit" } }],
     },
   ],
 });
