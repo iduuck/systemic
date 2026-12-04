@@ -49,6 +49,13 @@ describe("durations", () => {
     // Unknown values (spreads, `var()`) are not loops and fall back to the duration list.
     expect(cascade([{ property: "animation-iteration-count", value: "infinite" }, { property: "animation", value: null }])).toEqual({ names: undefined, loops: [] });
     expect(cascade([{ property: "animation-name", value: "var(--names)" }]).names).toBeUndefined();
+    // A `var()` in the count list can expand to several counts, so the whole list is unknown.
+    expect(cascade([{ property: "animation-iteration-count", value: "var(--counts, 1, 1), infinite" }]).loops).toEqual([]);
+    expect(durationsOf("animation-duration", "100ms, 2s, 100ms", cascade([
+      { property: "animation-name", value: "a, b, c" },
+      { property: "animation-iteration-count", value: "var(--counts, 1, 1), infinite" },
+    ])).map((d) => d.ms)).toEqual([100, 2000, 100]);
+    expect(durationsOf("animationDuration", "100ms, 2s", "var(--counts), infinite").map((d) => d.ms)).toEqual([100, 2000]);
   });
   it("reads Tailwind durations", () => {
     expect([tailwindDuration("duration-500"), tailwindDuration("duration-[0.4s]"), tailwindDuration("duration-(--slow)")]).toEqual([500, 400, null]);
@@ -183,6 +190,11 @@ ruleTester.run("animation-duration", rule, {
     },
     {
       code: `function A(props) { return <div style={{ animationDuration: "2s", animationIterationCount: "infinite", ...props.style }} />; }`,
+      errors: [{ messageId: "tooLong", data: { found: 'animationDuration: "2s"', ms: "2000ms", label: "UI animations", limit: "300" } }],
+    },
+    // Spreading the same object again restores its count.
+    {
+      code: `const finite = { animationIterationCount: 1 }; const A = () => <div style={{ ...finite, animationIterationCount: "infinite", ...finite, animationDuration: "2s" }} />;`,
       errors: [{ messageId: "tooLong", data: { found: 'animationDuration: "2s"', ms: "2000ms", label: "UI animations", limit: "300" } }],
     },
     // `infinite` inside a custom property name is not the keyword.

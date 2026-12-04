@@ -225,21 +225,23 @@ export default defineRule({
     }
 
     /** Declarations of a style object in order, with spreads of static objects inlined; other spreads are unknown. */
-    function declarationsOf(object: ESTree.ObjectExpression, out: AnimationDeclaration[] = [], seen = new Set<ESTree.Node>()): AnimationDeclaration[] {
-      if (seen.has(object)) return out;
-      seen.add(object);
+    function declarationsOf(object: ESTree.ObjectExpression, out: AnimationDeclaration[] = [], path = new Set<ESTree.Node>()): AnimationDeclaration[] {
+      // Only a spread of an object on the current path is a cycle; spreading the same object twice applies it twice.
+      if (path.has(object)) return out;
+      path.add(object);
       for (const child of object.properties) {
         if (child.type === "SpreadElement") {
           const argument = child.argument as ESTree.Node;
           const resolved = resolveObject(argument);
           const objects = resolved ? [resolved] : styles.objectsOf(argument);
-          if (objects.length === 1) declarationsOf(objects[0] as ESTree.ObjectExpression, out, seen);
+          if (objects.length === 1) declarationsOf(objects[0] as ESTree.ObjectExpression, out, path);
           else out.push({ property: "animation", value: null });
           continue;
         }
         const key = propertyKey(child);
         if (key) out.push({ property: key, value: styleValueBranches(child.value as ESTree.Node) });
       }
+      path.delete(object);
       return out;
     }
 

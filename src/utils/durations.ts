@@ -108,14 +108,23 @@ function mergeBranches(branches: boolean[][]): boolean[] {
 /** `infinite` as the whole count, not inside `var(--infinite-count)`. */
 const isInfinite = (count: string) => count.trim().toLowerCase() === "infinite";
 
-/** Per item of an `animation-iteration-count` list: whether it is `infinite`. */
+/** Whether a list item has a top-level `var()` word, which can expand to several items (`var(--counts, 1, 1)`). */
+const hasVarWord = (item: string) => splitTopLevel(item, /\s/).some((word) => /^\s*var\(/i.test(word.text));
+
+/**
+ * Per item of an `animation-iteration-count` list: whether it is `infinite`. Empty (no loops known) when a `var()`
+ * can change the list's length, since the items after it would no longer line up with their animations.
+ */
 export function countLoops(value: string): boolean[] {
-  return splitTopLevel(value).map((item) => isInfinite(item.text));
+  const items = splitTopLevel(value);
+  return items.some((item) => hasVarWord(item.text)) ? [] : items.map((item) => isInfinite(item.text));
 }
 
-/** Per item of an `animation` shorthand: whether one of its words (outside functions) is `infinite`. */
+/** Per item of an `animation` shorthand: whether one of its words (outside functions) is `infinite`; empty like `countLoops`. */
 function shorthandLoops(value: string): boolean[] {
-  return splitTopLevel(value).map((item) => splitTopLevel(item.text, /\s/).some((word) => isInfinite(word.text)));
+  const items = splitTopLevel(value);
+  if (items.some((item) => hasVarWord(item.text))) return [];
+  return items.map((item) => splitTopLevel(item.text, /\s/).some((word) => isInfinite(word.text)));
 }
 
 /** Number of items in an `animation-name` list or shorthand; `undefined` when a `var()` can hide more. */
