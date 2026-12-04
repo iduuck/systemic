@@ -100,7 +100,7 @@ A glob can't name the package (`packages/ui/**` never matches, the path it sees 
 }
 ```
 
-To skip a whole package for a rule, switch the rule off in the override instead. A nested `.oxlintrc.json` inside the package works too.
+To skip a whole package for a rule, switch the rule off in the override instead. A nested `.oxlintrc.json` inside the package works too, but it replaces the root config for that package, so start it with `"extends": ["../../.oxlintrc.json"]` to keep the plugin and the other rules.
 
 ## Severity
 
