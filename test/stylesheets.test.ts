@@ -112,6 +112,11 @@ ruleTester.run("hit-slop (stylesheets)", hitSlop, {
     { filename, code: hitCases + `<button className="size-4 decorated-hit" />`, errors: [{ messageId: "missing" }] },
     // `inset: 0` after `@apply -inset-2` wins.
     { filename, code: hitCases + `<button className="size-4 reset-hit" />`, errors: [{ messageId: "tooSmall" }] },
+    // The later rule in the stylesheet wins, whatever the order in `className`.
+    { filename, code: hitCases + `<button className="relative size-4 flat-hit wide-hit" />`, errors: [{ messageId: "tooSmall" }] },
+    { filename, code: hitCases + `<button className="relative size-4 wide-hit flat-hit" />`, errors: [{ messageId: "tooSmall" }] },
+    // A plain rule after the `@utility` overrides it.
+    { filename, code: hitCases + `<button className="size-4 utility-hit" />`, errors: [{ messageId: "tooSmall" }] },
     // Only inside `@media`: not the base style.
     { filename, code: `<button className="relative size-4 touch-only-hitbox" />`, settings: hitArea, errors: [{ messageId: "missing" }] },
   ],

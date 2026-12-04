@@ -32,3 +32,26 @@
   @apply absolute -inset-2;
   inset: 0;
 }
+
+/* Stylesheet order, not `className` order: `.flat-hit` comes later and wins. */
+.wide-hit::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.flat-hit::after {
+  inset: 0;
+}
+
+/* A plain rule after the `@utility` overrides it. */
+@utility utility-hit {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+}
+.utility-hit::after {
+  inset: 0;
+}

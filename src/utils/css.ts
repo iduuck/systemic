@@ -27,7 +27,7 @@ export interface CssDeclaration {
   fromModule?: boolean;
   /** The PostCSS node, for reporting from Stylelint. */
   node?: Declaration;
-  /** Position among the element's declarations and `@apply`'d utilities, in cascade order (`ElementCss`). */
+  /** Source position: the offset in its stylesheet, then (in `ElementCss`) also the stylesheet's rank, for cascade order. */
   order?: number;
 }
 
@@ -37,7 +37,7 @@ export interface SheetRule {
   declarations: CssDeclaration[];
   /** Utilities from `@apply`. */
   applied: string[];
-  /** Index of each `applied` utility's `@apply` among the rule's children, to order it against `declarations`. */
+  /** Source offset of each `applied` utility's `@apply`, to order it against `declarations`. */
   appliedAt: number[];
   /** The `@apply` at-rules, for reporting from Stylelint. */
   applyNodes: AtRule[];
@@ -91,7 +91,8 @@ function sheetRule(node: Rule | AtRule, selector: string, file: string): SheetRu
   const conditional = insideConditionalAtRule(node);
   const line = node.source?.start?.line ?? 0;
   const entry: SheetRule = { selector, conditional, declarations: [], applied: [], appliedAt: [], applyNodes: [], line, node };
-  for (const [index, child] of (node.nodes ?? []).entries()) {
+  for (const child of node.nodes ?? []) {
+    const offset = child.source?.start?.offset ?? 0;
     if (child.type === "decl") {
       entry.declarations.push({
         prop: toCamelCase(child.prop),
@@ -101,12 +102,12 @@ function sheetRule(node: Rule | AtRule, selector: string, file: string): SheetRu
         file,
         line: child.source?.start?.line ?? line,
         node: child,
-        order: index,
+        order: offset,
       });
     } else if (child.type === "atrule" && child.name === "apply") {
       const utilities = child.params.split(/\s+/).filter(Boolean);
       entry.applied.push(...utilities);
-      entry.appliedAt.push(...utilities.map(() => index));
+      entry.appliedAt.push(...utilities.map(() => offset));
       entry.applyNodes.push(child);
     }
   }
@@ -209,7 +210,7 @@ export interface ElementCss {
   applied: ClassToken[];
   /**
    * Same, with the class they were applied in, the rule's selector, whether it sits in `@media` etc., and the
-   * position among `declarations` (`order`), so `@apply` and later declarations can be replayed in cascade order.
+   * source position (`order`, comparable with `declarations`), so `@apply` and declarations replay in cascade order.
    */
   appliedFrom: { token: ClassToken; className: string; fromModule: boolean; selector: string; conditional: boolean; order: number }[];
   selectors: string[];
@@ -325,8 +326,12 @@ export class CssLookup {
 
     const animationNames = new Set<string>();
     const sheets = new Set<Sheet>();
-    /** Running offset: each rule's children follow the previous rule's. */
-    let offset = 0;
+    /** Cascade order: stylesheets in the order they're first used, then source position within each. */
+    const ranks = new Map<string, number>();
+    const order = (file: string, offset: number) => {
+      if (!ranks.has(file)) ranks.set(file, ranks.size);
+      return (ranks.get(file) as number) * 2 ** 32 + offset;
+    };
     for (const { file, name, fromModule } of lookups) {
       const sheet = loadSheet(file);
       if (!sheet) continue;
@@ -344,7 +349,7 @@ export class CssLookup {
             conditional: declaration.conditional || conditional,
             className: name,
             fromModule,
-            order: offset + (declaration.order ?? 0),
+            order: order(sheet.file, declaration.order ?? 0),
           });
           if (declaration.prop === "animationName" || declaration.prop === "animation") {
             for (const word of declaration.value.split(/[\s,]+/)) animationNames.add(word);
@@ -353,10 +358,9 @@ export class CssLookup {
         for (const [index, utility] of rule.applied.entries()) {
           const token = splitClasses(utility)[0] as ClassToken;
           result.applied.push(token);
-          const order = offset + (rule.appliedAt[index] ?? 0);
-          result.appliedFrom.push({ token, className: name, fromModule, selector: rule.selector, conditional: rule.conditional, order });
+          const position = order(sheet.file, rule.appliedAt[index] ?? 0);
+          result.appliedFrom.push({ token, className: name, fromModule, selector: rule.selector, conditional: rule.conditional, order: position });
         }
-        offset += (rule.node.nodes?.length ?? 0) + 1;
       }
     }
     for (const sheet of sheets) {
