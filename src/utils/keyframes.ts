@@ -71,14 +71,20 @@ export function cascadeRunsOnce(cascade: AnimationCascade): boolean {
 }
 
 /**
- * Words in a condition that name an open / closed state: `open`, `isOpen`, `state === "closed"`, `isExpanded`.
+ * Words that name an open / closed state: `open`, `isOpen`, `state === "closed"`, `isExpanded`.
  * Verbs (`close`, `expand`) and broader words (`show`, `visible`, `state`) would also match conditions that aren't
  * a state, like `closeOnEscape`, `canExpand`, `showToast` or `formState`.
  */
 const STATE_WORD = /^(open|opened|opening|closed|closing|expanded|expanding|collapsed|collapsing)$/;
 
-/** Whether a condition in the code is about an open / closed state, not `reducedMotion`, `isMobile` or `true`. */
+/**
+ * Whether a condition in the code is about an open / closed state, not `reducedMotion`, `isMobile` or `true`.
+ * The state word has to end a name (`isOpen`, `sheetOpen`, `"closed"`), so settings and timestamps around it
+ * (`defaultOpen`, `openDelay`, `openOnHover`, `closedAt`) don't count: they don't change while it animates.
+ */
 export function isStateCondition(source: string): boolean {
-  const words = source.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/);
-  return words.some((word) => STATE_WORD.test(word));
+  return [...source.matchAll(/[A-Za-z_$][\w$-]*/g)].some(([name]) => {
+    const words = name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    return words.length > 0 && words[0] !== "default" && STATE_WORD.test(words.at(-1) as string);
+  });
 }

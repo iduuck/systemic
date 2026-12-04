@@ -858,11 +858,20 @@ function stateOfSelector(node: { parent?: unknown }): string | null {
   return null;
 }
 
+/** The `animation` / `animation-name` declaration whose animation names apply in the rule of `decl`. */
+function winningNames(decl: Declaration): Declaration | undefined {
+  const names = (decl.parent?.nodes ?? []).filter(
+    (node): node is Declaration => node.type === "decl" && /^animation(-name)?$/.test(node.prop),
+  );
+  return names.findLast((node) => node.important) ?? names.at(-1);
+}
+
 /** A suggestion, so no autofix: switching to a transition means restructuring the styles. */
 const preferTransition: Rule = (primary) => (root, result) => {
   if (!validateOptions(result, PREFER_TRANSITION, { actual: primary })) return;
   root.walkDecls(/^animation(-name)?$/, (decl) => {
-    if (!namesKeyframes(decl.value)) return;
+    // Once per rule, on the declaration whose names win (`!important` first, then the last one).
+    if (decl !== winningNames(decl) || !namesKeyframes(decl.value)) return;
     // Loops from the rule's winning `animation-iteration-count` / shorthands, as animation-duration reads them.
     if (!cascadeRunsOnce(ruleAnimationCascade(decl))) return;
     const trigger = stateOfSelector(decl);

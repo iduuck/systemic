@@ -171,13 +171,16 @@ export default defineRule({
       const found = (node: ESTree.Node) => `${name}: ${text(node, MAX_VALUE)}`;
 
       // StyleX conditional value: `{ default: "none", ":where([data-state=open])": slideIn }`.
+      // Under a state key itself, every entry that runs once plays on that state change.
       if (value.type === "ObjectExpression") {
+        const around = stateKeyAround(property);
         for (const entry of value.properties) {
           if (entry.type !== "Property") continue;
           const state = stateInSelector(propertyKey(entry) ?? "");
           const leaf = entry.value as ESTree.Node;
-          if (!state || !runsOnce(property, leaf)) continue;
-          context.report({ messageId: "preferTransition", data: { found: found(leaf), trigger: `\`${state}\`` }, node: leaf });
+          const trigger = state ? `\`${state}\`` : around;
+          if (!trigger || !runsOnce(property, leaf)) continue;
+          context.report({ messageId: "preferTransition", data: { found: found(leaf), trigger }, node: leaf });
         }
         return;
       }

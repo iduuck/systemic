@@ -29,6 +29,7 @@ ruleTester.run("prefer-transition", rule, {
     `<div style={{ animation: prefersReduced ? "none" : "fade 200ms" }} />`,
     `<div className={cn(showToast && "animate-in", formState.isSubmitting && "animate-out", isVisible && "animate-in")} />`,
     `<div className={cn(closeOnEscape && "animate-in", canExpand ? "animate-in" : "animate-out")} />`,
+    `<div className={cn(defaultOpen ? "animate-in" : "", openDelay > 0 && "animate-in", openOnHover && "animate-in", ticket.closedAt && "animate-in")} />`,
     // `??` is a fallback, not a condition.
     `<div className={openClass ?? "animate-in"} />`,
     `<div style={{ animation: openAnimation ?? "fade 200ms" }} />`,
@@ -88,6 +89,13 @@ ruleTester.run("prefer-transition", rule, {
       // Tooltip states, and a name that only contains "infinite".
       code: `<TooltipContent className="data-[state=delayed-open]:animate-in data-[state=open]:animate-[infinite-slide_200ms]" />`,
       errors: [{ messageId: "preferTransition" }, { messageId: "preferTransition" }],
+    },
+    {
+      // StyleX conditional value under a state key.
+      code:
+        stylex +
+        `const s = stylex.create({ drawer: { ":where([data-state=open]) &": { animationName: { default: slideIn, "@media (prefers-reduced-motion: reduce)": "none" } } } });`,
+      errors: [{ messageId: "preferTransition", data: { found: "animationName: slideIn", trigger: "`[data-state=open]`" } }],
     },
     {
       // A reduced-motion guard around the state condition.
