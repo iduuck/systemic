@@ -12,7 +12,7 @@ lede: A few settings shared by every rule live under `settings.systomic`. Everyt
   "extends": ["./node_modules/systomic/configs/recommended.json"],
   "settings": {
     "systomic": {
-      // Import alias prefix → folder relative to the nearest package.json. This is the default.
+      // Import alias prefix and the folder it maps to, relative to the nearest package.json. This is the default.
       "alias": { "@/": "src/" },
       // Only follow these packages for annotations (globs). Default: every installed package.
       "packages": ["@acme/*"],

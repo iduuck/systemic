@@ -16,7 +16,7 @@ import { propertyKey, staticStyleValue } from "../utils/styles.ts";
 interface Options extends ClassOptions {
   /** Max blur radius in px, merged over the defaults (`{ filter: 20, backdrop: 20 }`). */
   limits?: Partial<Record<BlurKind, number>>;
-  /** Blur scale, merged over Tailwind's (`{ glass: 18 }` → `backdrop-blur-glass`). */
+  /** Blur scale, merged over Tailwind's (`{ glass: 18 }` to `backdrop-blur-glass`). */
   blurs?: Record<string, number>;
   /** Files to skip, globs relative to the package root. */
   ignore?: string[];

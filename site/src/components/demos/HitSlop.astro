@@ -175,8 +175,8 @@ const colors = ["#4c8dff", "#2fbf71", "#ffb020", "#ff5c8a", "#b46cf2"];
       for (const s of swatches(scene)) s.setAttribute("aria-checked", String(s === swatch));
     };
 
-    // Taps land 2–3px off a swatch's edge (it's 16px, 0–16), on alternating sides:
-    // outside the swatch, inside its 24px hit area (-4–20).
+    // Taps land 2 to 3px off a swatch's edge (it's 16px, from 0 to 16), on alternating sides:
+    // outside the swatch, inside its 24px hit area (from -4 to 20).
     const offsets = [
       [19, 8],
       [8, -3],

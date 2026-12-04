@@ -108,7 +108,7 @@ export interface Example {
 function load(file: string): Example {
   const rel = path.relative(root, file);
   const lines = readFileSync(file, "utf8").split("\n");
-  const newLine: number[] = []; // original line (1-based) → new line
+  const newLine: number[] = []; // original line (1-based) to new line
   const kept: string[] = [];
   lines.forEach((text, i) => {
     if (EXPECT.test(text)) return;
@@ -146,7 +146,7 @@ export interface LinterGroup {
   files: Example[];
 }
 
-/** Splits example files by the linter that checks them: stylesheets → Stylelint, the rest → Oxlint. */
+/** Splits example files by the linter that checks them: stylesheets to Stylelint, the rest to Oxlint. */
 export function byLinter(examples: Example[]): LinterGroup[] {
   const isCss = (e: Example) => /\.(css|scss)$/.test(e.name);
   const groups: LinterGroup[] = [

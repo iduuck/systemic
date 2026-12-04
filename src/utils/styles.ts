@@ -218,7 +218,7 @@ export function styleEntries(object: ESTree.ObjectExpression, out: StyleEntry[] 
   return out;
 }
 
-/** `font-variant-numeric` → `fontVariantNumeric`; custom properties stay as they are. */
+/** `font-variant-numeric` to `fontVariantNumeric`; custom properties stay as they are. */
 export function toCamelCase(name: string): string {
   return name.startsWith("--") ? name : name.replace(/-([a-z])/g, (_, char: string) => char.toUpperCase());
 }

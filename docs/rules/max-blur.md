@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Suggestion | `warn` | yes (`warning`, autofix) |
 
-`filter: blur()` and `backdrop-filter: blur()` get expensive fast as the radius grows, especially in Safari, over large areas (full-screen overlays, sticky headers) and while animating. Keep blur radii at or under 20px. For softening a crossfade or reveal, 2–5px is enough.
+`filter: blur()` and `backdrop-filter: blur()` get expensive fast as the radius grows, especially in Safari, over large areas (full-screen overlays, sticky headers) and while animating. Keep blur radii at or under 20px. For softening a crossfade or reveal, 2 to 5px is enough.
 
 ```tsx
 <div className="fixed inset-0 backdrop-blur-2xl" />   // reported: 40px
@@ -29,6 +29,6 @@ In CSS (Stylelint): `filter`, `backdrop-filter`, `-webkit-backdrop-filter` and `
 | Option | Default |
 | --- | --- |
 | `limits` | `{ filter: 20, backdrop: 20 }`: max radius in px |
-| `blurs` | Tailwind's scale (`xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 24, `2xl` 40, `3xl` 64); merged, e.g. `{ "glass": 18 }` |
+| `blurs` | Tailwind's scale (`xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 24, `2xl` 40, `3xl` 64); merged, for example `{ "glass": 18 }` |
 | `ignore` | `[]`: file globs relative to the nearest `package.json` (Oxlint only); see [monorepos](https://systomic.dev/configuration#ignoring-files) |
 | `attributes`, `callees` | see [styling](../styling.md) |

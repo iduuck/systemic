@@ -23,7 +23,7 @@ import { DEFAULT_STYLE_ATTRIBUTES, type StyleOptions, StyleResolver, propertyKey
 interface Options extends ClassOptions, StyleOptions {
   /** Max duration in ms per category, merged over the defaults. */
   limits?: Partial<Record<DurationCategory, number>>;
-  /** Component, variable or class names → category, for names the defaults don't recognize. */
+  /** Component, variable or class names to category, for names the defaults don't recognize. */
   components?: Record<string, DurationCategory>;
   /** Files where longer animations are fine (marketing pages, onboarding), globs relative to the package root. */
   ignore?: string[];

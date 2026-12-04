@@ -114,7 +114,7 @@ const rule = ruleById.get("focus-visible")!;
         const button = event.target as HTMLElement;
         const ringShown = isBefore || button.matches(":focus-visible");
         const how = pointer ? "mouse click" : "keyboard";
-        status.textContent = `${how} → ${ringShown ? "ring shown" : "no ring"}`;
+        status.textContent = `${how}, ${ringShown ? "ring shown" : "no ring"}`;
         // A ring on a mouse click is the problem; a ring for the keyboard is the point.
         status.dataset.state = pointer && ringShown ? "bad" : "good";
         pointer = false;

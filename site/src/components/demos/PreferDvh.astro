@@ -246,7 +246,7 @@ const rule = ruleById.get("prefer-dvh")!;
       for (const phone of phones) phone.dataset.toolbars = state;
     };
 
-    // Toolbars shown (the cut-off state) → hidden, as after a scroll → shown again.
+    // Toolbars shown (the cut-off state), hidden as after a scroll, then shown again.
     const loop = () => {
       clear();
       set("shown");

@@ -66,7 +66,7 @@ type Accept = (target: string) => string | null;
 
 /**
  * Resolve one `exports` target with the given conditions. `*` in the target is replaced by `star`.
- * A condition whose file doesn't exist (e.g. `source` in a published package) falls through to the next one.
+ * A condition whose file doesn't exist (for example `source` in a published package) falls through to the next one.
  */
 function resolveTarget(target: unknown, conditions: string[], star: string | null, accept: Accept): string | null {
   if (typeof target === "string") return accept(star === null ? target : target.replaceAll("*", star));

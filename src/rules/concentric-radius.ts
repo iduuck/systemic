@@ -28,7 +28,7 @@ import { DEFAULT_STYLE_ATTRIBUTES, type StyleOptions, StyleResolver, propertyKey
 interface Options extends ClassOptions, StyleOptions {
   /** px per spacing step (`p-1`). Default `4`. */
   spacing?: number;
-  /** Radius scale, merged over Tailwind's (`{ "card": 14 }` → `rounded-card`). */
+  /** Radius scale, merged over Tailwind's (`{ "card": 14 }` to `rounded-card`). */
   radii?: Record<string, number>;
   /** Files to skip, globs relative to the package root. */
   ignore?: string[];

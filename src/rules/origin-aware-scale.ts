@@ -12,7 +12,7 @@ import { DEFAULT_STYLE_ATTRIBUTES, StyleResolver, staticStyleValue, styleEntries
 interface Options {
   /** Regex for JSX names of positioned overlay content. */
   overlayPattern?: string;
-  /** Extra component names that are positioned overlays (e.g. a design-system `Dropdown.Panel`). */
+  /** Extra component names that are positioned overlays (for example a design-system `Dropdown.Panel`). */
   overlays?: string[];
   /** ARIA roles of positioned overlays. */
   roles?: string[];
@@ -170,7 +170,7 @@ export default defineRule({
     };
     const SCALE_FN = /\bscale(3d|X|Y|Z)?\(/;
 
-    /** Local name → import source. */
+    /** Local name to import source. */
     const imports = new Map<string, string>();
     for (const statement of program.body) {
       if (statement.type !== "ImportDeclaration") continue;
@@ -361,7 +361,7 @@ export default defineRule({
         const className = variable ? `origin-(${variable})` : null;
         const hint = variable
           ? `\`var(${variable})\` (\`${className}\`)`
-          : "the side of the trigger, e.g. the popover library's origin variable (Radix `--radix-…-transform-origin`, Base UI `--transform-origin`)";
+          : "the side of the trigger, for example the popover library's origin variable (Radix `--radix-…-transform-origin`, Base UI `--transform-origin`)";
 
         const opening = node.openingElement;
         const classAttr = attribute(opening, "className") ?? attribute(found.overlay, "className");

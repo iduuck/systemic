@@ -21,7 +21,7 @@ inner radius = outer radius − padding − border
 
 > `rounded-md` is 6px, but its parent's corners are 12px with 4px of padding: a concentric inner radius is 12px − 4px = 8px. Use `rounded-lg`.
 
-The suggestion replaces the class (corner classes keep their corner: `rounded-t-md` → `rounded-t-sm`) or the style value.
+The suggestion replaces the class (corner classes keep their corner: `rounded-t-md` becomes `rounded-t-sm`) or the style value.
 
 ## What is compared
 
@@ -50,6 +50,6 @@ Child rules are compared with their parent rule in the same stylesheet: `.card >
 | Option | Default |
 | --- | --- |
 | `spacing` | `4`: px per spacing step (`p-1`) |
-| `radii` | Tailwind's scale; merged, e.g. `{ "card": 20 }` for `rounded-card` |
+| `radii` | Tailwind's scale; merged, for example `{ "card": 20 }` for `rounded-card` |
 | `ignore` | `[]`: file globs relative to the nearest `package.json` (Oxlint only); see [monorepos](https://systomic.dev/configuration#ignoring-files) |
 | `attributes`, `callees`, `styleAttributes` | see [styling](../styling.md) |

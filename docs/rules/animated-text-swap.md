@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Suggestion | `warn` | no |
 
-A label that changes in place (Copy → Copied, Save → Saving…) snaps to its new width: the button grows or shrinks in one frame and everything next to it shifts. Morphing the text animates the letters and the box together, so the change reads as a response instead of a layout jump.
+A label that changes in place (Copy becomes Copied, Save becomes Saving…) snaps to its new width: the button grows or shrinks in one frame and everything next to it shifts. Morphing the text animates the letters and the box together, so the change reads as a response instead of a layout jump.
 
 [Torph](https://torph.lochie.me) does this without dependencies, for React, Vue, Svelte and plain DOM. The rule suggests it but doesn't require it: any wrapper listed in `animatedWrappers` counts.
 

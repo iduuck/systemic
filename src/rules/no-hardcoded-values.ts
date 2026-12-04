@@ -8,7 +8,7 @@ import { DEFAULT_STYLE_ATTRIBUTES, type StyleOptions, StyleResolver, propertyKey
 interface Options extends ClassOptions, StyleOptions {
   /** px per spacing step (`p-1`). Default `4` (Tailwind's `--spacing: 0.25rem`). */
   spacing?: number;
-  /** Radius scale, merged over Tailwind's (`{ "card": 14 }` → `rounded-card`). Its names win over Tailwind's for the same value. */
+  /** Radius scale, merged over Tailwind's (`{ "card": 14 }` to `rounded-card`). Its names win over Tailwind's for the same value. */
   radii?: Record<string, number>;
   /** Font size scale, merged over Tailwind's. Its names win over Tailwind's for the same value. */
   fontSizes?: Record<string, number>;
@@ -18,9 +18,9 @@ interface Options extends ClassOptions, StyleOptions {
   lengths?: boolean;
   /** Report colors. Default `true`. */
   colors?: boolean;
-  /** Classes or values that are fine, e.g. `["h-[1px]", "#000"]`. `*` works as a wildcard. */
+  /** Classes or values that are fine, for example `["h-[1px]", "#000"]`. `*` works as a wildcard. */
   allow?: string[];
-  /** Files where hardcoded values are fine (globs relative to the package root), e.g. the design system itself. */
+  /** Files where hardcoded values are fine (globs relative to the package root), for example the design system itself. */
   ignore?: string[];
 }
 
@@ -67,7 +67,7 @@ const COLOR_PROPERTIES = new Set([
 const COLOR_KEYWORDS = new Set(["transparent", "currentcolor", "inherit", "initial", "unset", "revert", "none", "auto"]);
 const COLOR_ATTRIBUTES = new Set(["color", "fill", "stroke", "stopColor", "floodColor", "lightingColor", "bgcolor"]);
 
-/** `p-[12px]` → `{ prefix: "p", value: "12px" }`; arbitrary properties `[height:12px]` → `{ prefix: null }`. */
+/** `p-[12px]` to `{ prefix: "p", value: "12px" }`; arbitrary properties `[height:12px]` to `{ prefix: null }`. */
 function arbitrary(utility: string): { prefix: string | null; value: string } | null {
   const property = /^\[([a-z-]+):(.+)\]$/.exec(utility);
   if (property) return { prefix: null, value: (property[2] as string).replace(/_/g, " ") };

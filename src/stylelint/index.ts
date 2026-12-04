@@ -707,7 +707,7 @@ const interactiveCursor: Rule = (primary, secondary: { cursor?: "pointer" | "def
     return;
   }
   const mode = secondary?.cursor ?? "pointer";
-  /** Class compound without states (`.icon-button`) → its stateless rule, if any, and whether any of its rules sets a cursor. */
+  /** Class compound without states (`.icon-button`) to its stateless rule, if any, and whether any of its rules sets a cursor. */
   const controls = new Map<string, { rule: CssRule | null; cursor: boolean }>();
 
   root.walkRules((rule) => {
@@ -758,7 +758,7 @@ const selectNoneMessages = ruleMessages(INTERACTIVE_SELECT_NONE, {
 
 /**
  * The class in a compound that names a control other than a link, without a BEM modifier
- * (`.button--primary` → `.button`). Link text is content people copy, so `.nav-link` stays
+ * (`.button--primary` to `.button`). Link text is content people copy, so `.nav-link` stays
  * selectable; a class with another control word is a control: `.link-button`, `.btn-link`.
  */
 const selectNoneControl = (compound: string): string | null => {
@@ -771,7 +771,7 @@ const selectNoneControl = (compound: string): string | null => {
 /** Class selectors that name a control (`.icon-button`, `.tab-trigger`) need `user-select` in one of their rules. */
 const interactiveSelectNone: Rule = (primary) => (root, result) => {
   if (!validateOptions(result, INTERACTIVE_SELECT_NONE, { actual: primary })) return;
-  /** Class compound without states (`.icon-button`) → its stateless rule, if any, and whether any of its rules sets `user-select`. */
+  /** Class compound without states (`.icon-button`) to its stateless rule, if any, and whether any of its rules sets `user-select`. */
   const controls = new Map<string, { rule: CssRule | null; rank: number; userSelect: boolean }>();
   /** Rules with a selector that isn't a control (`.icon-button, .nav-link`): a fix there would reach it too. */
   const mixed = new Set<CssRule>();

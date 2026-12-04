@@ -4,7 +4,7 @@ import { fileMatches } from "../utils/files.ts";
 interface Options {
   /** Date libraries to report (package names, `*` globs). Replaces the default list. */
   libraries?: string[];
-  /** Libraries to allow from the list, e.g. while a migration is in progress. */
+  /** Libraries to allow from the list, for example while a migration is in progress. */
   allow?: string[];
   /** Files where the libraries are fine (globs relative to the package root). */
   ignore?: string[];

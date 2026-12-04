@@ -11,7 +11,7 @@ export const badgeLabels: Record<BadgeKind, string> = {
   "suggested-fix": "Suggested fix",
 };
 
-// 16×16 strokes, drawn at 11–12px.
+// 16×16 strokes, drawn at 11 to 12px.
 const WRENCH =
   '<path d="M9.9 2.4a3.5 3.5 0 0 0-3.55 4.73L2.6 10.9a1.4 1.4 0 0 0 2 2l3.77-3.77A3.5 3.5 0 0 0 13.1 5.6l-2.05 2.05-2.2-.5-.5-2.2 2.05-2.05a3.5 3.5 0 0 0-.5-.5Z"/>';
 

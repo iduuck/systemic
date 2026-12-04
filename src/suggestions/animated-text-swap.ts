@@ -1,7 +1,7 @@
 import { defineRule, type ESTree, type Node } from "@oxlint/plugins";
 
 interface Options {
-  /** Components that animate text changes, e.g. Torph's `TextMorph`. */
+  /** Components that animate text changes, for example Torph's `TextMorph`. */
   animatedWrappers?: string[];
   /** Also check `element.textContent = …` / `innerText` swaps in DOM scripts. */
   checkDom?: boolean;
@@ -33,7 +33,7 @@ function staticText(node: ESTree.Expression): string | null {
   return null;
 }
 
-/** Two different, non-empty static texts: a label that changes, e.g. `copied ? "Copied" : "Copy"`. */
+/** Two different, non-empty static texts: a label that changes, for example `copied ? "Copied" : "Copy"`. */
 function textSwap(node: ESTree.ConditionalExpression): [string, string] | null {
   const a = staticText(node.consequent);
   const b = staticText(node.alternate);
@@ -48,7 +48,7 @@ export default defineRule({
     type: "suggestion",
     docs: {
       url: "https://github.com/iduuck/systomic/blob/main/docs/rules/animated-text-swap.md",
-      description: "Suggest animating text that changes in place, e.g. a button label that turns from Copy into Copied.",
+      description: "Suggest animating text that changes in place, for example a button label that turns from Copy into Copied.",
     },
     messages: {
       jsx: "The label swaps from `{{ a }}` to `{{ b }}` without animation, so the button jumps to the new width. Consider morphing it with {{ wrappers }}.",

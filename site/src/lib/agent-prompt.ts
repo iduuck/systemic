@@ -17,7 +17,7 @@ The settings matter: with the wrong alias, packages or stylesheets, rules silent
    - how styles are written: Tailwind, CSS modules, global stylesheets, StyleX, inline styles; class helpers (cn, clsx, cva, tv)
    - UI and overlay libraries (Radix, Base UI, …), the icon library, the animation library, date libraries (date-fns, dayjs, moment, Luxon)
 
-2. Ask me about the settings before you write them. If you have a tool for asking questions with options (question cards, e.g. AskUserQuestion in Claude Code, request_user_input in Codex), use it; otherwise ask in chat, a few questions at a time. Put your recommendation first, based on what you found, and say why. Ask about:
+2. Ask me about the settings before you write them. If you have a tool for asking questions with options (question cards, for example AskUserQuestion in Claude Code, request_user_input in Codex), use it; otherwise ask in chat, a few questions at a time. Put your recommendation first, based on what you found, and say why. Ask about:
    - presets: recommended.json only, or also suggestions.json (good practice, warnings only)
    - Stylelint for .css/.scss files: yes or no (only if the project has stylesheets)
    - settings.systomic.alias: confirm the mapping you found (default { "@/": "src/" })

@@ -1,7 +1,7 @@
 @import "allo-font";
 
 /* ─── Tokens ─────────────────────────────────────────────────────────────
-   Allo is variable in weight, roundness (ROND 0–100) and optical size.
+   Allo is variable in weight, roundness (ROND 0 to 100) and optical size.
    Tune the voice of the whole site here. */
 :root {
   --font-sans: "Allo", ui-sans-serif, system-ui, sans-serif;
@@ -689,7 +689,7 @@ diffs-container.code-file {
   transform: rotate(180deg);
 }
 
-/* 0fr → 1fr animates the height without measuring it. */
+/* 0fr to 1fr animates the height without measuring it. */
 .agent-prompt-body {
   flex-basis: 100%;
   display: grid;

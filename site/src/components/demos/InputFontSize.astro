@@ -241,7 +241,7 @@ const rule = ruleById.get("input-font-size")!;
       phone.dataset.state = "focus";
     };
 
-    // Idle → tap both fields → hold (zoomed stays zoomed) → reset → again.
+    // Idle, then tap both fields, then hold (zoomed stays zoomed), then reset, then again.
     const loop = () => {
       clear();
       reset();

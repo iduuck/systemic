@@ -15,11 +15,11 @@ import { DEFAULT_STYLE_ATTRIBUTES, propertyKey, StyleResolver, staticStyleValue,
 interface Options {
   /** Regex for components that render a text field (their `className` / `style` overrides are checked). */
   componentPattern?: string;
-  /** Theme font sizes in px, e.g. `{ "body": 16, "caption": 12 }` for `text-body`. */
+  /** Theme font sizes in px, for example `{ "body": 16, "caption": 12 }` for `text-body`. */
   fontSizes?: Record<string, number>;
   /** Min-width breakpoint names. */
   breakpoints?: string[];
-  /** Breakpoint used in the quick-fix: `text-sm` → `text-base md:text-sm`. */
+  /** Breakpoint used in the quick-fix: `text-sm` to `text-base md:text-sm`. */
   desktopBreakpoint?: string;
   attributes?: string[];
   callees?: string[];
