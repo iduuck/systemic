@@ -898,7 +898,7 @@ const preferTransition: Rule = (primary) => (root, result) => {
       if (variant) {
         if (modifiers.some(sameVariants)) continue;
       } else {
-        if (!selectorState || declared || loopsAfter || modifiers.some((modifier) => modifier.variants.length === 0)) continue;
+        if (!selectorState || declared || loopsAfter || modifiers.some(sameVariants)) continue;
       }
       report({
         ruleName: PREFER_TRANSITION,

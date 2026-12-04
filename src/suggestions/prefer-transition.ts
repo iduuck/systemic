@@ -175,6 +175,16 @@ export default defineRule({
       return [node];
     }
 
+    /** A later `animation` / `animationName` in the same object sets the names instead (and is checked on its own). */
+    function overridden(property: ESTree.ObjectProperty): boolean {
+      const object = property.parent as ESTree.Node | undefined;
+      if (object?.type !== "ObjectExpression") return false;
+      return object.properties.slice(object.properties.indexOf(property) + 1).some((sibling) => {
+        const key = sibling.type === "Property" ? propertyKey(sibling) : null;
+        return key !== null && ANIMATION_PROPERTIES.has(toCamelCase(key));
+      });
+    }
+
     /** The first state test in a chain of conditionals: `reducedMotion ? "none" : open ? "in" : "out"` gives `open`. */
     function stateTestOf(node: ESTree.Node): string | null {
       if (node.type === "ParenthesizedExpression") return stateTestOf(node.expression);
@@ -236,6 +246,7 @@ export default defineRule({
         const name = toCamelCase(key);
         if (!ANIMATION_PROPERTIES.has(name)) return;
         if (!styles.inStyleContext(context, node, styleAttributes)) return;
+        if (overridden(node)) return;
         checkAnimation(node, name);
       },
     };

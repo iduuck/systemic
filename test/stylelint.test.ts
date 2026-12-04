@@ -444,6 +444,7 @@ describe("systomic/prefer-transition (stylelint)", () => {
       ".dot[data-closed] { @apply animate-in repeat-infinite; }",
       ".dot { @apply data-[state=open]:animate-in data-[state=open]:repeat-infinite; }",
       ".dot { @apply data-[state=open]:animate-in repeat-infinite; }",
+      ".drawer[data-state=open] { @apply md:animate-in md:repeat-infinite; }",
       ".dot[data-expanded] { @apply animate-fade; animation: fade 1s infinite; }",
       "dialog[open] { animation: dialog-in 200ms; }",
       "[popover]:popover-open { animation: pop-in 150ms; }",

@@ -35,6 +35,8 @@ ruleTester.run("prefer-transition", rule, {
     `<div className="data-[state=open]:animate-in repeat-infinite" />`,
     `<div className={open ? "animate-wiggle animate-infinite" : ""} />`,
     `<div className={cn(open && "animate-pulse-ring", "repeat-infinite")} />`,
+    // A later animationName turns it off.
+    `<aside style={open ? { animation: "drawer-in 300ms", animationName: "none" } : {}} />`,
     `<div className={cn(defaultOpen ? "animate-in" : "", openDelay > 0 && "animate-in", openOnHover && "animate-in", ticket.closedAt && "animate-in")} />`,
     // Native open state: a mount animation.
     `<details className="open:animate-in open:fade-in" />`,
@@ -109,6 +111,11 @@ ruleTester.run("prefer-transition", rule, {
       // A loop modifier under another variant doesn't make the open / closed animations loop.
       code: `<div className="data-[state=open]:animate-in data-[state=closed]:animate-out hover:animate-infinite" />`,
       errors: [{ messageId: "preferTransition" }, { messageId: "preferTransition" }],
+    },
+    {
+      // One report per style object: the last animation property sets the names.
+      code: `<aside style={open ? { animation: "drawer-in 300ms", animationName: "drawer-in" } : {}} />`,
+      errors: [{ messageId: "preferTransition", data: { found: 'animationName: "drawer-in"', trigger: "`open`" } }],
     },
     {
       // A reduced-motion guard around the state condition.
