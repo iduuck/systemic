@@ -9,7 +9,7 @@
 A positioned overlay that scales in should grow out of its trigger, not out of its own center. The rule reports scale animations on overlays that don't set `transform-origin`.
 
 ```tsx
-<DropdownMenu.Content className="data-[state=open]:zoom-in-95" />
+<DropdownMenu.Content className="transition-transform data-[state=closed]:scale-95 data-[state=open]:scale-100" />
 //                    add origin-(--radix-dropdown-menu-content-transform-origin)
 ```
 
