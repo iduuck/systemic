@@ -16,6 +16,14 @@ interface Options {
  */
 const QUERY_HOOK = /^use(\w*Query|SWR\w*|Fetch\w*)$/;
 const DEFAULT_LOADING = "^(is|show)?(Initial)?(Loading|Pending|Fetching)$|^is\\w+(Loading|Pending)$|^(loading|pending|fetching)$";
+/**
+ * Properties that mark a variable as a query result object (`query.isError`), not the data. Of these, only `data`, `status` and
+ * `isSuccess` (plus loading flags) are known while loading; error state is also falsy after a success, so it doesn't gate content.
+ */
+const RESULT_PROPERTY =
+  /^(data|isLoading|isPending|isFetching|isSuccess|status|error|isError|failureReason|failureCount|isLoadingError|isRefetchError|errorUpdatedAt|errorUpdateCount)$/;
+/** Statuses a loading check compares against; `status === "error"` gates error UI, not content. */
+const LOADING_STATUS = new Set(["pending", "success"]);
 /** Overlays popping in don't shift the layout (and `no-conditional-overlay` covers them). */
 const OVERLAY = /(Dialog|Sheet|Drawer|Modal|Popover|Tooltip|Toast|Toaster|Menu)(\.\w+)?$/;
 
@@ -156,7 +164,7 @@ export default defineRule({
           }
         }
       }
-      if (node.type === "MemberExpression" && node.object.type === "Identifier" && !node.computed && node.property.type === "Identifier" && /^(data|isLoading|isPending|isFetching|isSuccess|isError|status|error)$/.test(node.property.name)) {
+      if (node.type === "MemberExpression" && node.object.type === "Identifier" && !node.computed && node.property.type === "Identifier" && RESULT_PROPERTY.test(node.property.name)) {
         memberAccessed.add(node.object.name);
       }
       for (const [key, value] of Object.entries(node)) {
@@ -188,7 +196,7 @@ export default defineRule({
           if (object?.type === "Identifier" && results.has(object.name) && memberAccessed.has(object.name)) {
             if (property === "data") return undefined;
             if (property === "status") return "pending";
-            if (property === "isSuccess" || property === "isError") return false;
+            if (property === "isSuccess") return false;
           }
           const base = evaluate(object);
           if (base === undefined || base === null) return undefined;
@@ -219,14 +227,14 @@ export default defineRule({
           if (!["===", "!==", "==", "!="].includes(node.operator)) return UNKNOWN;
           const left = evaluate(node.left as ESTree.Node);
           const right = evaluate(node.right as ESTree.Node);
-          // Only presence (`=== undefined`, `== null`) and status (`=== "pending"`) checks; `data?.length === 0` is an empty state.
+          // Only presence (`=== undefined`, `== null`) and status (`=== "pending"`, `=== "success"`) checks; `data?.length === 0` is an empty state.
           const presence = (value: Value) => value === undefined || value === null;
           const status = (value: Value) => typeof value === "string";
           if (left === UNKNOWN || right === UNKNOWN) return UNKNOWN;
           let equal: boolean;
           if (presence(left) && presence(right)) equal = node.operator.length === 3 ? left === right : true;
           else if ((presence(left) && right === TRUTHY) || (presence(right) && left === TRUTHY)) equal = false;
-          else if (status(left) && status(right)) equal = left === right;
+          else if (status(left) && status(right) && LOADING_STATUS.has(left as string) && LOADING_STATUS.has(right as string)) equal = left === right;
           else return UNKNOWN;
           return node.operator.startsWith("!") ? !equal : equal;
         }
