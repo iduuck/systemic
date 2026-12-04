@@ -115,6 +115,8 @@ ruleTester.run("hit-slop (stylesheets)", hitSlop, {
     // The later rule in the stylesheet wins, whatever the order in `className`.
     { filename, code: hitCases + `<button className="relative size-4 flat-hit wide-hit" />`, errors: [{ messageId: "tooSmall" }] },
     { filename, code: hitCases + `<button className="relative size-4 wide-hit flat-hit" />`, errors: [{ messageId: "tooSmall" }] },
+    // Across stylesheets, the one imported later wins, whatever the order in `className`.
+    { filename, code: hitCases + `import "./hit-order.css";\n<button className="relative size-4 flat-later wide-hit" />`, errors: [{ messageId: "tooSmall" }] },
     // A plain rule after the `@utility` overrides it.
     { filename, code: hitCases + `<button className="size-4 utility-hit" />`, errors: [{ messageId: "tooSmall" }] },
     // Only inside `@media`: not the base style.

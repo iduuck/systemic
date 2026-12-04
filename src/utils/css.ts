@@ -226,18 +226,22 @@ export class CssLookup {
   private readonly modules = new Map<string, string>();
   /** Global stylesheets for this file. */
   private readonly globals: string[] = [];
+  /** Stylesheet → cascade rank: `settings.systomic.stylesheets` (app-wide, loaded first), then imports in source order. */
+  private readonly ranks = new Map<string, number>();
   private readonly context: Context;
 
   constructor(context: Context) {
     this.context = context;
     const module = currentModule(context);
     const settings = resolveSettings(context);
+    const imported: string[] = [];
     for (const statement of module.program.body) {
       if (statement.type !== "ImportDeclaration") continue;
       const source = statement.source.value;
       if (!STYLESHEET.test(source)) continue;
       const file = resolveImport(context.filename, source, settings);
       if (!file) continue;
+      imported.push(file);
       const local = statement.specifiers.find((specifier) => specifier.type !== "ImportSpecifier")?.local.name;
       if (CSS_MODULE.test(source) && local) this.modules.set(local, file);
       else this.globals.push(file);
@@ -248,6 +252,9 @@ export class CssLookup {
       for (const pattern of stylesheets) {
         for (const match of globSync(pattern, { cwd: root })) this.globals.push(path.resolve(root, match));
       }
+    }
+    for (const file of [...this.globals.filter((file) => !imported.includes(file)), ...imported]) {
+      if (!this.ranks.has(file)) this.ranks.set(file, this.ranks.size);
     }
   }
 
@@ -326,12 +333,8 @@ export class CssLookup {
 
     const animationNames = new Set<string>();
     const sheets = new Set<Sheet>();
-    /** Cascade order: stylesheets in the order they're first used, then source position within each. */
-    const ranks = new Map<string, number>();
-    const order = (file: string, offset: number) => {
-      if (!ranks.has(file)) ranks.set(file, ranks.size);
-      return (ranks.get(file) as number) * 2 ** 32 + offset;
-    };
+    /** Cascade order: the stylesheet's rank, then the source position within it. */
+    const order = (file: string, offset: number) => (this.ranks.get(file) ?? this.ranks.size) * 2 ** 32 + offset;
     for (const { file, name, fromModule } of lookups) {
       const sheet = loadSheet(file);
       if (!sheet) continue;
