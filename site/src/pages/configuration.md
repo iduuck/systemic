@@ -50,13 +50,18 @@ Every rule page lists its options at the end. Pass them as the second item:
 
 ```jsonc
 "rules": {
-  "systomic/focus-visible": ["error", { "callees": ["cn", "cva", "sx"] }],
-  "systomic/no-hardcoded-values": ["warn", { "attributes": ["className", "contentClassName"], "callees": ["cn", "cva", "sx"] }],
-  "systomic/tabular-nums": ["warn", { "attributes": ["className", "contentClassName"], "callees": ["cn", "cva", "sx"] }]
+  // Each list replaces the default, so repeat the defaults you still want next to your own helper (`sx`).
+  "systomic/focus-visible": ["error", {
+    "callees": ["cn", "clsx", "cx", "classnames", "twMerge", "twJoin", "cva", "tv", "sx"]
+  }],
+  "systomic/no-hardcoded-values": ["warn", {
+    "attributes": ["className", "class", "contentClassName"],
+    "callees": ["cn", "clsx", "cx", "classnames", "twMerge", "twJoin", "cva", "tv", "sx"]
+  }]
 }
 ```
 
-Options replace the default list, they don't extend it. Each rule validates its options, so a rule that doesn't accept one fails the Oxlint run with a config error:
+A list replaces the default, it doesn't extend it: `"callees": ["sx"]` alone stops reading `cn(…)`. Each rule validates its options, so a rule that doesn't accept one fails the Oxlint run with a config error:
 
 | Option | Accepted by |
 | --- | --- |
