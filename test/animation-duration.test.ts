@@ -40,6 +40,9 @@ ruleTester.run("animation-duration", rule, {
     `<div className="duration-(--duration-slow) delay-700" />`,
     `<div style={{ transition: "opacity 200ms ease 600ms" }} />`,
     `<div style={{ animation: "pulse 2s infinite" }} />`,
+    `<div style={{ animationDuration: "2s", animationIterationCount: "infinite" }} />`,
+    `<div style={{ "animation-duration": "2s", "animation-iteration-count": "infinite" }} />`,
+    stylex + `const pulse = stylex.keyframes({}); const styles = stylex.create({ root: { animationDuration: "2s", animationIterationCount: "infinite", animationName: pulse } });`,
     // Modal by its component, variable or role.
     `function DialogContent() { return <div className="duration-500" />; }`,
     `const sheetVariants = cva("transition duration-500");`,
@@ -102,6 +105,11 @@ ruleTester.run("animation-duration", rule, {
         { messageId: "tooLong", data: { found: 'transitionDuration: "300ms"', ms: "300ms", label: "Tooltips", limit: "200" } },
         { messageId: "tooLong", data: { found: 'transitionDuration: "200ms"', ms: "200ms", label: "Press feedback", limit: "160" } },
       ],
+    },
+    // A finite iteration count is still a UI animation.
+    {
+      code: `<div style={{ animationDuration: "2s", animationIterationCount: 2 }} />`,
+      errors: [{ messageId: "tooLong", data: { found: 'animationDuration: "2s"', ms: "2000ms", label: "UI animations", limit: "300" } }],
     },
     // Motion (seconds), including variables and nested transitions.
     {

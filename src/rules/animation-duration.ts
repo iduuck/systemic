@@ -1,15 +1,18 @@
 import { defineRule, type ESTree, type Fixer, type Node } from "@oxlint/plugins";
 import { type ClassOptions, classLoc, classVisitor, formatClass, replaceClassFix, splitClasses } from "../utils/classes.ts";
 import {
+  ANIMATION_DURATION_PROPERTY,
   CATEGORY_LABELS,
   DEFAULT_LIMITS,
   DURATION_PROPERTIES,
   type DurationCategory,
+  ITERATION_COUNT_PROPERTY,
   LOOPING_CLASS,
   categoryOfName,
   categoryOfRole,
   durationsOf,
   formatMs,
+  loopsForever,
   tailwindDuration,
 } from "../utils/durations.ts";
 import { fileMatches } from "../utils/files.ts";
@@ -207,6 +210,18 @@ export default defineRule({
       }
     }
 
+    /** `animationIterationCount: "infinite"` next to the duration: a loop, not a UI animation. */
+    function loopsInObject(node: ESTree.ObjectProperty): boolean {
+      const parent = (node as ESTree.Node & { parent?: ESTree.Node }).parent;
+      if (parent?.type !== "ObjectExpression") return false;
+      return parent.properties.some((sibling) => {
+        const key = propertyKey(sibling);
+        if (sibling.type !== "Property" || !key || !ITERATION_COUNT_PROPERTY.test(toCamelCase(key))) return false;
+        const value = staticStyleValue(sibling.value as ESTree.Node);
+        return value !== null && loopsForever(value);
+      });
+    }
+
     return {
       ...classes,
       Property(node: ESTree.ObjectProperty) {
@@ -215,6 +230,7 @@ export default defineRule({
         const property = toCamelCase(key);
         if (!DURATION_PROPERTIES.test(property)) return;
         if (!styles.inStyleContext(context, node, styleAttributes)) return;
+        if (ANIMATION_DURATION_PROPERTY.test(property) && loopsInObject(node)) return;
         const ancestors = context.sourceCode.getAncestors(node as Node) as unknown as ESTree.Node[];
         const press = ancestors.some((ancestor) => ancestor.type === "Property" && propertyKey(ancestor as ESTree.ObjectProperty) === ":active");
         checkLeaves(property, node.value, press);

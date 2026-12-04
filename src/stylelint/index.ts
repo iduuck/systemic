@@ -3,14 +3,17 @@ import stylelint, { type Rule } from "stylelint";
 import { formatClass, parseClass } from "../utils/classes.ts";
 import { indexSheet, insideConditionalAtRule, resolveSelector, type SheetRule } from "../utils/css.ts";
 import {
+  ANIMATION_DURATION_PROPERTY,
   CATEGORY_LABELS,
   DEFAULT_LIMITS,
   type DurationCategory,
+  ITERATION_COUNT_PROPERTY,
   LOOPING_CLASS,
   categoryOfName,
   durationsOf,
   kebabName,
   formatMs,
+  loopsForever,
   tailwindDuration,
 } from "../utils/durations.ts";
 import { cssLengthToPx, fontShorthandSize, mobileFontSize } from "../utils/font-size.ts";
@@ -324,6 +327,13 @@ function categoryOfSelectors(selectors: string[]): DurationCategory {
   return "default";
 }
 
+/** `animation-iteration-count: infinite` in the same rule: a loop, not a UI animation. */
+function loopsInRule(decl: Declaration): boolean {
+  return (decl.parent?.nodes ?? []).some(
+    (sibling) => sibling.type === "decl" && ITERATION_COUNT_PROPERTY.test(sibling.prop) && loopsForever(sibling.value),
+  );
+}
+
 /** Durations per selector: `.dialog` up to 500ms, `.tooltip` 200ms, `:active` 160ms, the rest 300ms. */
 const animationDuration: Rule = (primary, secondary: { limits?: Partial<Record<DurationCategory, number>> } = {}) => (root, result) => {
   if (
@@ -343,6 +353,7 @@ const animationDuration: Rule = (primary, secondary: { limits?: Partial<Record<D
     report({ ruleName: ANIMATION_DURATION, result, node, word, message: durationMessages.rejected(found, ms, CATEGORY_LABELS[category], limit) });
   };
   root.walkDecls(CSS_DURATION_PROPERTIES, (decl) => {
+    if (ANIMATION_DURATION_PROPERTY.test(decl.prop) && loopsInRule(decl)) return;
     for (const duration of durationsOf(decl.prop, decl.value)) check(decl, `${decl.prop}: ${decl.value}`, duration.ms, duration.raw);
   });
   root.walkAtRules("apply", (atRule) => {

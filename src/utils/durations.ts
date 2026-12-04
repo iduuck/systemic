@@ -113,6 +113,15 @@ function splitTopLevel(value: string): string[] {
 
 export const DURATION_PROPERTIES = /^(transition|transition-duration|animation|animation-duration|transitionDuration|animationDuration)$/;
 
+/** `animation-duration` (any casing): longhand durations that `animation-iteration-count: infinite` turns into loops. */
+export const ANIMATION_DURATION_PROPERTY = /^(animation-duration|animationDuration)$/;
+export const ITERATION_COUNT_PROPERTY = /^(animation-iteration-count|animationIterationCount)$/;
+
+/** `infinite` as an `animation-iteration-count` value: the animation loops (spinners, pulses). */
+export function loopsForever(iterationCount: string): boolean {
+  return /\binfinite\b/i.test(iterationCount);
+}
+
 /** Tailwind `duration-*` in ms: `duration-500`, `duration-[0.5s]`. `null` for tokens (`duration-(--x)`) and non-durations. */
 export function tailwindDuration(utility: string): number | null {
   const match = /^duration-(\d+|\[[^\]]+\])$/.exec(utility);

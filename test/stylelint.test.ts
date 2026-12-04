@@ -115,11 +115,14 @@ describe("systomic/animation-duration (stylelint)", () => {
       ".spinner { animation: spin 1s linear infinite; }",
       ".menu { @apply transition duration-300; }",
       ":root { --duration-slow: 800ms; }",
+      ".pulse { animation-duration: 2s; animation-iteration-count: infinite; }",
+      ".twice { animation-duration: 2s; animation-iteration-count: 2; }",
     ].join("\n");
     expect((await lint(code)).warnings).toEqual([
       "2:systomic/animation-duration:warning",
       "4:systomic/animation-duration:warning",
       "5:systomic/animation-duration:warning",
+      "11:systomic/animation-duration:warning",
       "8:systomic/animation-duration:warning",
     ]);
   });
