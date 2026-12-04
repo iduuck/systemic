@@ -36,7 +36,7 @@ Rules that fix strings (`focus-visible`, `prefer-dvh`) report them where they ar
 }
 ```
 
-CSS modules and imported stylesheets are found automatically. Plain CSS and SCSS are parsed (nesting is resolved). For an element, the rules read the declarations of its classes, the `@keyframes` they use and their `@apply`'d utilities. A declaration counts as a state (like a variant) when the selector adds anything to the class (`.menu[data-state=closed]`, `.icon:active`) or sits in `@media` / `@starting-style`.
+CSS modules and imported stylesheets are found automatically. Plain CSS and SCSS are parsed (nesting is resolved, and a Tailwind v4 `@utility touch-hitbox { … }` counts as `.touch-hitbox`). For an element, the rules read the declarations of its classes, the `@keyframes` they use and their `@apply`'d utilities. A declaration counts as a state (like a variant) when the selector adds anything to the class (`.menu[data-state=closed]`, `.icon:active`) or sits in `@media` / `@starting-style`.
 
 ## Stylelint
 

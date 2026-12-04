@@ -1,0 +1,38 @@
+/* Tailwind v4 utilities that grow the hit area with a negative-inset pseudo-element. */
+@utility touch-hitbox {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+}
+
+@utility touch-hitbox-sm {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+  }
+}
+
+@utility hitbox-loose {
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+}
+
+@utility hitbox-applied {
+  @apply relative after:absolute after:-inset-2;
+}
+
+@media (hover: none) {
+  .touch-only-hitbox::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+}

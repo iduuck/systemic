@@ -1,5 +1,6 @@
 import path from "node:path";
 import componentOverrides from "../src/rules/component-overrides.ts";
+import hitSlop from "../src/rules/hit-slop.ts";
 import originAwareScale from "../src/rules/origin-aware-scale.ts";
 import tabularNums from "../src/rules/tabular-nums.ts";
 import { ruleTester } from "./rule-tester.ts";
@@ -67,5 +68,44 @@ ruleTester.run("component-overrides (stylesheets)", componentOverrides, {
       code: ds + menu + `<Button className={cn(styles.applied, "mt-4")} />`,
       errors: [{ messageId: "classNotAllowed", data: { component: "Button", allowed: "`placement`", found: ".applied { @apply rounded-full }" } }],
     },
+  ],
+});
+
+const hitArea = { systomic: { stylesheets: ["src/styles/hit-area.css"] } };
+const tapTarget = `import "./tap-target.css";\n`;
+
+ruleTester.run("hit-slop (stylesheets)", hitSlop, {
+  valid: [
+    // `@utility` with a negative-inset pseudo-element, from the Tailwind entry: 16 + 2 × 8 = 32.
+    { filename, code: `<button className="size-4 touch-hitbox" />`, settings: hitArea },
+    { filename, code: `<button className="size-4 hitbox-applied" />`, settings: hitArea },
+    // A plain class in an imported stylesheet: 12 + 2 × 6 = 24.
+    { filename, code: tapTarget + `<button className="size-3 tap-target" />` },
+    // `@apply` of a class from `hitAreaClasses`.
+    { filename, code: tapTarget + `<button className="size-4 tap" />`, options: [{ hitAreaClasses: { "touch-hitbox": 4 } }] },
+    // Sizes from stylesheets are left to Stylelint.
+    { filename, code: tapTarget + `<button className="tiny-target" />` },
+  ],
+  invalid: [
+    // The stylesheet isn't configured or imported.
+    { filename, code: `<button className="size-4 touch-hitbox" />`, errors: [{ messageId: "missing" }] },
+    // `@apply` of a class that isn't in `hitAreaClasses`.
+    { filename, code: tapTarget + `<button className="size-4 tap" />`, errors: [{ messageId: "missing" }] },
+    // 16 + 2 × 2 = 20.
+    {
+      filename,
+      code: `<button className="size-4 touch-hitbox-sm" />`,
+      settings: hitArea,
+      errors: [{ messageId: "tooSmall", data: { name: "button", size: "16×16px", area: "20×20px", min: "24", replacement: "after:-inset-1" } }],
+    },
+    // Enough, but the utility doesn't position the element.
+    {
+      filename,
+      code: `<button className="size-3 hitbox-loose" />`,
+      settings: hitArea,
+      errors: [{ messageId: "notPositioned", suggestions: [{ messageId: "add", data: { replacement: "relative" }, output: `<button className="size-3 hitbox-loose relative" />` }] }],
+    },
+    // Only inside `@media`: not the base style.
+    { filename, code: `<button className="relative size-4 touch-only-hitbox" />`, settings: hitArea, errors: [{ messageId: "missing" }] },
   ],
 });

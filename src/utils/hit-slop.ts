@@ -70,8 +70,21 @@ function spacingValue(token: ClassToken, value: string, spacing: number): number
   return token.negative ? -px : px;
 }
 
-/** Apply classes: base sizes and position, and `after:` / `before:` utilities. */
-export function applyClasses(target: Target, tokens: ClassToken[], spacing: number): Target {
+/**
+ * A custom utility that grows the hit area by `px` on each side, like Tailwind v4's
+ * `@utility touch-hitbox { position: relative; &::after { position: absolute; inset: -8px } }`.
+ * It takes the free pseudo-element and positions the element.
+ */
+export function applyHitAreaClass(target: Target, px: number, source: string): Target {
+  const pseudo = target.pseudos[freePseudo(target) ?? "after"];
+  target.positioned = true;
+  Object.assign(pseudo, { used: true, absolute: true, top: -px, right: -px, bottom: -px, left: -px });
+  pseudo.source.push(source);
+  return target;
+}
+
+/** Apply classes: base sizes and position, `after:` / `before:` utilities, and custom hit area classes (class → px per side). */
+export function applyClasses(target: Target, tokens: ClassToken[], spacing: number, hitAreaClasses: Record<string, number> = {}): Target {
   for (const token of tokens) {
     const variant = token.variants.length === 1 ? token.variants[0] : token.variants.length === 0 ? null : undefined;
     if (variant === undefined) {
@@ -83,6 +96,8 @@ export function applyClasses(target: Target, tokens: ClassToken[], spacing: numb
     const sized = /^(size|w|h)-(.+)$/.exec(token.utility);
     if (variant === null) {
       if (POSITIONED.has(token.utility)) target.positioned = true;
+      const slop = Object.hasOwn(hitAreaClasses, token.utility) && !token.negative ? hitAreaClasses[token.utility] : undefined;
+      if (slop !== undefined) applyHitAreaClass(target, slop, token.raw);
       if (sized && !token.negative) {
         const px = spacingValue(token, sized[2] as string, spacing);
         if (sized[1] !== "h") target.width = px;

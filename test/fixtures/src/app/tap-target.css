@@ -1,0 +1,15 @@
+.tap-target {
+  position: relative;
+}
+.tap-target::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.tiny-target {
+  width: 8px;
+  height: 8px;
+}
+.tap {
+  @apply touch-hitbox;
+}

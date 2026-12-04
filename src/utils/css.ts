@@ -38,7 +38,8 @@ export interface SheetRule {
   /** The `@apply` at-rules, for reporting from Stylelint. */
   applyNodes: AtRule[];
   line: number;
-  node: Rule;
+  /** The rule, or the `@utility` at-rule. */
+  node: Rule | AtRule;
 }
 
 export interface Sheet {
@@ -54,8 +55,16 @@ const CSS_MODULE = /\.module\.(css|scss)$/;
 const STYLESHEET = /\.(css|scss)$/;
 const sheetCache = new Map<string, { mtimeMs: number; sheet: Sheet | null }>();
 
+/** Tailwind v4 `@utility touch-hitbox { … }` as the class it defines (`.touch-hitbox`); `null` for functional utilities (`tab-*`). */
+export function utilitySelector(atRule: AtRule): string | null {
+  const name = atRule.params.trim();
+  return /^[\w-]+$/.test(name) ? `.${name}` : null;
+}
+
 export function resolveSelector(rule: Rule): string {
   const parent = rule.parent as ChildNode | undefined;
+  const utility = parent?.type === "atrule" && (parent as AtRule).name === "utility" ? utilitySelector(parent as AtRule) : null;
+  if (utility) return rule.selector.split(",").map((part) => (part.includes("&") ? part.replaceAll("&", utility) : `${utility} ${part.trim()}`)).join(",");
   if (parent?.type !== "rule") return rule.selector;
   const parentSelector = resolveSelector(parent as Rule);
   return rule.selector
@@ -73,33 +82,41 @@ export function insideConditionalAtRule(node: ChildNode): boolean {
   return false;
 }
 
-/** Index a parsed stylesheet: flattened rules (nesting resolved), keyframes and rules by class name. */
+/** A rule (or `@utility`) with its own declarations and `@apply`'d utilities. */
+function sheetRule(node: Rule | AtRule, selector: string, file: string): SheetRule {
+  const conditional = insideConditionalAtRule(node);
+  const line = node.source?.start?.line ?? 0;
+  const entry: SheetRule = { selector, conditional, declarations: [], applied: [], applyNodes: [], line, node };
+  for (const child of node.nodes ?? []) {
+    if (child.type === "decl") {
+      entry.declarations.push({
+        prop: toCamelCase(child.prop),
+        value: child.value,
+        conditional,
+        selector,
+        file,
+        line: child.source?.start?.line ?? line,
+        node: child,
+      });
+    } else if (child.type === "atrule" && child.name === "apply") {
+      entry.applied.push(...child.params.split(/\s+/).filter(Boolean));
+      entry.applyNodes.push(child);
+    }
+  }
+  return entry;
+}
+
+/** Index a parsed stylesheet: flattened rules (nesting and `@utility` resolved), keyframes and rules by class name. */
 export function indexSheet(root: Root, file: string): Sheet {
   const rules: SheetRule[] = [];
   const keyframes = new Map<string, CssDeclaration[]>();
   root.walkRules((rule) => {
     if (rule.parent?.type === "atrule" && (rule.parent as AtRule).name.endsWith("keyframes")) return;
-    const selector = resolveSelector(rule);
-    const conditional = insideConditionalAtRule(rule);
-    const line = rule.source?.start?.line ?? 0;
-    const entry: SheetRule = { selector, conditional, declarations: [], applied: [], applyNodes: [], line, node: rule };
-    for (const child of rule.nodes) {
-      if (child.type === "decl") {
-        entry.declarations.push({
-          prop: toCamelCase(child.prop),
-          value: child.value,
-          conditional,
-          selector,
-          file,
-          line: child.source?.start?.line ?? line,
-          node: child,
-        });
-      } else if (child.type === "atrule" && child.name === "apply") {
-        entry.applied.push(...child.params.split(/\s+/).filter(Boolean));
-        entry.applyNodes.push(child);
-      }
-    }
-    rules.push(entry);
+    rules.push(sheetRule(rule, resolveSelector(rule), file));
+  });
+  root.walkAtRules("utility", (atRule) => {
+    const selector = utilitySelector(atRule);
+    if (selector) rules.push(sheetRule(atRule, selector, file));
   });
   root.walkAtRules(/keyframes$/, (atRule) => {
     const declarations: CssDeclaration[] = [];
@@ -159,13 +176,30 @@ function cssEscape(name: string): string {
   return name.replace(/[^\w-]/g, (char) => `\\${char}`);
 }
 
+/**
+ * What a selector styles for a class: the element itself (`.knob` → `"base"`), its pseudo-element
+ * (`.knob::after` → `"after"`), or something else, like a state or a descendant (`null`).
+ */
+export function classTarget(selector: string, className: string): "base" | "after" | "before" | null {
+  const name = `.${cssEscape(className)}`;
+  for (const part of selector.split(",")) {
+    const trimmed = part.trim();
+    if (trimmed === name) return "base";
+    if (trimmed.startsWith(name)) {
+      const pseudo = /^::?(after|before)$/.exec(trimmed.slice(name.length))?.[1];
+      if (pseudo) return pseudo as "after" | "before";
+    }
+  }
+  return null;
+}
+
 /** What the stylesheets say about an element. */
 export interface ElementCss {
   declarations: CssDeclaration[];
   /** `@apply`'d utilities, parsed like classes in JSX. */
   applied: ClassToken[];
-  /** Same, with the class they were applied in. */
-  appliedFrom: { token: ClassToken; className: string; fromModule: boolean }[];
+  /** Same, with the class they were applied in, the rule's selector and whether it sits in `@media` etc. */
+  appliedFrom: { token: ClassToken; className: string; fromModule: boolean; selector: string; conditional: boolean }[];
   selectors: string[];
   /** Declarations of `@keyframes` used by `animation` / `animation-name` on the element. */
   keyframes: CssDeclaration[];
@@ -304,7 +338,7 @@ export class CssLookup {
         for (const utility of rule.applied) {
           const token = splitClasses(utility)[0] as ClassToken;
           result.applied.push(token);
-          result.appliedFrom.push({ token, className: name, fromModule });
+          result.appliedFrom.push({ token, className: name, fromModule, selector: rule.selector, conditional: rule.conditional });
         }
       }
     }

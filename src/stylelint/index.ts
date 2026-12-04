@@ -504,11 +504,18 @@ function interactiveSelector(compound: string): boolean {
 }
 
 /** Small controls (`width` / `height` under 24px) need a `::after` / `::before` hit area in the same stylesheet. */
-const hitSlop: Rule = (primary, secondary: { minSize?: number; spacing?: number } = {}) => (root, result) => {
+const hitSlop: Rule = (primary, secondary: { minSize?: number; spacing?: number; hitAreaClasses?: Record<string, number> } = {}) => (root, result) => {
   if (
     !validateOptions(result, HIT_SLOP, { actual: primary }, {
       actual: secondary,
-      possible: { minSize: [(value: unknown) => typeof value === "number"], spacing: [(value: unknown) => typeof value === "number"] },
+      possible: {
+        minSize: [(value: unknown) => typeof value === "number"],
+        spacing: [(value: unknown) => typeof value === "number"],
+        hitAreaClasses: [
+          (value: unknown) =>
+            typeof value === "object" && value !== null && !Array.isArray(value) && Object.values(value).every((px) => typeof px === "number"),
+        ],
+      },
       optional: true,
     })
   ) {
@@ -516,6 +523,7 @@ const hitSlop: Rule = (primary, secondary: { minSize?: number; spacing?: number 
   }
   const minSize = secondary?.minSize ?? DEFAULT_MIN_SIZE;
   const spacing = secondary?.spacing ?? 4;
+  const hitAreaClasses = secondary?.hitAreaClasses ?? {};
   const targets = new Map<string, { target: Target; rule: CssRule }>();
   const entry = (selector: string, rule: CssRule) => {
     const found = targets.get(selector) ?? { target: emptyTarget(), rule };
@@ -537,7 +545,7 @@ const hitSlop: Rule = (primary, secondary: { minSize?: number; spacing?: number 
         if (child.type === "decl") applyHitDeclaration(target, toCamelCase(child.prop), child.value, pseudo);
         if (child.type === "atrule" && child.name === "apply") {
           const tokens = child.params.split(/\s+/).filter(Boolean).map((token) => parseClass(token));
-          applyHitClasses(target, pseudo ? tokens.map((token) => ({ ...token, variants: [pseudo, ...token.variants] })) : tokens, spacing);
+          applyHitClasses(target, pseudo ? tokens.map((token) => ({ ...token, variants: [pseudo, ...token.variants] })) : tokens, spacing, hitAreaClasses);
         }
       }
     }

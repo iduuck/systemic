@@ -202,6 +202,15 @@ describe("systomic/hit-slop (stylelint)", () => {
     expect(messages[0]).toContain("too small to hit reliably");
     expect(messages[0]).toContain(".toggle::before");
   });
+
+  it("counts custom hit area classes from `hitAreaClasses`", async () => {
+    const code = [".icon-button { width: 16px; height: 16px; @apply touch-hitbox; }", ".color-knob { width: 12px; height: 12px; @apply touch-hitbox; }"].join("\n");
+    expect((await lint(code)).warnings).toEqual(["1:systomic/hit-slop:warning", "2:systomic/hit-slop:warning"]);
+    const rules = { "systomic/hit-slop": [true, { severity: "warning", hitAreaClasses: { "touch-hitbox": 4 } }] };
+    const { warnings, messages } = await lint(code, { rules });
+    expect(warnings).toEqual(["2:systomic/hit-slop:warning"]);
+    expect(messages[0]).toContain("only reaches 20×20px");
+  });
 });
 
 describe("systomic/max-blur (stylelint)", () => {

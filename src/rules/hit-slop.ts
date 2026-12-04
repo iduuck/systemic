@@ -1,5 +1,6 @@
 import { defineRule, type ESTree, type Fixer, type Node } from "@oxlint/plugins";
 import { type ClassOptions, DEFAULT_ATTRIBUTES, DEFAULT_CALLEES, classLiteralsOfAttribute, splitClasses } from "../utils/classes.ts";
+import { CssLookup, classTarget, insideConditionalAtRule } from "../utils/css.ts";
 import { fileMatches } from "../utils/files.ts";
 import {
   DEFAULT_MIN_SIZE,
@@ -23,6 +24,8 @@ interface Options extends ClassOptions, StyleOptions {
   spacing?: number;
   /** Extra component names that are controls (`["Swatch"]`). */
   components?: string[];
+  /** Custom utilities that grow the hit area, class → px added on each side (`{ "touch-hitbox": 8 }`). */
+  hitAreaClasses?: Record<string, number>;
   /** Files to skip, globs relative to the package root. */
   ignore?: string[];
 }
@@ -89,6 +92,7 @@ export default defineRule({
           minSize: { type: "number" },
           spacing: { type: "number" },
           components: { type: "array", items: { type: "string" } },
+          hitAreaClasses: { type: "object", additionalProperties: { type: "number" } },
           ignore: { type: "array", items: { type: "string" } },
           attributes: { type: "array", items: { type: "string" } },
           callees: { type: "array", items: { type: "string" } },
@@ -104,10 +108,29 @@ export default defineRule({
     const minSize = options.minSize ?? DEFAULT_MIN_SIZE;
     const spacing = options.spacing ?? 4;
     const extra = new Set(options.components ?? []);
+    const hitAreaClasses = options.hitAreaClasses ?? {};
     const attributes = options.attributes ?? DEFAULT_ATTRIBUTES;
     const callees = options.callees ?? DEFAULT_CALLEES;
     const styleAttributes = options.styleAttributes ?? DEFAULT_STYLE_ATTRIBUTES;
     const styles = new StyleResolver(context.sourceCode.ast as unknown as ESTree.Program);
+    const css = new CssLookup(context);
+
+    /** Hit areas from stylesheets: `@utility touch-hitbox { &::after { … } }`, `.tap-target::after`. Sizes stay with Stylelint. */
+    function applyStylesheets(target: Target, element: ESTree.JSXOpeningElement) {
+      if (css.isEmpty) return;
+      const sheet = css.ofElement(element, attributes, callees);
+      for (const declaration of sheet.declarations) {
+        if (!declaration.className || (declaration.node && insideConditionalAtRule(declaration.node))) continue;
+        const where = classTarget(declaration.selector, declaration.className);
+        if (where === "base" && declaration.prop === "position") applyDeclaration(target, "position", declaration.value);
+        else if (where === "after" || where === "before") applyDeclaration(target, declaration.prop, declaration.value, where);
+      }
+      for (const { token, className, selector, conditional } of sheet.appliedFrom) {
+        const where = conditional ? null : classTarget(selector, className);
+        if (where === "base" && (token.variants.length > 0 || !/^(size|w|h)-/.test(token.utility))) applyClasses(target, [token], spacing, hitAreaClasses);
+        else if (where === "after" || where === "before") applyClasses(target, [{ ...token, variants: [where, ...token.variants] }], spacing);
+      }
+    }
 
     function isInteractive(element: ESTree.JSXOpeningElement): boolean {
       const name = jsxName(element.name);
@@ -126,7 +149,8 @@ export default defineRule({
         const target: Target = emptyTarget();
         const classAttribute = attributes.map((name) => attribute(element, name)).find(Boolean) ?? null;
         const literals = classAttribute ? classLiteralsOfAttribute(context, classAttribute, callees, { sameFileOnly: true }) : [];
-        applyClasses(target, literals.flatMap((literal) => splitClasses(literal.value)), spacing);
+        applyClasses(target, literals.flatMap((literal) => splitClasses(literal.value)), spacing, hitAreaClasses);
+        applyStylesheets(target, element);
         const objects = styles.objectsOfElement(element, styleAttributes);
         let stylex = false;
         for (const object of objects) {
