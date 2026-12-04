@@ -75,6 +75,8 @@ ruleTester.run("animation-duration", rule, {
     `function UserMenu() { return <DropdownMenu><DropdownMenuTrigger className="transition duration-300" /></DropdownMenu>; }`,
     `<DialogContent><Tooltip><TooltipTrigger className="duration-500" /></Tooltip></DialogContent>`,
     `function UserMenu() { return <DropdownMenuTrigger className="transition duration-300" />; }`,
+    `<Select.Trigger><Select.Icon className="transition-transform duration-300" /></Select.Trigger>`,
+    { code: `<Dialog open><Accordion classNames={{ trigger: "duration-400" }} /></Dialog>`, options: [{ attributes: ["className", "classNames"] }] },
     `<Dialog.Root open><div className="duration-400" /></Dialog.Root>`,
     // Configured.
     { code: `<CommandPalette className="duration-500" />`, options: [{ components: { CommandPalette: "modal" } }] },
@@ -169,6 +171,11 @@ ruleTester.run("animation-duration", rule, {
     // Mapped with `components`: no trigger/root split.
     {
       code: `<Tooltip><div className="duration-250" /></Tooltip>`,
+      options: [{ components: { Tooltip: "tooltip" } }],
+      errors: [{ messageId: "tooLong", data: { found: "duration-250", ms: "250ms", label: "Tooltips", limit: "200" } }],
+    },
+    {
+      code: `<Tooltip.Root><Tooltip.Trigger className="duration-250" /></Tooltip.Root>`,
       options: [{ components: { Tooltip: "tooltip" } }],
       errors: [{ messageId: "tooLong", data: { found: "duration-250", ms: "250ms", label: "Tooltips", limit: "200" } }],
     },

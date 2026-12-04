@@ -70,6 +70,11 @@ function overlayPart(name: string, category: DurationCategory | null): "trigger"
   return null;
 }
 
+/** Overlays a `trigger` style slot opens: selects, menus, tooltips. An accordion's or a dialog's trigger slot is ordinary UI inside it. */
+function slotOverlay(category: DurationCategory | null): boolean {
+  return category === "dropdown" || category === "tooltip";
+}
+
 /** `trigger: …` in a style object or slot map. */
 function isTriggerSlot(node: ESTree.Node): boolean {
   if (node.type !== "Property") return false;
@@ -121,7 +126,7 @@ export default defineRule({
     }
     /** Names from `components` and React Aria imports keep their category: no trigger/root split. */
     const partOf = (name: string, category: DurationCategory | null) =>
-      configured[name] || wrapping.has(name.split(".")[0] as string) ? null : overlayPart(name, category);
+      configured[name] || configured[name.split(".")[0] as string] || wrapping.has(name.split(".")[0] as string) ? null : overlayPart(name, category);
 
     const named = (name: string | null | undefined): DurationCategory | null =>
       name ? (configured[name] ?? categoryOfName(name)) : null;
@@ -143,15 +148,19 @@ export default defineRule({
       // A `trigger` slot on the element itself (`<Select classNames={{ trigger }} />`) is the button, not the overlay.
       const inSlot = ancestors.slice(0, ownIndex === -1 ? undefined : ownIndex).some(isTriggerSlot);
       const ownCategory = own && !inSlot ? categoryOfElement(own.openingElement) : null;
+      // A part inside a trigger (`<Select.Trigger><Select.Icon /></Select.Trigger>`) is part of the button.
+      const enclosing = ancestors.slice(ownIndex + 1).find((ancestor): ancestor is ESTree.JSXElement =>
+        ancestor.type === "JSXElement" && categoryOfElement(ancestor.openingElement) !== null);
+      const inTrigger = !!enclosing && partOf(jsxName(enclosing.openingElement.name), categoryOfElement(enclosing.openingElement)) === "trigger";
       // A root's own classes are its own (Ariakit's bare `<Tooltip>` is the popup); only a trigger's are ordinary UI.
-      if (ownCategory && partOf(jsxName(own!.openingElement.name), ownCategory) !== "trigger") return ownCategory;
+      if (ownCategory && !inTrigger && partOf(jsxName(own!.openingElement.name), ownCategory) !== "trigger") return ownCategory;
       if (press) return "press";
       let attribute: string | null = null;
       /** The trigger just passed (its category, or "slot" for a `trigger` style key): the nearest bare overlay of that kind around it is its root. */
       let trigger: DurationCategory | "slot" | null = null;
       /** The overlay whose root was skipped: components and style variables named after it (`UserMenu`, `const select = tv(…)`) wrap that root. */
       let skipped: DurationCategory | null = null;
-      for (const ancestor of ancestors) {
+      for (const ancestor of inTrigger && ownCategory ? ancestors.slice(ownIndex + 1) : ancestors) {
         let name: string | null = null;
         let category: DurationCategory | null = null;
         if (ancestor.type === "JSXAttribute") attribute = ancestor.name.type === "JSXIdentifier" ? ancestor.name.name : null;
@@ -163,7 +172,7 @@ export default defineRule({
           category = categoryOfElement(ancestor.openingElement);
           const part = partOf(name, category);
           // Only the nearest bare overlay around a trigger is its root; one further out is the overlay itself.
-          const ofTrigger = trigger === "slot" || category === trigger;
+          const ofTrigger = trigger === "slot" ? slotOverlay(category) : category === trigger;
           // A dialog root has no hover trigger around its content: only around a trigger is it skipped.
           const wrapsTrigger = (part === "root" && (trigger !== null || category !== "modal")) || (trigger !== null && part === null && category !== null && ofTrigger && BARE_OVERLAY.test(kebabName(name)));
           if (category !== null) trigger = null;
@@ -186,7 +195,7 @@ export default defineRule({
           trigger = "slot";
           continue;
         }
-        if (ancestor.type !== "JSXElement" && category && (category === skipped || trigger === "slot")) continue;
+        if (ancestor.type !== "JSXElement" && category && (category === skipped || (trigger === "slot" && slotOverlay(category)))) continue;
         if (category) return category;
       }
       return "default";
