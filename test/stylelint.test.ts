@@ -14,6 +14,7 @@ async function lint(code: string, options: { fix?: boolean; scss?: boolean; rule
   return {
     warnings: warnings.map((warning) => `${warning.line}:${warning.rule}:${warning.severity}`),
     messages: warnings.map((warning) => warning.text),
+    columns: warnings.map((warning) => warning.column),
     code: result.code,
   };
 }
@@ -115,13 +116,37 @@ describe("systomic/animation-duration (stylelint)", () => {
       ".spinner { animation: spin 1s linear infinite; }",
       ".menu { @apply transition duration-300; }",
       ":root { --duration-slow: 800ms; }",
+      ".pulse { animation-duration: 2s; animation-iteration-count: infinite; }",
+      ".twice { animation-duration: 2s; animation-iteration-count: 2; }",
+      ".glow { animation: glow 2s; animation-iteration-count: infinite; }",
+      ".reset { animation-iteration-count: infinite; animation: glow 2s; }",
+      ".last { animation-duration: 2s; animation-iteration-count: infinite; animation-iteration-count: 1; }",
+      ".names { animation-name: a, b; animation-duration: 2s; animation-iteration-count: infinite, 1; }",
+      ".one-name { animation-name: a; animation-duration: 2s, 9s; animation-iteration-count: infinite; }",
+      ".short-loop { animation: glow 2s infinite; animation-iteration-count: 1; }",
+      ".important { animation: fade 2s !important; animation-iteration-count: infinite; }",
+      ".important-loop { animation: fade 2s; animation-iteration-count: infinite !important; animation-iteration-count: 1; }",
+      ".custom { animation-duration: 2s; animation-iteration-count: var(--infinite-count, 1); }",
     ].join("\n");
     expect((await lint(code)).warnings).toEqual([
       "2:systomic/animation-duration:warning",
       "4:systomic/animation-duration:warning",
       "5:systomic/animation-duration:warning",
+      "11:systomic/animation-duration:warning",
+      "13:systomic/animation-duration:warning",
+      "14:systomic/animation-duration:warning",
+      "15:systomic/animation-duration:warning",
+      "17:systomic/animation-duration:warning",
+      "18:systomic/animation-duration:warning",
+      "20:systomic/animation-duration:warning",
       "8:systomic/animation-duration:warning",
     ]);
+  });
+
+  it("points at the reported item, not the first equal time", async () => {
+    // `.x { animation-duration: ` is 25 characters, so the first `2s` is at column 26 and the second at 30.
+    const code = ".x { animation-duration: 2s, 2s; animation-iteration-count: infinite, 1; }";
+    expect((await lint(code)).columns).toEqual([30]);
   });
 
   it("takes custom limits", async () => {

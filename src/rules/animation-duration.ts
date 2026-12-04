@@ -1,11 +1,15 @@
 import { defineRule, type ESTree, type Fixer, type Node } from "@oxlint/plugins";
 import { type ClassOptions, classLoc, classVisitor, formatClass, replaceClassFix, splitClasses } from "../utils/classes.ts";
 import {
+  ANIMATION_PROPERTY,
   CATEGORY_LABELS,
   DEFAULT_LIMITS,
   DURATION_PROPERTIES,
+  type AnimationCascade,
+  type AnimationDeclaration,
   type DurationCategory,
   LOOPING_CLASS,
+  animationCascade,
   categoryOfName,
   categoryOfRole,
   durationsOf,
@@ -28,6 +32,16 @@ interface Options extends ClassOptions, StyleOptions {
 const MOTION_PROPS = new Set(["transition", "animate", "initial", "exit", "whileHover", "whileTap", "whileFocus", "whileDrag", "whileInView", "variants"]);
 const MOTION_DURATION_KEYS = new Set(["duration", "visualDuration"]);
 const CATEGORIES = Object.keys(DEFAULT_LIMITS);
+
+/** The cascade for one leaf value of the declaration that holds the duration. */
+type CascadeFor = (leaf: string) => AnimationCascade;
+
+/** The declaration that holds the duration, read as one of its leaves; `skipUnknown` drops unknown spreads. */
+interface OwnDeclaration {
+  node: ESTree.Node;
+  leaf: string;
+  skipUnknown: boolean;
+}
 
 function jsxName(name: ESTree.JSXElementName): string {
   switch (name.type) {
@@ -139,14 +153,14 @@ export default defineRule({
     });
 
     /** Style declarations: `transition: "transform 400ms"`, `animationDuration: "0.5s"`. */
-    function checkStyleValue(property: string, value: ESTree.Node, press: boolean) {
+    function checkStyleValue(property: string, value: ESTree.Node, press: boolean, cascadeFor?: CascadeFor) {
       const raw = staticStyleValue(value);
       if (raw === null || typeof raw !== "string") return;
-      const durations = durationsOf(property, raw);
+      const durations = durationsOf(property, raw, cascadeFor?.(raw));
       if (durations.length === 0) return;
       const category = categoryOf(value, press);
       for (const duration of durations) {
-        const replacement = raw.replace(duration.raw, `${limits[category]}ms`);
+        const replacement = `${raw.slice(0, duration.offset)}${limits[category]}ms${raw.slice(duration.offset + duration.raw.length)}`;
         const quote = context.sourceCode.getText(value as Node)[0];
         const fixable = value.type === "Literal" && durations.length === 1;
         report(`${property}: ${context.sourceCode.getText(value as Node)}`, duration.ms, category, { node: value }, fixable
@@ -155,15 +169,15 @@ export default defineRule({
       }
     }
 
-    function checkLeaves(property: string, node: ESTree.Node, press: boolean) {
+    function checkLeaves(property: string, node: ESTree.Node, press: boolean, cascadeFor?: CascadeFor) {
       if (node.type === "ObjectExpression") {
         for (const child of node.properties) {
           if (child.type !== "Property") continue;
-          checkLeaves(property, child.value, press || propertyKey(child) === ":active");
+          checkLeaves(property, child.value, press || propertyKey(child) === ":active", cascadeFor);
         }
         return;
       }
-      checkStyleValue(property, node, press);
+      checkStyleValue(property, node, press, cascadeFor);
     }
 
     /** `const spring = { duration: 0.5 }` in this file, for `transition={spring}`. */
@@ -207,6 +221,71 @@ export default defineRule({
       }
     }
 
+    /** A StyleX conditional value (`{ default: "infinite", ":hover": 1 }`) as its branches; `null` if one is dynamic. */
+    function styleValueBranches(node: ESTree.Node): string | string[] | null {
+      if (node.type !== "ObjectExpression") return staticStyleValue(node);
+      const branches: string[] = [];
+      for (const child of node.properties) {
+        if (child.type !== "Property") return null;
+        const value = styleValueBranches(child.value as ESTree.Node);
+        if (value === null) return null;
+        branches.push(...(typeof value === "string" ? [value] : value));
+      }
+      return branches;
+    }
+
+    /**
+     * The one object a spread always applies: an object literal, a `const` object, or a single style object the
+     * StyleResolver finds. `null` for anything else, including conditional spreads (`...(on && { … })`).
+     */
+    function spreadObject(node: ESTree.Node): ESTree.ObjectExpression | null {
+      let argument = node;
+      while (argument.type === "ParenthesizedExpression" || argument.type === "TSAsExpression" || argument.type === "TSSatisfiesExpression" || argument.type === "TSNonNullExpression") {
+        argument = argument.expression as ESTree.Node;
+      }
+      if (argument.type === "ConditionalExpression" || argument.type === "LogicalExpression") return null;
+      const resolved = resolveObject(argument);
+      if (resolved) return resolved;
+      const objects = styles.objectsOf(argument);
+      return objects.length === 1 ? (objects[0] as ESTree.ObjectExpression) : null;
+    }
+
+    /**
+     * Declarations of a style object in order, with spreads of static objects inlined; other spreads are unknown, or
+     * skipped with `own.skipUnknown`. `own` is the declaration that holds the duration, read as one of its leaves.
+     */
+    function declarationsOf(object: ESTree.ObjectExpression, own: OwnDeclaration, out: AnimationDeclaration[] = [], path = new Set<ESTree.Node>()): AnimationDeclaration[] {
+      // Only a spread of an object on the current path is a cycle; spreading the same object twice applies it twice.
+      if (path.has(object)) return out;
+      path.add(object);
+      for (const child of object.properties) {
+        if (child.type === "SpreadElement") {
+          const spread = spreadObject(child.argument as ESTree.Node);
+          if (spread) declarationsOf(spread, own, out, path);
+          else if (!own.skipUnknown) out.push({ property: "animation", value: null });
+          continue;
+        }
+        const key = propertyKey(child);
+        if (key) out.push({ property: key, value: child === own.node ? own.leaf : styleValueBranches(child.value as ESTree.Node) });
+      }
+      path.delete(object);
+      return out;
+    }
+
+    /**
+     * The animations in effect next to an animation duration (`infinite` counts make them loops): the last
+     * `animationName` / `animationIterationCount` or `animation` shorthand of the same style object, spreads included.
+     * Per leaf, so each branch of a StyleX conditional shorthand keeps its own count. A shorthand ignores unknown
+     * spreads, as before cascades were read: they rarely set the count, and one that resets `animation` drops the
+     * duration with it.
+     */
+    function animationCascadeOf(node: ESTree.ObjectProperty, property: string): CascadeFor | undefined {
+      const parent = (node as ESTree.Node & { parent?: ESTree.Node }).parent;
+      if (parent?.type !== "ObjectExpression") return undefined;
+      const skipUnknown = property === "animation";
+      return (leaf) => animationCascade(declarationsOf(parent, { node, leaf, skipUnknown }));
+    }
+
     return {
       ...classes,
       Property(node: ESTree.ObjectProperty) {
@@ -217,7 +296,7 @@ export default defineRule({
         if (!styles.inStyleContext(context, node, styleAttributes)) return;
         const ancestors = context.sourceCode.getAncestors(node as Node) as unknown as ESTree.Node[];
         const press = ancestors.some((ancestor) => ancestor.type === "Property" && propertyKey(ancestor as ESTree.ObjectProperty) === ":active");
-        checkLeaves(property, node.value, press);
+        checkLeaves(property, node.value, press, ANIMATION_PROPERTY.test(property) ? animationCascadeOf(node, property) : undefined);
       },
       JSXAttribute(node: ESTree.JSXAttribute) {
         classes.JSXAttribute(node);
