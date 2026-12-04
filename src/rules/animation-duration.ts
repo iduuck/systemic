@@ -64,7 +64,7 @@ const BARE_OVERLAY = /(^|-)(tooltip|hover-?card|preview-card|dialog|modal|drawer
 function overlayPart(name: string, category: DurationCategory | null): "trigger" | "root" | null {
   if (!category || category === "toast") return null;
   const kebab = kebabName(name);
-  if (/(^|-)trigger(-(styles?|variants|class(es|-name)?))?$/.test(kebab) && !/(^|-)sub(menu)?-trigger(-|$)/.test(kebab)) return "trigger";
+  if (/(^|-)trigger(-(styles?|variants|class(es|-name)?))?$/.test(kebab) && !/(^|-)sub-?(menu-)?trigger(-|$)/.test(kebab)) return "trigger";
   if (/^(menu|popover|listbox|combobox)-button$/.test(kebab)) return "trigger";
   if (/(^|-)(root|provider)$/.test(kebab) || (category === "tooltip" && /^(tooltip|hover-?card|preview-card)$/.test(kebab))) return "root";
   return null;
