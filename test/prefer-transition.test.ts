@@ -29,6 +29,9 @@ ruleTester.run("prefer-transition", rule, {
     `<div style={{ animation: prefersReduced ? "none" : "fade 200ms" }} />`,
     `<div className={cn(showToast && "animate-in", formState.isSubmitting && "animate-out", isVisible && "animate-in")} />`,
     `<div className={cn(closeOnEscape && "animate-in", canExpand ? "animate-in" : "animate-out")} />`,
+    // `??` is a fallback, not a condition.
+    `<div className={openClass ?? "animate-in"} />`,
+    `<div style={{ animation: openAnimation ?? "fade 200ms" }} />`,
     // data-state values that aren't open / closed.
     `<TabsContent className="data-[state=active]:animate-in data-[state=active]:fade-in" />`,
     `<div style={{ animation: open ? "shimmer 2s" : "pulse 1s", animationIterationCount: "infinite" }} />`,

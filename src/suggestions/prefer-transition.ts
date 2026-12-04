@@ -71,7 +71,8 @@ export default defineRule({
       for (const ancestor of ancestors) {
         let test: ESTree.Node | null = null;
         if (ancestor.type === "ConditionalExpression" && child !== ancestor.test) test = ancestor.test;
-        else if (ancestor.type === "LogicalExpression" && child === ancestor.right) test = ancestor.left;
+        // `??` only supplies a fallback, it isn't a condition.
+        else if (ancestor.type === "LogicalExpression" && ancestor.operator !== "??" && child === ancestor.right) test = ancestor.left;
         else if (ancestor.type === "Property" && child === ancestor.key && ancestor.value) test = ancestor.value as ESTree.Node;
         if (test) {
           const condition = stateCondition(test);
@@ -150,7 +151,7 @@ export default defineRule({
       if (node.type === "ConditionalExpression") {
         return stateCondition(node.test) ?? stateTestOf(node.consequent) ?? stateTestOf(node.alternate);
       }
-      if (node.type === "LogicalExpression") return stateCondition(node.left) ?? stateTestOf(node.right);
+      if (node.type === "LogicalExpression") return (node.operator === "??" ? null : stateCondition(node.left)) ?? stateTestOf(node.right);
       return null;
     }
 

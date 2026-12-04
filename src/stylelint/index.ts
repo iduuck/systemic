@@ -334,6 +334,11 @@ function categoryOfSelectors(selectors: string[]): DurationCategory {
  */
 function animationCascadeOf(decl: Declaration): AnimationCascade | undefined {
   if (!ANIMATION_PROPERTY.test(decl.prop)) return undefined;
+  return ruleAnimationCascade(decl);
+}
+
+/** The winning `animation-name` and `animation-iteration-count` of the rule a declaration is in. */
+function ruleAnimationCascade(decl: Declaration): AnimationCascade {
   const declarations = (decl.parent?.nodes ?? []).filter((node): node is Declaration => node.type === "decl");
   return animationCascade(declarations.map((node) => ({ property: node.prop, value: node.value, important: node.important })));
 }
@@ -859,9 +864,7 @@ const preferTransition: Rule = (primary) => (root, result) => {
   root.walkDecls(/^animation(-name)?$/, (decl) => {
     if (!namesKeyframes(decl.value)) return;
     // Loops from the rule's winning `animation-iteration-count` / shorthands, as animation-duration reads them.
-    const declarations = (decl.parent?.nodes ?? []).filter((node): node is Declaration => node.type === "decl");
-    const cascade = animationCascade(declarations.map((node) => ({ property: node.prop, value: node.value, important: node.important })));
-    if (!cascadeRunsOnce(cascade)) return;
+    if (!cascadeRunsOnce(ruleAnimationCascade(decl))) return;
     const trigger = stateOfSelector(decl);
     if (!trigger) return;
     report({ ruleName: PREFER_TRANSITION, result, node: decl, message: transitionMessages.rejected(`${decl.prop}: ${decl.value}`, trigger) });
