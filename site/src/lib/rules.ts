@@ -124,8 +124,8 @@ export const rules: Rule[] = [
     lede: "A menu that scales in should grow out of the button that opened it. Without a transform origin it grows from its own center, detached from where you clicked.",
     related: ["animation-duration", "no-conditional-overlay"],
     demo: {
-      before: 'className="data-[state=open]:zoom-in-95"',
-      after: 'className="origin-(--radix-…-transform-origin) data-[state=open]:zoom-in-95"',
+      before: 'className="transition-transform data-[state=closed]:scale-95 data-[state=open]:scale-100"',
+      after: 'className="origin-(--radix-…-transform-origin) transition-transform data-[state=closed]:scale-95 data-[state=open]:scale-100"',
     },
   },
   {
