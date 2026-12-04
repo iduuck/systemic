@@ -29,6 +29,11 @@ ruleTester.run("prefer-transition", rule, {
     `<div style={{ animation: prefersReduced ? "none" : "fade 200ms" }} />`,
     `<div className={cn(showToast && "animate-in", formState.isSubmitting && "animate-out", isVisible && "animate-in")} />`,
     `<div className={cn(closeOnEscape && "animate-in", canExpand ? "animate-in" : "animate-out")} />`,
+    `<div className={cn(canOpen && "animate-in", shouldOpen ? "animate-in" : "", onOpen && "animate-in")} />`,
+    // Modifiers and loops from tailwindcss-animated / tw-animate-css.
+    `<div className="data-[state=open]:animate-duration-300 data-[state=open]:animate-delay-100 data-[state=open]:animate-once" />`,
+    `<div className="data-[state=open]:animate-in repeat-infinite" />`,
+    `<div className={open ? "animate-wiggle animate-infinite" : ""} />`,
     `<div className={cn(defaultOpen ? "animate-in" : "", openDelay > 0 && "animate-in", openOnHover && "animate-in", ticket.closedAt && "animate-in")} />`,
     // `??` is a fallback, not a condition.
     `<div className={openClass ?? "animate-in"} />`,

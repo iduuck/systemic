@@ -2,7 +2,7 @@ import { defineRule, type ESTree, type Node } from "@oxlint/plugins";
 import { type ClassLiteral, type ClassOptions, classLoc, classVisitor, splitClasses } from "../utils/classes.ts";
 import { fileMatches } from "../utils/files.ts";
 import { type AnimationDeclaration, animationCascade } from "../utils/durations.ts";
-import { cascadeRunsOnce, isKeyframeClass, isStateCondition, namesKeyframes, stateInSelector, stateVariant } from "../utils/keyframes.ts";
+import { cascadeRunsOnce, isKeyframeClass, isLoopModifier, isStateCondition, namesKeyframes, stateInSelector, stateVariant } from "../utils/keyframes.ts";
 import { DEFAULT_STYLE_ATTRIBUTES, type StyleOptions, StyleResolver, propertyKey, staticStyleValue, toCamelCase } from "../utils/styles.ts";
 
 interface Options extends ClassOptions, StyleOptions {
@@ -91,7 +91,9 @@ export default defineRule({
 
     const classes = classVisitor(context, options, (literal: ClassLiteral) => {
       let condition: string | null | undefined;
-      for (const token of splitClasses(literal.value)) {
+      const tokens = splitClasses(literal.value);
+      if (tokens.some((token) => isLoopModifier(token.utility))) return;
+      for (const token of tokens) {
         if (!isKeyframeClass(token.utility)) continue;
         const variant = stateVariant(token.variants);
         if (!variant && condition === undefined) condition = conditionOf(literal.node);

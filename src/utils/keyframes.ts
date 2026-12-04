@@ -13,7 +13,17 @@ import { type AnimationCascade, LOOPING_CLASS } from "./durations.ts";
  */
 export function isKeyframeClass(utility: string): boolean {
   if (!utility.startsWith("animate-") || utility === "animate-none" || LOOPING_CLASS.test(utility)) return false;
+  if (ANIMATION_MODIFIER.test(utility)) return false;
   return !/(^|[\s_[,])infinite([\s_\],]|$)/.test(utility);
+}
+
+/** Modifiers of another animation (tailwindcss-animated): `animate-duration-300`, `animate-delay-100`, `animate-once`. */
+const ANIMATION_MODIFIER =
+  /^animate-(once|twice|thrice|infinite|iteration-.+|duration-.+|delay-.+|ease-.+|fill-.+|normal|reverse|alternate|alternate-reverse|play|run|paused|running|stop)$/;
+
+/** Classes that make the animation loop: `animate-infinite` (tailwindcss-animated), `repeat-infinite` (tw-animate-css). */
+export function isLoopModifier(utility: string): boolean {
+  return /^(animate-infinite|animate-iteration-\[infinite\]|repeat-infinite)$/.test(utility);
 }
 
 /** `open`, `closed`, `delayed-open`, `instant-open`, `expanded`, `collapsed`: values of an open / closed state. */
@@ -82,9 +92,12 @@ const STATE_WORD = /^(open|opened|opening|closed|closing|expanded|expanding|coll
  * The state word has to end a name (`isOpen`, `sheetOpen`, `"closed"`), so settings and timestamps around it
  * (`defaultOpen`, `openDelay`, `openOnHover`, `closedAt`) don't count: they don't change while it animates.
  */
+/** First words of settings and callbacks: `defaultOpen`, `canOpen`, `shouldOpen`, `onOpen`, `handleOpen`. */
+const NOT_A_STATE = /^(default|initial|can|should|will|allow|auto|on|handle|to|set)$/;
+
 export function isStateCondition(source: string): boolean {
   return [...source.matchAll(/[A-Za-z_$][\w$-]*/g)].some(([name]) => {
     const words = name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-    return words.length > 0 && words[0] !== "default" && STATE_WORD.test(words.at(-1) as string);
+    return words.length > 0 && !NOT_A_STATE.test(words[0] as string) && STATE_WORD.test(words.at(-1) as string);
   });
 }

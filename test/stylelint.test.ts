@@ -428,6 +428,8 @@ describe("systomic/prefer-transition (stylelint)", () => {
       ".opener { animation: fade 200ms; }",
       '.tabs[data-state="active"] { animation: fade-in 200ms; }',
       ".x[data-open] { animation: in 300ms; animation-name: none; }",
+      ".dot[data-open] { @apply animate-fade; animation-iteration-count: infinite; }",
+      ".dot[data-closed] { @apply animate-in repeat-infinite; }",
       ".drawer[data-open] { animation: drawer-in 500ms, shimmer 2s; animation-iteration-count: infinite, infinite; }",
     ].join("\n");
     expect((await lint(code)).warnings).toEqual([]);
