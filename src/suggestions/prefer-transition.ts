@@ -100,67 +100,119 @@ export default defineRule({
     }
 
     const callees = options.callees ?? DEFAULT_CALLEES;
-    /** Loop modifiers (`repeat-infinite`) anywhere in the attribute or class helper call, per owner. */
-    const loopModifiers = new Map<ESTree.Node, ClassToken[]>();
-    function loopModifiersOf(owner: ESTree.JSXAttribute | ESTree.CallExpression): ClassToken[] {
+    /** Where a class string sits in the attribute: the reference to it (`open && enter`), or the string itself. */
+    const position = (literal: ClassLiteral): ESTree.Node => literal.via ?? literal.node;
+
+    /** Loop modifiers (`repeat-infinite`) anywhere in the attribute or class helper call, per owner, with where they sit. */
+    const loopModifiers = new Map<ESTree.Node, { token: ClassToken; at: ESTree.Node }[]>();
+    function loopModifiersOf(owner: ESTree.JSXAttribute | ESTree.CallExpression) {
       let found = loopModifiers.get(owner);
       if (!found) {
         const literals =
           owner.type === "JSXAttribute"
             ? classLiteralsOfAttribute(context, owner, callees, { sameFileOnly: true })
             : owner.arguments.flatMap((arg) => collectClassLiterals(context, arg as ESTree.Expression, callees, { sameFileOnly: true }));
-        found = literals.flatMap((literal) => splitClasses(literal.value)).filter((token) => isLoopModifier(token.utility));
+        found = literals.flatMap((literal) =>
+          splitClasses(literal.value)
+            .filter((token) => isLoopModifier(token.utility))
+            .map((token) => ({ token, at: position(literal) })),
+        );
         loopModifiers.set(owner, found);
       }
       return found;
     }
-    /** A loop modifier without variants, or with the same ones as the animation (`hover:animate-infinite` only loops on hover). */
-    const loops = (token: ClassToken, modifiers: ClassToken[]) =>
-      modifiers.some((modifier) => modifier.variants.length === 0 || modifier.variants.join(":") === token.variants.join(":"));
 
-    const classes = classVisitor(context, options, (literal: ClassLiteral, owner) => {
-      let condition: string | null | undefined;
-      for (const token of splitClasses(literal.value)) {
-        if (!isKeyframeClass(token.utility)) continue;
-        if (loops(token, loopModifiersOf(owner))) continue;
-        const variant = stateVariant(token.variants);
-        if (!variant && condition === undefined) condition = conditionOf(literal.node);
-        const trigger = variant ? `\`${variant}\`` : condition;
-        if (!trigger) continue;
-        context.report({
-          messageId: "preferTransition",
-          data: { found: token.raw, trigger },
-          loc: classLoc(context, literal, token),
-        });
+    const contains = (outer: ESTree.Node, inner: ESTree.Node) => outer.start <= inner.start && inner.end <= outer.end;
+
+    /** Whether two places sit in different branches of one conditional (`open ? a : b`), so they never apply together. */
+    function exclusive(a: ESTree.Node, b: ESTree.Node): boolean {
+      for (const ancestor of context.sourceCode.getAncestors(a as Node) as unknown as ESTree.Node[]) {
+        if (ancestor.type !== "ConditionalExpression" || !contains(ancestor, b)) continue;
+        const aInConsequent = contains(ancestor.consequent, a);
+        const bInConsequent = contains(ancestor.consequent, b);
+        const aInAlternate = contains(ancestor.alternate, a);
+        const bInAlternate = contains(ancestor.alternate, b);
+        if ((aInConsequent && bInAlternate) || (aInAlternate && bInConsequent)) return true;
       }
-    });
+      return false;
+    }
+
+    /**
+     * A loop modifier that applies together with the animation: without variants or with the same ones
+     * (`hover:animate-infinite` only loops on hover), and not in the other branch of a conditional.
+     */
+    const loops = (token: ClassToken, at: ESTree.Node, modifiers: { token: ClassToken; at: ESTree.Node }[]) =>
+      modifiers.some(
+        (modifier) =>
+          (modifier.token.variants.length === 0 || modifier.token.variants.join(":") === token.variants.join(":")) &&
+          !exclusive(at, modifier.at),
+      );
+
+    // A string used in several places (`const enter = "animate-in"`) is checked at each use: `open && enter` is a state change.
+    const reported = new Set<string>();
+    const classes = classVisitor(
+      context,
+      options,
+      (literal: ClassLiteral, owner) => {
+        const at = position(literal);
+        let condition: { text: string; at: ESTree.Node } | null | undefined;
+        for (const token of splitClasses(literal.value)) {
+          if (!isKeyframeClass(token.utility)) continue;
+          if (loops(token, at, loopModifiersOf(owner))) continue;
+          const variant = stateVariant(token.variants);
+          if (!variant && condition === undefined) {
+            const own = conditionOf(literal.node);
+            const atReference = !own && literal.via ? conditionOf(literal.via) : null;
+            condition = own ? { text: own, at: literal.node } : atReference ? { text: atReference, at: literal.via as ESTree.Node } : null;
+          }
+          const trigger = variant ? `\`${variant}\`` : condition?.text;
+          if (!trigger) continue;
+          // Report on the reference when the condition is there, else on the class in the string.
+          const loc = !variant && condition?.at === literal.via ? (literal.via as ESTree.Node).loc : classLoc(context, literal, token);
+          const key = `${loc.start.line}:${loc.start.column}:${token.raw}`;
+          if (reported.has(key)) continue;
+          reported.add(key);
+          context.report({ messageId: "preferTransition", data: { found: token.raw, trigger }, loc });
+        }
+      },
+      true,
+    );
 
     /**
      * Whether `leaf`, as the value of `property`, runs keyframes once: not `none` / `undefined`, and not looping
      * once the object's `animationIterationCount` and shorthands are applied in order. Non-static values (StyleX keyframes) count.
      */
-    function runsOnce(property: ESTree.ObjectProperty, leaf: ESTree.Node): boolean {
+    function runsOnce(property: ESTree.ObjectProperty, leaf: ESTree.Node, condition?: string): boolean {
       if (leaf.type === "Identifier" && leaf.name === "undefined") return false;
       if (leaf.type === "Literal" && (leaf.value === null || typeof leaf.value === "boolean")) return false;
       const value = staticStyleValue(leaf);
-      if (value !== null && !namesKeyframes(value)) return false;
+      const name = toCamelCase(propertyKey(property) ?? "");
+      if (value !== null && !namesKeyframes(value, name === "animation")) return false;
       const object = property.parent as ESTree.Node | undefined;
       if (object?.type !== "ObjectExpression") return true;
       const declarations: AnimationDeclaration[] = [];
       for (const sibling of object.properties) {
         const key = sibling.type === "Property" ? propertyKey(sibling) : null;
         if (!key || sibling.type !== "Property") continue;
-        declarations.push({ property: toCamelCase(key), value: sibling === property ? value : staticValues(sibling.value as ESTree.Node) });
+        declarations.push({ property: toCamelCase(key), value: sibling === property ? value : staticValues(sibling.value as ESTree.Node, condition) });
       }
       return cascadeRunsOnce(animationCascade(declarations));
     }
 
-    /** A static value, or the static branches of a StyleX conditional value; `null` when unknown. */
-    function staticValues(node: ESTree.Node): string | string[] | null {
+    /**
+     * A static value, or the static branches of a StyleX conditional value; `null` when unknown. Under a condition
+     * (`":where([data-open])"`), only the value for that condition counts (or `default` when it has none).
+     */
+    function staticValues(node: ESTree.Node, condition?: string): string | string[] | null {
       if (node.type !== "ObjectExpression") return staticStyleValue(node);
+      const entries = node.properties.filter((entry): entry is ESTree.ObjectProperty => entry.type === "Property");
+      if (condition !== undefined) {
+        const match = entries.find((entry) => propertyKey(entry) === condition) ?? entries.find((entry) => propertyKey(entry) === "default");
+        if (match) return staticStyleValue(match.value as ESTree.Node);
+      }
       const values: string[] = [];
-      for (const entry of node.properties) {
-        const value = entry.type === "Property" ? staticStyleValue(entry.value as ESTree.Node) : null;
+      for (const entry of entries) {
+        const value = staticStyleValue(entry.value as ESTree.Node);
         if (value === null) return null;
         values.push(value);
       }
@@ -216,10 +268,11 @@ export default defineRule({
         const around = stateKeyAround(property);
         for (const entry of value.properties) {
           if (entry.type !== "Property") continue;
-          const state = stateInSelector(propertyKey(entry) ?? "");
+          const key = propertyKey(entry) ?? "";
+          const state = stateInSelector(key);
           const leaf = entry.value as ESTree.Node;
           const trigger = state ? `\`${state}\`` : around;
-          if (!trigger || !runsOnce(property, leaf)) continue;
+          if (!trigger || !runsOnce(property, leaf, key)) continue;
           context.report({ messageId: "preferTransition", data: { found: found(leaf), trigger }, node: leaf });
         }
         return;
