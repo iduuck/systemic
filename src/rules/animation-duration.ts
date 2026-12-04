@@ -200,7 +200,8 @@ export default defineRule({
         for (const step of steps) {
           if (!step.category) continue;
           // Reached through its children, a root wraps its trigger (MUI's `Tooltip`); through `render`, `content` or `title`, the overlay (Ariakit).
-          const wraps = step.node.type === "JSXElement" && step.category !== "modal" && partOf(step.name!, step.category) === "root";
+          // Only tooltips wrap an implicit trigger; a `Command.Root` without one is the overlay.
+          const wraps = step.node.type === "JSXElement" && step.category === "tooltip" && partOf(step.name!, step.category) === "root";
           if (wraps && step.via === null) continue;
           return step.category;
         }
@@ -209,6 +210,8 @@ export default defineRule({
       if (press) return "press";
       // Stacked triggers (`<TooltipTrigger><DropdownMenuTrigger>…`) are all the same button: each one's overlay root is skipped.
       const kinds = new Set([triggerKind(steps[index]!)!]);
+      /** Overlays whose root was skipped: components named after them (`function UserMenu`) wrap the trigger too. */
+      const rooted = new Set<DurationCategory>();
       const ofKind = (category: DurationCategory | null) => kinds.has(category!) || (kinds.has("slot") && slotOverlay(category));
       for (const step of steps.slice(index + 1)) {
         if (!step.category) continue;
@@ -220,8 +223,13 @@ export default defineRule({
           }
           // A dialog's root is skipped only around its own trigger: a menu inside an open dialog gets the dialog's limit.
           const root = (part === "root" && (step.category !== "modal" || ofKind("modal"))) || (part === null && ofKind(step.category) && BARE_OVERLAY.test(kebabName(step.name!)));
-          if (root && (step.via === null || !OVERLAY_PROPS.has(step.via))) continue;
-        } else if (ofKind(step.category) || triggerKind(step) !== null) continue;
+          if (root && (step.via === null || !OVERLAY_PROPS.has(step.via))) {
+            // Only the nearest root of each kind: a dialog further out (a confirm dialog's parent) is open around it.
+            kinds.delete(step.category);
+            rooted.add(step.category);
+            continue;
+          }
+        } else if (ofKind(step.category) || rooted.has(step.category) || triggerKind(step) !== null) continue;
         return step.category;
       }
       return "default";

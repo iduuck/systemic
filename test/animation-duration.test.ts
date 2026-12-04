@@ -67,6 +67,7 @@ ruleTester.run("animation-duration", rule, {
     // A trigger inside a dialog gets the dialog's limit.
     `<Dialog open><div><Menu><MenuButton className="duration-400" /></Menu></div></Dialog>`,
     `<Dialog.Root open><Menu.Root><Menu.Trigger className="duration-400" /></Menu.Root></Dialog.Root>`,
+    `<Dialog.Root open><AlertDialog.Root><AlertDialog.Trigger className="duration-400" /></AlertDialog.Root></Dialog.Root>`,
     `<Dialog open><SettingsMenu><MenuTrigger className="duration-400" /></SettingsMenu></Dialog>`,
     { code: `<DialogContent><Select classNames={{ trigger: "duration-400" }} /></DialogContent>`, options: [{ attributes: ["className", "classNames"] }] },
     { code: `<Select classNames={{ trigger: "duration-300" }} />`, options: [{ attributes: ["className", "classNames"] }] },
@@ -205,6 +206,10 @@ ruleTester.run("animation-duration", rule, {
       code: `<TooltipTrigger><Button /><Tooltip className="duration-250" /></TooltipTrigger>`,
       options: [{ components: { Tooltip: "tooltip" } }],
       errors: [{ messageId: "tooLong", data: { found: "duration-250", ms: "250ms", label: "Tooltips", limit: "200" } }],
+    },
+    {
+      code: `<Command.Root><div className="duration-300" /></Command.Root>`,
+      errors: [{ messageId: "tooLong", data: { found: "duration-300", ms: "300ms", label: "Dropdowns, selects and menus", limit: "250" } }],
     },
     // Overlay content inside something named `…Trigger` stays the overlay.
     {
