@@ -248,7 +248,9 @@ export default defineRule({
           }
           // Providers (`TooltipProvider`) render nothing; a tooltip's root and its wrappers (`Tooltip` in `Tooltip.Root`) wrap the same trigger.
           // An Ariakit provider (`DialogProvider`) is the trigger's own root, so it's only skipped here when it isn't.
-          if (part === "root" && !ofKind(step.category) && (/(^|-)provider$/.test(kebabName(step.name!)) || (step.category === "tooltip" && rooted.has("tooltip")))) continue;
+          // A tooltip root wraps whatever it's around (MUI's `<Tooltip title><MenuButton /></Tooltip>`), as on the path without a trigger.
+          const tooltipAround = step.category === "tooltip" && (rooted.has("tooltip") || step.via === null || step.via === "children");
+          if (part === "root" && !ofKind(step.category) && (/(^|-)provider$/.test(kebabName(step.name!)) || tooltipAround)) continue;
           // Only the trigger's own overlay's root is skipped: a menu trigger inside an open dialog or a `Command.Root` gets that one's limit.
           /** A part of the trigger's own overlay, by name only: not configured, not an Ariakit popup. */
           const ownPart = part === null && !keepsCategory(step.name!) && !isPopup(step.name!) && ofKind(step.category);

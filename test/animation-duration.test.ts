@@ -59,6 +59,7 @@ ruleTester.run("animation-duration", rule, {
     `<Tooltip title="Save"><button className="duration-300" /></Tooltip>`,
     `<Tooltip title="Save" children={<button className="duration-300" />} />`,
     `<Mui.Tooltip title="Save"><button className="duration-300" /></Mui.Tooltip>`,
+    `<Tooltip title="Actions"><MenuButton className="duration-300" /></Tooltip>`,
     `<MuiTooltip title="Save"><button className="duration-300" /></MuiTooltip>`,
     `<TooltipProvider><Tooltip><TooltipTrigger className="duration-300" /></Tooltip></TooltipProvider>`,
     `<TooltipProvider><Popover><PopoverTrigger className="duration-300" /></Popover></TooltipProvider>`,
