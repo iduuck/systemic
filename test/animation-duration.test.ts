@@ -76,6 +76,7 @@ ruleTester.run("animation-duration", rule, {
     `<DialogContent><Tooltip><TooltipTrigger className="duration-500" /></Tooltip></DialogContent>`,
     `function UserMenu() { return <DropdownMenuTrigger className="transition duration-300" />; }`,
     `<Select.Trigger><Select.Icon className="transition-transform duration-300" /></Select.Trigger>`,
+    `<DialogTrigger><Button /><DialogContent className="duration-500" /></DialogTrigger>`,
     `<Select.Trigger><Select.Icon asChild><ChevronDownIcon className="transition-transform duration-300" /></Select.Icon></Select.Trigger>`,
     { code: `<Dialog open><Accordion classNames={{ trigger: "duration-400" }} /></Dialog>`, options: [{ attributes: ["className", "classNames"] }] },
     `<Dialog.Root open><div className="duration-400" /></Dialog.Root>`,
@@ -183,6 +184,11 @@ ruleTester.run("animation-duration", rule, {
     // Ariakit: a bare `Tooltip`'s own classes are the popup's (its children count as a trigger, as in MUI).
     {
       code: `<TooltipProvider><TooltipAnchor /><Tooltip className="duration-300" /></TooltipProvider>`,
+      errors: [{ messageId: "tooLong", data: { found: "duration-300", ms: "300ms", label: "Tooltips", limit: "200" } }],
+    },
+    // Overlay content inside something named `…Trigger` stays the overlay.
+    {
+      code: `function TooltipTrigger() { return <Tooltip><TooltipContent className="duration-300" /></Tooltip>; }`,
       errors: [{ messageId: "tooLong", data: { found: "duration-300", ms: "300ms", label: "Tooltips", limit: "200" } }],
     },
     // A bare menu without a trigger is the overlay (MUI's `Menu`).

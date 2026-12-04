@@ -70,7 +70,10 @@ function overlayPart(name: string, category: DurationCategory | null): "trigger"
   return null;
 }
 
-/** Overlays a `trigger` style slot opens: selects, menus, tooltips. An accordion's or a dialog's trigger slot is ordinary UI inside it. */
+/** Overlay content parts: what the overlay shows, not the button that opens it. */
+const OVERLAY_CONTENT = /(^|-)(content|popup|positioner|portal|panel|items|options|viewport|backdrop|overlay)$/;
+
+/** Overlays a `trigger` style slot opens: selects, menus, tooltips. Not dialogs: a `trigger` slot inside a dialog (an accordion's) is more often content than the dialog's own trigger. */
 function slotOverlay(category: DurationCategory | null): boolean {
   return category === "dropdown" || category === "tooltip";
 }
@@ -184,7 +187,9 @@ export default defineRule({
      */
     function categoryOf(node: ESTree.Node, press: boolean): DurationCategory {
       const steps = stepsOf(node);
-      const index = steps.findIndex((step) => triggerKind(step) !== null);
+      let index = steps.findIndex((step) => triggerKind(step) !== null);
+      // Overlay content inside something named `…Trigger` (a React Aria wrapper, `function TooltipTrigger`) is still the overlay.
+      if (steps.slice(0, Math.max(index, 0)).some((step) => step.category && OVERLAY_CONTENT.test(kebabName(step.name!)))) index = -1;
       if (index === -1) {
         // The element's own name first: a root's own classes are its own (Ariakit's bare `<Tooltip>` is the popup).
         const own = steps.find((step) => step.node.type === "JSXElement");
