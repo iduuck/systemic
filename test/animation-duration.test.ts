@@ -58,6 +58,8 @@ ruleTester.run("animation-duration", rule, {
     `<Tooltip.Root><Tooltip.Trigger className="duration-300" /></Tooltip.Root>`,
     `<Tooltip title="Save"><button className="duration-300" /></Tooltip>`,
     `<Tooltip title="Save" children={<button className="duration-300" />} />`,
+    `<TooltipProvider><Tooltip><TooltipTrigger className="duration-300" /></Tooltip></TooltipProvider>`,
+    `<TooltipProvider><Popover><PopoverTrigger className="duration-300" /></Popover></TooltipProvider>`,
     `<Menu.Root><Menu.Trigger render={<button className="duration-300" />} /></Menu.Root>`,
     `<Popover><PopoverTrigger><span className="duration-300" /></PopoverTrigger></Popover>`,
     `<Select.Root><Select.Trigger style={{ transition: "color 300ms" }} /></Select.Root>`,

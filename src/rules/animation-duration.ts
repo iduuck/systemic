@@ -227,6 +227,8 @@ export default defineRule({
             kinds.push(step.category);
             continue;
           }
+          // Providers (`TooltipProvider`) render nothing, and a further root of an overlay already passed wraps the same trigger.
+          if (part === "root" && (/(^|-)provider$/.test(kebabName(step.name!)) || rooted.has(step.category))) continue;
           // Only the trigger's own overlay's root is skipped: a menu trigger inside an open dialog or a `Command.Root` gets that one's limit.
           const root = (part === "root" && ofKind(step.category)) || (part === null && !keepsCategory(step.name!) && ofKind(step.category) && BARE_OVERLAY.test(kebabName(step.name!)));
           if (root && (step.via === null || !OVERLAY_PROPS.has(step.via))) {
