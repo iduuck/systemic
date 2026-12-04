@@ -257,14 +257,11 @@ export default defineRule({
       /** Name prefixes of the stacked triggers' overlays (`select` for `Select.Trigger`, `dropdown-menu`); `null` for a slot. */
       const families = [familyOf(steps[index]!)];
       const ofFamily = (name: string) => families.some((family) => family === null || sameFamily(name, family));
-      /** Overlays whose root was skipped, by family: components named after them (`function UserMenu`) wrap the trigger. */
-      const rootedFamilies: (string | null)[] = [];
-      /** A component, variable or style key named after the trigger's own overlay (`function UserMenu`), not its content. */
-      const wrapsOwnTrigger = (step: Step) => {
-        const ownKind = ofKind(step.category) || rooted.has(step.category!);
-        const ownFamily = ofFamily(step.name!) || rootedFamilies.some((family) => family === null || sameFamily(step.name!, family));
-        return ownKind && ownFamily && !OVERLAY_CONTENT.test(kebabName(step.name!));
-      };
+      /**
+       * A component, variable or style key of the trigger's kind (`function UserMenu`, shadcn's `function Combobox` around
+       * a `Popover`) renders that overlay itself, so it wraps the trigger; only one named after content doesn't.
+       */
+      const wrapsOwnTrigger = (step: Step) => (ofKind(step.category) || rooted.has(step.category!)) && !OVERLAY_CONTENT.test(kebabName(step.name!));
       for (const step of steps.slice(index + 1)) {
         if (!step.category) continue;
         // A menubar or a group of popovers (`PopoverGroup`) is a static bar of triggers, not an overlay.
@@ -290,8 +287,6 @@ export default defineRule({
             const own = kinds.indexOf(step.category);
             kinds.splice(own === -1 ? kinds.indexOf("slot") : own, 1);
             rooted.add(step.category);
-            // A slot has no family of its own: the overlay it opens names it (`Select` for `classNames={{ trigger }}`).
-            rootedFamilies.push(...families.map((family) => family ?? kebabName(step.name!)));
             continue;
           }
           // Other parts of the trigger's own overlay around it (`Select.Control`, `Popover.Anchor`, `NavigationMenuItem`) are not its content.

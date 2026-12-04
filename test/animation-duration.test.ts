@@ -98,6 +98,7 @@ ruleTester.run("animation-duration", rule, {
     `<Select.Trigger><Select.Icon className="transition-transform duration-300" /></Select.Trigger>`,
     `<SheetTrigger asChild><Button><Menu className="transition-transform duration-300" /></Button></SheetTrigger>`,
     `<SheetTrigger asChild><Button><MenuIcon className="transition-transform duration-300" /></Button></SheetTrigger>`,
+    `function Combobox() { return <Popover><PopoverTrigger asChild><Button className="transition-colors duration-300" /></PopoverTrigger></Popover>; }`,
     `<DialogTrigger><Button /><DialogContent className="duration-500" /></DialogTrigger>`,
     `<Tooltip><TooltipTrigger asChild><DropdownMenuTrigger asChild><Button className="duration-300" /></DropdownMenuTrigger></TooltipTrigger></Tooltip>`,
     `<Select.Trigger><Select.Icon asChild><ChevronDownIcon className="transition-transform duration-300" /></Select.Icon></Select.Trigger>`,
@@ -289,15 +290,6 @@ ruleTester.run("animation-duration", rule, {
     },
     {
       code: `<DropdownMenuGroup><PopoverTrigger className="duration-300" /></DropdownMenuGroup>`,
-      errors: [{ messageId: "tooLong", data: { found: "duration-300", ms: "300ms", label: "Dropdowns, selects and menus", limit: "250" } }],
-    },
-    {
-      code: `function FilterPopoverBody() { return <Menu><MenuButton className="duration-300" /></Menu>; }`,
-      errors: [{ messageId: "tooLong", data: { found: "duration-300", ms: "300ms", label: "Dropdowns, selects and menus", limit: "250" } }],
-    },
-    {
-      code: `function FilterPopoverBody() { return <Select classNames={{ trigger: "duration-300" }} />; }`,
-      options: [{ attributes: ["className", "classNames"] }],
       errors: [{ messageId: "tooLong", data: { found: "duration-300", ms: "300ms", label: "Dropdowns, selects and menus", limit: "250" } }],
     },
     // Overlay content inside something named `…Trigger` stays the overlay.
