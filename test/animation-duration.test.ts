@@ -67,7 +67,8 @@ ruleTester.run("animation-duration", rule, {
     // A trigger inside a dialog gets the dialog's limit.
     `<Dialog open><div><Menu><MenuButton className="duration-400" /></Menu></div></Dialog>`,
     `<Dialog open><SettingsMenu><MenuTrigger className="duration-400" /></SettingsMenu></Dialog>`,
-    `<DialogContent><Select classNames={{ trigger: "duration-400" }} /></DialogContent>`,
+    { code: `<DialogContent><Select classNames={{ trigger: "duration-400" }} /></DialogContent>`, options: [{ attributes: ["className", "classNames"] }] },
+    { code: `<Select classNames={{ trigger: "duration-300" }} />`, options: [{ attributes: ["className", "classNames"] }] },
     // Trigger slots and components named after the overlay around the trigger.
     `const select = tv({ slots: { trigger: "transition-colors duration-300" } });`,
     `const tooltipStyles = stylex.create({ trigger: { transitionDuration: "300ms" } });`,
@@ -171,7 +172,7 @@ ruleTester.run("animation-duration", rule, {
       options: [{ components: { Tooltip: "tooltip" } }],
       errors: [{ messageId: "tooLong", data: { found: "duration-250", ms: "250ms", label: "Tooltips", limit: "200" } }],
     },
-    // Ariakit: the bare `Tooltip` is the popup.
+    // Ariakit: a bare `Tooltip`'s own classes are the popup's (its children count as a trigger, as in MUI).
     {
       code: `<TooltipProvider><TooltipAnchor /><Tooltip className="duration-300" /></TooltipProvider>`,
       errors: [{ messageId: "tooLong", data: { found: "duration-300", ms: "300ms", label: "Tooltips", limit: "200" } }],

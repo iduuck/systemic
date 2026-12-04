@@ -70,6 +70,13 @@ function overlayPart(name: string, category: DurationCategory | null): "trigger"
   return null;
 }
 
+/** `trigger: …` in a style object or slot map. */
+function isTriggerSlot(node: ESTree.Node): boolean {
+  if (node.type !== "Property") return false;
+  const key = propertyKey(node as ESTree.ObjectProperty);
+  return key !== null && kebabName(key) === "trigger";
+}
+
 export default defineRule({
   meta: {
     type: "suggestion",
@@ -131,8 +138,11 @@ export default defineRule({
      */
     function categoryOf(node: ESTree.Node, press: boolean): DurationCategory {
       const ancestors = (context.sourceCode.getAncestors(node as Node) as unknown as ESTree.Node[]).toReversed();
-      const own = ancestors.find((ancestor) => ancestor.type === "JSXElement") as ESTree.JSXElement | undefined;
-      const ownCategory = own ? categoryOfElement(own.openingElement) : null;
+      const ownIndex = ancestors.findIndex((ancestor) => ancestor.type === "JSXElement");
+      const own = ancestors[ownIndex] as ESTree.JSXElement | undefined;
+      // A `trigger` slot on the element itself (`<Select classNames={{ trigger }} />`) is the button, not the overlay.
+      const inSlot = ancestors.slice(0, ownIndex === -1 ? undefined : ownIndex).some(isTriggerSlot);
+      const ownCategory = own && !inSlot ? categoryOfElement(own.openingElement) : null;
       // A root's own classes are its own (Ariakit's bare `<Tooltip>` is the popup); only a trigger's are ordinary UI.
       if (ownCategory && partOf(jsxName(own!.openingElement.name), ownCategory) !== "trigger") return ownCategory;
       if (press) return "press";
@@ -172,7 +182,7 @@ export default defineRule({
           continue;
         }
         // A `trigger` slot in a style object (`tv({ slots: { trigger } })`, `classNames={{ trigger }}`) is the button.
-        if (ancestor.type === "Property" && name && /^trigger$/.test(kebabName(name))) {
+        if (isTriggerSlot(ancestor)) {
           trigger = "slot";
           continue;
         }
