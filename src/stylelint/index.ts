@@ -349,14 +349,21 @@ const animationDuration: Rule = (primary, secondary: { limits?: Partial<Record<D
     return;
   }
   const limits = { ...DEFAULT_LIMITS, ...secondary.limits };
-  const check = (node: Parameters<typeof report>[0]["node"], found: string, ms: number, word: string) => {
+  /** `at` is the `[index, endIndex]` of the duration in the node's text; without it, the first `word` is marked. */
+  const check = (node: Parameters<typeof report>[0]["node"], found: string, ms: number, word: string, at?: [number, number]) => {
     const category = categoryOfSelectors(selectorsOf(node as { parent?: unknown }));
     const limit = limits[category];
     if (ms <= limit) return;
-    report({ ruleName: ANIMATION_DURATION, result, node, word, message: durationMessages.rejected(found, ms, CATEGORY_LABELS[category], limit) });
+    const location = at ? { index: at[0], endIndex: at[1] } : { word };
+    report({ ruleName: ANIMATION_DURATION, result, node, ...location, message: durationMessages.rejected(found, ms, CATEGORY_LABELS[category], limit) });
   };
   root.walkDecls(CSS_DURATION_PROPERTIES, (decl) => {
-    for (const duration of durationsOf(decl.prop, decl.value, animationCascadeOf(decl))) check(decl, `${decl.prop}: ${decl.value}`, duration.ms, duration.raw);
+    // The value starts after the property and `between` (`: `), unless comments make its raw text differ.
+    const valueIndex = decl.raws.value ? undefined : decl.prop.length + (decl.raws.between ?? ":").length;
+    for (const duration of durationsOf(decl.prop, decl.value, animationCascadeOf(decl))) {
+      const index = valueIndex === undefined ? undefined : valueIndex + duration.offset;
+      check(decl, `${decl.prop}: ${decl.value}`, duration.ms, duration.raw, index === undefined ? undefined : [index, index + duration.raw.length]);
+    }
   });
   root.walkAtRules("apply", (atRule) => {
     const tokens = atRule.params.split(/\s+/).filter(Boolean).map((raw) => parseClass(raw));

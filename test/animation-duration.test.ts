@@ -4,6 +4,8 @@ import { animationCascade, categoryOfName, durationsOf, tailwindDuration } from 
 import { ruleTester } from "./rule-tester.ts";
 
 const stylex = `import * as stylex from "@stylexjs/stylex";\n`;
+/** The cascade of a single `animation-iteration-count`. */
+const counts = (value: string) => animationCascade([{ property: "animation-iteration-count", value }]);
 
 describe("durations", () => {
   it("reads durations, not delays, and skips loops", () => {
@@ -18,16 +20,16 @@ describe("durations", () => {
     expect(durationsOf("transitionDuration", "150ms, 200ms").map((d) => d.ms)).toEqual([150, 200]);
     expect(durationsOf("transition", "opacity var(--duration-fast)")).toEqual([]);
     // `animation-iteration-count` per item, repeating like CSS lists.
-    expect(durationsOf("animationDuration", "2s", "infinite")).toEqual([]);
-    expect(durationsOf("animationDuration", "200ms, 2s", "infinite, 1").map((d) => d.ms)).toEqual([2000]);
-    expect(durationsOf("animationDuration", "2s, 1s, 3s", "infinite, 1").map((d) => d.ms)).toEqual([1000]);
-    expect(durationsOf("animation", "pulse 2s", "infinite")).toEqual([]);
+    expect(durationsOf("animationDuration", "2s", counts("infinite"))).toEqual([]);
+    expect(durationsOf("animationDuration", "200ms, 2s", counts("infinite, 1")).map((d) => d.ms)).toEqual([2000]);
+    expect(durationsOf("animationDuration", "2s, 1s, 3s", counts("infinite, 1")).map((d) => d.ms)).toEqual([1000]);
+    expect(durationsOf("animation", "pulse 2s", counts("infinite"))).toEqual([]);
     // Only the whole keyword loops; `var()` is unknown, so not a loop.
-    expect(durationsOf("animationDuration", "2s", " INFINITE ").map((d) => d.ms)).toEqual([]);
-    expect(durationsOf("animationDuration", "2s", "var(--infinite-count, 1)").map((d) => d.ms)).toEqual([2000]);
+    expect(durationsOf("animationDuration", "2s", counts(" INFINITE ")).map((d) => d.ms)).toEqual([]);
+    expect(durationsOf("animationDuration", "2s", counts("var(--infinite-count, 1)")).map((d) => d.ms)).toEqual([2000]);
     expect(durationsOf("animation", "pulse 2s var(--infinite-count)").map((d) => d.ms)).toEqual([2000]);
     // Offsets point at the item, so equal times in a list stay apart.
-    expect(durationsOf("animationDuration", "2s, 2s", "infinite, 1")).toEqual([{ ms: 2000, raw: "2s", offset: 4 }]);
+    expect(durationsOf("animationDuration", "2s, 2s", counts("infinite, 1"))).toEqual([{ ms: 2000, raw: "2s", offset: 4 }]);
   });
   it("matches durations and counts to the animations of animation-name", () => {
     const cascade = animationCascade;
@@ -57,7 +59,7 @@ describe("durations", () => {
       { property: "animation-name", value: "a, b, c" },
       { property: "animation-iteration-count", value: "var(--counts, 1, 1), infinite" },
     ])).map((d) => d.ms)).toEqual([100, 2000, 100]);
-    expect(durationsOf("animationDuration", "100ms, 2s", "var(--counts), infinite").map((d) => d.ms)).toEqual([100, 2000]);
+    expect(durationsOf("animationDuration", "100ms, 2s", counts("var(--counts), infinite")).map((d) => d.ms)).toEqual([100, 2000]);
     // In the shorthand, a `var()` can't cancel the item's literal `infinite`.
     expect(durationsOf("animation", "var(--spin) 1s linear infinite")).toEqual([]);
     expect(durationsOf("animation", "spin 1s var(--ease) infinite")).toEqual([]);
@@ -203,6 +205,15 @@ ruleTester.run("animation-duration", rule, {
     {
       code: stylex + `const styles = stylex.create({ root: { animation: { default: "spin 1s linear infinite", ":hover": "fade 2s" } } });`,
       errors: [{ messageId: "tooLong", data: { found: 'animation: "fade 2s"', ms: "2000ms", label: "UI animations", limit: "300" } }],
+    },
+    // A conditional spread may not apply, so its count is unknown.
+    {
+      code: `function A({ spinning }) { return <div style={{ animationDuration: "2s", ...(spinning && { animationIterationCount: "infinite" }) }} />; }`,
+      errors: [{ messageId: "tooLong", data: { found: 'animationDuration: "2s"', ms: "2000ms", label: "UI animations", limit: "300" } }],
+    },
+    {
+      code: `function A({ spinning }) { return <div style={{ animationDuration: "2s", ...(spinning ? { animationIterationCount: "infinite" } : null) }} />; }`,
+      errors: [{ messageId: "tooLong", data: { found: 'animationDuration: "2s"', ms: "2000ms", label: "UI animations", limit: "300" } }],
     },
     // Spreading the same object again restores its count.
     {

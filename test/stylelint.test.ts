@@ -14,6 +14,7 @@ async function lint(code: string, options: { fix?: boolean; scss?: boolean; rule
   return {
     warnings: warnings.map((warning) => `${warning.line}:${warning.rule}:${warning.severity}`),
     messages: warnings.map((warning) => warning.text),
+    columns: warnings.map((warning) => warning.column),
     code: result.code,
   };
 }
@@ -140,6 +141,12 @@ describe("systomic/animation-duration (stylelint)", () => {
       "20:systomic/animation-duration:warning",
       "8:systomic/animation-duration:warning",
     ]);
+  });
+
+  it("points at the reported item, not the first equal time", async () => {
+    // `.x { animation-duration: ` is 25 characters, so the first `2s` is at column 26 and the second at 30.
+    const code = ".x { animation-duration: 2s, 2s; animation-iteration-count: infinite, 1; }";
+    expect((await lint(code)).columns).toEqual([30]);
   });
 
   it("takes custom limits", async () => {

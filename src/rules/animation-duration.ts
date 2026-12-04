@@ -235,6 +235,22 @@ export default defineRule({
     }
 
     /**
+     * The one object a spread always applies: an object literal, a `const` object, or a single style object the
+     * StyleResolver finds. `null` for anything else, including conditional spreads (`...(on && { … })`).
+     */
+    function spreadObject(node: ESTree.Node): ESTree.ObjectExpression | null {
+      let argument = node;
+      while (argument.type === "ParenthesizedExpression" || argument.type === "TSAsExpression" || argument.type === "TSSatisfiesExpression" || argument.type === "TSNonNullExpression") {
+        argument = argument.expression as ESTree.Node;
+      }
+      if (argument.type === "ConditionalExpression" || argument.type === "LogicalExpression") return null;
+      const resolved = resolveObject(argument);
+      if (resolved) return resolved;
+      const objects = styles.objectsOf(argument);
+      return objects.length === 1 ? (objects[0] as ESTree.ObjectExpression) : null;
+    }
+
+    /**
      * Declarations of a style object in order, with spreads of static objects inlined; other spreads are unknown, or
      * skipped with `own.skipUnknown`. `own` is the declaration that holds the duration, read as one of its leaves.
      */
@@ -244,10 +260,8 @@ export default defineRule({
       path.add(object);
       for (const child of object.properties) {
         if (child.type === "SpreadElement") {
-          const argument = child.argument as ESTree.Node;
-          const resolved = resolveObject(argument);
-          const objects = resolved ? [resolved] : styles.objectsOf(argument);
-          if (objects.length === 1) declarationsOf(objects[0] as ESTree.ObjectExpression, own, out, path);
+          const spread = spreadObject(child.argument as ESTree.Node);
+          if (spread) declarationsOf(spread, own, out, path);
           else if (!own.skipUnknown) out.push({ property: "animation", value: null });
           continue;
         }

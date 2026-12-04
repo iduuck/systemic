@@ -117,7 +117,7 @@ const hasVarWord = (item: string) => splitTopLevel(item, /\s/).some((word) => /^
  * Per item of an `animation-iteration-count` list: whether it is `infinite`. Empty (no loops known) when a `var()`
  * can change the list's length, since the items after it would no longer line up with their animations.
  */
-export function countLoops(value: string): boolean[] {
+function countLoops(value: string): boolean[] {
   const items = splitTopLevel(value);
   return items.some((item) => hasVarWord(item.text)) ? [] : items.map((item) => isInfinite(item.text));
 }
@@ -165,13 +165,12 @@ export function animationCascade(declarations: AnimationDeclaration[]): Animatio
  * Durations in a CSS value, with their offset in it. For `transition` / `animation` shorthands only the first time
  * of each comma-separated item counts (the second is the delay). Looping animations are skipped: the animation
  * count comes from `animation-name` (else the duration list), and durations and counts repeat to it, as in CSS.
- * Without a cascade, the shorthand's own `infinite` counts; a string is an `animation-iteration-count` value.
+ * Without a cascade, the shorthand's own `infinite` counts.
  */
-export function durationsOf(property: string, value: string, cascade?: string | AnimationCascade): { ms: number; raw: string; offset: number }[] {
+export function durationsOf(property: string, value: string, cascade?: AnimationCascade): { ms: number; raw: string; offset: number }[] {
   const shorthand = /^(transition|animation)$/i.test(property);
   const items = splitTopLevel(value);
-  const { names, loops } =
-    typeof cascade === "string" ? { names: undefined, loops: countLoops(cascade) } : (cascade ?? { names: undefined, loops: shorthand ? shorthandLoops(value) : [] });
+  const { names, loops } = cascade ?? { names: undefined, loops: shorthand ? shorthandLoops(value) : [] };
   const used = new Set<number>();
   for (let animation = 0; animation < (names ?? items.length); animation++) {
     if (!(loops.length > 0 && loops[animation % loops.length])) used.add(animation % items.length);
