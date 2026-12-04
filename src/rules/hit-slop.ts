@@ -1,6 +1,7 @@
 import { defineRule, type ESTree, type Fixer, type Node } from "@oxlint/plugins";
 import { type ClassOptions, DEFAULT_ATTRIBUTES, DEFAULT_CALLEES, classLiteralsOfAttribute, splitClasses } from "../utils/classes.ts";
 import { CssLookup, classTargets, insideConditionalAtRule } from "../utils/css.ts";
+import { kebabName } from "../utils/durations.ts";
 import { fileMatches } from "../utils/files.ts";
 import {
   DEFAULT_MIN_SIZE,
@@ -32,6 +33,12 @@ interface Options extends ClassOptions, StyleOptions {
 
 const INTERACTIVE_TAGS = new Set(["button", "a", "input", "select", "summary"]);
 const HANDLERS = new Set(["onClick", "onPointerDown", "onMouseDown", "onTouchStart"]);
+/** Parts that only decorate a control (`Checkbox.Indicator`, `Select.Icon`): the control's root catches the pointer. */
+const DECORATIVE_PART = /(^|-)(indicator|icon)$/;
+/** Parts inside a control's root (`Switch.Thumb`, `Checkbox.Control`): the root catches the pointer. */
+const INNER_PART = /-(thumb|control)$/;
+/** Families whose thumb sits inside the hit target (`Switch.Thumb`); other thumbs (`Slider.Thumb`, `Scrubber.Thumb`) are dragged on their own. */
+const DECORATIVE_THUMB = /(^|-)(switch|toggle)(-|$)/;
 
 function jsxName(name: ESTree.JSXElementName): string {
   switch (name.type) {
@@ -49,6 +56,12 @@ function attribute(element: ESTree.JSXOpeningElement, name: string): ESTree.JSXA
     if (attr.type === "JSXAttribute" && attr.name.type === "JSXIdentifier" && attr.name.name === name) return attr;
   }
   return null;
+}
+
+/** Family of a control root: `Switch.Root`, `SwitchRoot` and `Switch` → `switch`. `null` for other parts (`Checkbox.Group`). */
+function rootFamily(name: ESTree.JSXElementName): string | null {
+  if (name.type === "JSXMemberExpression") return name.property.name === "Root" ? kebabName(jsxName(name.object as ESTree.JSXElementName)) : null;
+  return kebabName(jsxName(name)).replace(/-root$/, "");
 }
 
 function stringAttribute(element: ESTree.JSXOpeningElement, name: string): string | null {
@@ -162,15 +175,71 @@ export default defineRule({
       return { layered: replay(true), unlayered: replay(false) };
     }
 
-    function isInteractive(element: ESTree.JSXOpeningElement): boolean {
+    /** How an element is a control: by tag, role or `components`, by an event handler, or by a component name. */
+    function interactivity(element: ESTree.JSXOpeningElement): "control" | "handler" | "name" | null {
       const name = jsxName(element.name);
-      if (stringAttribute(element, "aria-hidden") === "true") return false;
-      if (name === "input" && stringAttribute(element, "type") === "hidden") return false;
-      if (INTERACTIVE_TAGS.has(name) || extra.has(name)) return true;
+      if (stringAttribute(element, "aria-hidden") === "true") return null;
+      if (name === "input" && stringAttribute(element, "type") === "hidden") return null;
+      if (INTERACTIVE_TAGS.has(name) || extra.has(name)) return "control";
       const role = stringAttribute(element, "role");
-      if (role && INTERACTIVE_ROLES.has(role)) return true;
-      if (element.attributes.some((attr) => attr.type === "JSXAttribute" && attr.name.type === "JSXIdentifier" && HANDLERS.has(attr.name.name))) return true;
-      return /^[A-Z]/.test(name) && isInteractiveName(name);
+      if (role && INTERACTIVE_ROLES.has(role)) return "control";
+      if (element.attributes.some((attr) => attr.type === "JSXAttribute" && attr.name.type === "JSXIdentifier" && HANDLERS.has(attr.name.name))) return "handler";
+      if (DECORATIVE_PART.test(kebabName(name))) return null;
+      return /^[A-Z]/.test(name) && isInteractiveName(name) ? "name" : null;
+    }
+
+    /**
+     * A thumb or control part inside its own root (`<Switch.Thumb>` in `<Switch.Root>`, `<SwitchThumb>` in `<Switch>`): the root is the hit target.
+     * Other families and other props (`icon={…}`) don't count.
+     */
+    function insideOwnRoot(element: ESTree.JSXOpeningElement): boolean {
+      const part = kebabName(jsxName(element.name));
+      if (!INNER_PART.test(part)) return false;
+      const own = part.replace(INNER_PART, "");
+      if (part.endsWith("-thumb") && !DECORATIVE_THUMB.test(own)) return false;
+      const ownRoot = (opening: ESTree.JSXOpeningElement): boolean => {
+        if (interactivity(opening) === null) return false;
+        const name = jsxName(opening.name);
+        return rootFamily(opening.name) === own && (extra.has(name) || (/^[A-Z]/.test(name) && isInteractiveName(name)));
+      };
+      for (let node = element.parent.parent as ESTree.Node | null; node; node = node.parent as ESTree.Node | null) {
+        // A prop of the own root (`thumb={…}`) or a `render` prop stays in a hit target; other props (`icon={…}`) are placed elsewhere.
+        if (node.type === "JSXAttribute") {
+          if (ownRoot(node.parent as ESTree.JSXOpeningElement)) return true;
+          if (!(node.name.type === "JSXIdentifier" && node.name.name === "render")) return false;
+        }
+        if (node.type === "JSXElement" && ownRoot(node.openingElement)) return true;
+      }
+      return false;
+    }
+
+    /**
+     * The element `asChild` or `render` puts in place of a control (`<Switch.Root asChild><Switch.Thumb /></Switch.Root>`):
+     * it takes the control's props, so it is the hit target, whatever its name.
+     */
+    function replacesControl(element: ESTree.JSXOpeningElement): boolean {
+      let parent = element.parent.parent as ESTree.Node | null;
+      // `render={(props) => <X {...props} />}` and `render={(props) => { return <X {...props} />; }}`.
+      if (parent?.type === "ReturnStatement") parent = parent.parent?.parent as ESTree.Node | null;
+      if (parent?.type === "ArrowFunctionExpression" || parent?.type === "FunctionExpression") parent = parent.parent as ESTree.Node | null;
+      if (parent?.type === "JSXExpressionContainer") parent = parent.parent as ESTree.Node | null;
+      let owner: ESTree.JSXOpeningElement | null = null;
+      if (parent?.type === "JSXAttribute" && parent.name.type === "JSXIdentifier" && parent.name.name === "render") owner = parent.parent as ESTree.JSXOpeningElement;
+      if (parent?.type === "JSXElement") {
+        const asChild = attribute(parent.openingElement, "asChild");
+        const value = asChild?.value;
+        const on = asChild && (value === null || (value?.type === "JSXExpressionContainer" && value.expression.type === "Literal" && value.expression.value === true));
+        if (on) owner = parent.openingElement;
+      }
+      return owner !== null && isInteractive(owner);
+    }
+
+    function isInteractive(element: ESTree.JSXOpeningElement): boolean {
+      const kind = interactivity(element);
+      if (kind === "control" || kind === "handler") return true;
+      const hidden = stringAttribute(element, "aria-hidden") === "true";
+      if (!hidden && replacesControl(element)) return true;
+      return kind === "name" && !insideOwnRoot(element);
     }
 
     return {

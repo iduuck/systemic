@@ -29,6 +29,22 @@ ruleTester.run("hit-slop", rule, {
     { code: `<button className="size-4 after:inset-0 touch-hitbox" />`, options: [{ hitAreaClasses: { "touch-hitbox": 4 } }] },
     // A repeated class applies once: the second `touch-hitbox` doesn't replace the larger `after` area.
     { code: `<button className="size-4 touch-hitbox touch-hitbox after:absolute after:-inset-2" />`, options: [{ hitAreaClasses: { "touch-hitbox": 2 } }] },
+    { code: `<Swatch className="size-6"><Swatch.Control className="size-4" /></Swatch>`, options: [{ components: ["Swatch"] }] },
+    // Parts of a control: the root catches the pointer, not its indicator or thumb.
+    `<RadioPrimitive.Root className="relative size-4 after:absolute after:-inset-1"><span className="size-4"><RadioPrimitive.Indicator className="size-2" /></span></RadioPrimitive.Root>`,
+    `<CheckboxPrimitive.Indicator className="size-3" />`,
+    `<Switch.Root className="relative h-5 w-8 after:absolute after:-inset-y-0.5"><Switch.Thumb className="size-4" /></Switch.Root>`,
+    `<CheckboxIndicator className="size-2" />`,
+    `<Checkbox.Root className="relative size-4 after:absolute after:-inset-1"><Checkbox.Control className="size-4" /></Checkbox.Root>`,
+    `<Switch className="relative h-5 w-8 after:absolute after:-inset-y-0.5"><SwitchThumb className="size-4" /></Switch>`,
+    `<Switch.Root onClick={track} className="relative h-5 w-8 after:absolute after:-inset-y-0.5"><Switch.Thumb className="size-4" /></Switch.Root>`,
+    `<Switch.Root asChild><button className="relative h-5 w-8 after:absolute after:-inset-y-0.5"><Switch.Thumb className="size-4" /></button></Switch.Root>`,
+    `<Switch.Root asChild><Switch.Control className="relative h-5 w-8 after:absolute after:-inset-y-0.5"><Switch.Thumb className="size-4" /></Switch.Control></Switch.Root>`,
+    // A thumb given its element through `render` or `asChild` stays decorative inside its root.
+    `<Switch.Root className="relative h-5 w-8 after:absolute after:-inset-y-0.5"><Switch.Thumb render={<span className="size-4" />} /></Switch.Root>`,
+    `<Switch.Root className="relative h-5 w-8 after:absolute after:-inset-y-0.5"><Switch.Thumb asChild><span className="size-4" /></Switch.Thumb></Switch.Root>`,
+    `<Switch.Root render={(props) => <button {...props} className="relative h-5 w-8 after:absolute after:-inset-y-0.5"><Switch.Thumb className="size-4" /></button>} />`,
+    `<Switch.Root className="relative h-5 w-8 after:absolute after:-inset-y-0.5" thumb={<Switch.Thumb className="size-4" />} />`,
   ],
   invalid: [
     {
@@ -73,6 +89,39 @@ ruleTester.run("hit-slop", rule, {
     },
     // Components, handlers, one known side.
     { code: `<Dialog.Close className="h-4 w-4" />`, errors: [{ messageId: "missing" }] },
+    // Only the root of a small radio, not the indicator inside it.
+    {
+      code: `<RadioPrimitive.Root className="size-4"><RadioPrimitive.Indicator className="size-2" /></RadioPrimitive.Root>`,
+      errors: [{ messageId: "missing", data: { name: "RadioPrimitive.Root", size: "16×16px", min: "24", replacement: "relative after:absolute after:-inset-1" } }],
+    },
+    // Buttons inside a clickable row are hit targets of their own.
+    { code: `<div onClick={open}><button className="size-4" /></div>`, errors: [{ messageId: "missing", data: { name: "button", size: "16×16px", min: "24", replacement: "relative after:absolute after:-inset-1" } }] },
+    // Items of a group, and what `asChild` or `render` puts in a trigger, are the clicked elements.
+    { code: `<RadioGroup.Root><RadioGroup.Item className="size-4" /></RadioGroup.Root>`, errors: [{ messageId: "missing" }] },
+    { code: `<RadioCards.Root><RadioCards.Item className="size-4" /></RadioCards.Root>`, errors: [{ messageId: "missing" }] },
+    { code: `<ButtonRow><IconButton className="size-4" /></ButtonRow>`, errors: [{ messageId: "missing" }] },
+    { code: `<Checkbox.Group><Checkbox.Root className="size-4" /></Checkbox.Group>`, errors: [{ messageId: "missing" }] },
+    { code: `<div role="tab"><CloseButton className="size-4" /></div>`, errors: [{ messageId: "missing" }] },
+    { code: `<ToggleGroup><ToggleGroup.Toggle className="size-4" /></ToggleGroup>`, errors: [{ messageId: "missing" }] },
+    { code: `<RadioGroup.Root><RadioGroup.ItemControl className="size-4" /></RadioGroup.Root>`, errors: [{ messageId: "missing" }] },
+    { code: `<SplitButton.Root><SplitButton.Trigger className="size-4" /></SplitButton.Root>`, errors: [{ messageId: "missing" }] },
+    { code: `<Tooltip.Trigger asChild><IconButton className="size-4" /></Tooltip.Trigger>`, errors: [{ messageId: "missing" }] },
+    { code: `<Popover.Trigger render={<IconButton className="size-4" />} />`, errors: [{ messageId: "missing" }] },
+    { code: `<Popover.Trigger render={(props) => <span {...props} className="size-4" />} />`, errors: [{ messageId: "missing" }] },
+    { code: `<Popover.Trigger render={function (props) { return <span {...props} className="size-4" />; }} />`, errors: [{ messageId: "missing" }] },
+    // What `asChild` or `render` puts in a control's root takes the root's props: it is the hit target, even when named like a part.
+    { code: `<Switch.Root asChild><Switch.Thumb className="size-4" /></Switch.Root>`, errors: [{ messageId: "missing", data: { name: "Switch.Thumb", size: "16×16px", min: "24", replacement: "relative after:absolute after:-inset-1" } }] },
+    { code: `<Switch.Root render={<Switch.Thumb className="size-4" />} />`, errors: [{ messageId: "missing" }] },
+    // A slider's thumb is dragged on its own: it is a hit target even inside a configured slider.
+    { code: `<Slider><Slider.Thumb className="size-4" /></Slider>`, options: [{ components: ["Slider"] }], errors: [{ messageId: "missing" }] },
+    { code: `<ColorSlider><ColorSliderThumb className="size-4" /></ColorSlider>`, options: [{ components: ["ColorSlider"] }], errors: [{ messageId: "missing" }] },
+    { code: `<SliderPrimitive.Root><SliderPrimitive.Thumb className="size-4" /></SliderPrimitive.Root>`, options: [{ components: ["SliderPrimitive.Root"] }], errors: [{ messageId: "missing" }] },
+    { code: `<ColorArea><ColorArea.Thumb className="size-4" /></ColorArea>`, options: [{ components: ["ColorArea"] }], errors: [{ messageId: "missing" }] },
+    { code: `<Scrubber><Scrubber.Thumb className="size-4" /></Scrubber>`, options: [{ components: ["Scrubber"] }], errors: [{ messageId: "missing" }] },
+    { code: `<Switch.Root><Tooltip.Root icon={<Switch.Thumb className="size-4" />} /></Switch.Root>`, errors: [{ messageId: "missing" }] },
+    { code: `<Checkbox.Root asChild><Checkbox.Indicator className="size-4" /></Checkbox.Root>`, errors: [{ messageId: "missing" }] },
+    { code: `<Checkbox.Root render={<Checkbox.Indicator className="size-4" />} />`, errors: [{ messageId: "missing" }] },
+    { code: `<li onClick={open}><IconButton className="size-4" /></li>`, errors: [{ messageId: "missing", data: { name: "IconButton", size: "16×16px", min: "24", replacement: "relative after:absolute after:-inset-1" } }] },
     { code: `<IconButton className={cn("size-5", active && "text-blue-500")} />`, errors: [{ messageId: "missing" }] },
     { code: `<span onClick={toggle} className="h-3" />`, errors: [{ messageId: "missing", data: { name: "span", size: "12px tall", min: "24", replacement: "relative after:absolute after:-inset-1.5" } }] },
     { code: `<Swatch className="size-4" />`, options: [{ components: ["Swatch"] }], errors: [{ messageId: "missing" }] },
