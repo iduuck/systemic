@@ -115,17 +115,23 @@ export default defineRule({
     const styles = new StyleResolver(context.sourceCode.ast as unknown as ESTree.Program);
     const css = new CssLookup(context);
 
-    /** Hit areas from stylesheets: `@utility touch-hitbox { &::after { … } }`, `.tap-target::after`. Sizes stay with Stylelint. */
-    function applyStylesheets(target: Target, element: ESTree.JSXOpeningElement) {
-      if (css.isEmpty) return;
+    /**
+     * Hit areas from stylesheets: `@utility touch-hitbox { &::after { … } }`, `.tap-target::after`. Sizes stay with Stylelint.
+     * Returns two replays in cascade order: `layered` (`@utility`, `@layer`) goes before the element's own classes,
+     * which Tailwind sorts after them, and `unlayered` CSS after, as it beats every layer.
+     */
+    function stylesheetSteps(target: Target, element: ESTree.JSXOpeningElement): { layered: () => void; unlayered: () => void } {
+      const none = { layered: () => {}, unlayered: () => {} };
+      if (css.isEmpty) return none;
       const sheet = css.ofElement(element, attributes, callees);
       // Declarations and `@apply` in source order, so a later one overrides an earlier one, as in the cascade.
-      const steps: { order: number; apply: () => void }[] = [];
+      const steps: { order: number; layered: boolean; apply: () => void }[] = [];
       for (const declaration of sheet.declarations) {
         const { className } = declaration;
         if (!className || (declaration.node && insideConditionalAtRule(declaration.node))) continue;
         steps.push({
           order: declaration.order ?? 0,
+          layered: declaration.layered ?? false,
           apply: () => {
             for (const where of classTargets(declaration.selector, className)) {
               if (where === "base") {
@@ -135,10 +141,11 @@ export default defineRule({
           },
         });
       }
-      for (const { token, className, selector, conditional, order } of sheet.appliedFrom) {
+      for (const { token, className, selector, conditional, layered, order } of sheet.appliedFrom) {
         if (conditional) continue;
         steps.push({
           order,
+          layered,
           apply: () => {
             for (const where of classTargets(selector, className)) {
               if (where === "base") {
@@ -148,7 +155,11 @@ export default defineRule({
           },
         });
       }
-      for (const step of steps.sort((a, b) => a.order - b.order)) step.apply();
+      steps.sort((a, b) => a.order - b.order);
+      const replay = (layered: boolean) => () => {
+        for (const step of steps) if (step.layered === layered) step.apply();
+      };
+      return { layered: replay(true), unlayered: replay(false) };
     }
 
     function isInteractive(element: ESTree.JSXOpeningElement): boolean {
@@ -168,8 +179,10 @@ export default defineRule({
         const target: Target = emptyTarget();
         const classAttribute = attributes.map((name) => attribute(element, name)).find(Boolean) ?? null;
         const literals = classAttribute ? classLiteralsOfAttribute(context, classAttribute, callees, { sameFileOnly: true }) : [];
+        const stylesheets = stylesheetSteps(target, element);
+        stylesheets.layered();
         applyClasses(target, literals.flatMap((literal) => splitClasses(literal.value)), spacing, hitAreaClasses);
-        applyStylesheets(target, element);
+        stylesheets.unlayered();
         const objects = styles.objectsOfElement(element, styleAttributes);
         let stylex = false;
         for (const object of objects) {

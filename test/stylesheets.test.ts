@@ -84,6 +84,8 @@ ruleTester.run("hit-slop (stylesheets)", hitSlop, {
     { filename, code: tapTarget + `<button className="size-3 tap-target" />` },
     // `@apply` of a class from `hitAreaClasses`.
     { filename, code: tapTarget + `<button className="size-4 tap" />`, options: [{ hitAreaClasses: { "touch-hitbox": 4 } }] },
+    // Unlayered CSS beats Tailwind's layered utilities: `.tap-target::before` keeps its -6px inset.
+    { filename, code: tapTarget + `<button className="size-3 tap-target before:inset-0" />` },
     // Sizes from stylesheets are left to Stylelint.
     { filename, code: tapTarget + `<button className="tiny-target" />` },
     // A grouped selector applies to each pseudo-element: `::before` keeps 12 + 2 × 6 = 24.
@@ -115,6 +117,8 @@ ruleTester.run("hit-slop (stylesheets)", hitSlop, {
     // The later rule in the stylesheet wins, whatever the order in `className`.
     { filename, code: hitCases + `<button className="relative size-4 flat-hit wide-hit" />`, errors: [{ messageId: "tooSmall" }] },
     { filename, code: hitCases + `<button className="relative size-4 wide-hit flat-hit" />`, errors: [{ messageId: "tooSmall" }] },
+    // An inline variant utility beats an `@utility` in the same layer.
+    { filename, code: `<button className="size-4 touch-hitbox after:inset-0" />`, settings: hitArea, errors: [{ messageId: "tooSmall" }] },
     // Across stylesheets, the one imported later wins, whatever the order in `className`.
     { filename, code: hitCases + `import "./hit-order.css";\n<button className="relative size-4 flat-later wide-hit" />`, errors: [{ messageId: "tooSmall" }] },
     // A plain rule after the `@utility` overrides it.

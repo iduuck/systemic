@@ -27,6 +27,8 @@ export interface CssDeclaration {
   fromModule?: boolean;
   /** The PostCSS node, for reporting from Stylelint. */
   node?: Declaration;
+  /** Inside `@utility` or `@layer`: below unlayered CSS in the cascade, like Tailwind's own utilities. */
+  layered?: boolean;
   /** Source position: the offset in its stylesheet, then (in `ElementCss`) also the stylesheet's rank, for cascade order. */
   order?: number;
 }
@@ -34,6 +36,8 @@ export interface CssDeclaration {
 export interface SheetRule {
   selector: string;
   conditional: boolean;
+  /** Inside `@utility` or `@layer`. */
+  layered: boolean;
   declarations: CssDeclaration[];
   /** Utilities from `@apply`. */
   applied: string[];
@@ -77,6 +81,16 @@ export function resolveSelector(rule: Rule): string {
     .join(",");
 }
 
+/** Inside `@utility` or `@layer`, or a rule nested in one. */
+export function insideLayer(node: ChildNode | AtRule): boolean {
+  let current: Container | undefined = node.type === "atrule" && node.name === "utility" ? (node as AtRule) : (node.parent as Container | undefined);
+  while (current && current.type !== "root") {
+    if (current.type === "atrule" && /^(utility|layer)$/.test((current as AtRule).name)) return true;
+    current = current.parent as Container | undefined;
+  }
+  return false;
+}
+
 export function insideConditionalAtRule(node: ChildNode): boolean {
   let current = node.parent as Container | undefined;
   while (current && current.type !== "root") {
@@ -89,8 +103,9 @@ export function insideConditionalAtRule(node: ChildNode): boolean {
 /** A rule (or `@utility`) with its own declarations and `@apply`'d utilities. */
 function sheetRule(node: Rule | AtRule, selector: string, file: string): SheetRule {
   const conditional = insideConditionalAtRule(node);
+  const layered = insideLayer(node);
   const line = node.source?.start?.line ?? 0;
-  const entry: SheetRule = { selector, conditional, declarations: [], applied: [], appliedAt: [], applyNodes: [], line, node };
+  const entry: SheetRule = { selector, conditional, layered, declarations: [], applied: [], appliedAt: [], applyNodes: [], line, node };
   for (const child of node.nodes ?? []) {
     const offset = child.source?.start?.offset ?? 0;
     if (child.type === "decl") {
@@ -102,6 +117,7 @@ function sheetRule(node: Rule | AtRule, selector: string, file: string): SheetRu
         file,
         line: child.source?.start?.line ?? line,
         node: child,
+        layered,
         order: offset,
       });
     } else if (child.type === "atrule" && child.name === "apply") {
@@ -212,7 +228,7 @@ export interface ElementCss {
    * Same, with the class they were applied in, the rule's selector, whether it sits in `@media` etc., and the
    * source position (`order`, comparable with `declarations`), so `@apply` and declarations replay in cascade order.
    */
-  appliedFrom: { token: ClassToken; className: string; fromModule: boolean; selector: string; conditional: boolean; order: number }[];
+  appliedFrom: { token: ClassToken; className: string; fromModule: boolean; selector: string; conditional: boolean; layered: boolean; order: number }[];
   selectors: string[];
   /** Declarations of `@keyframes` used by `animation` / `animation-name` on the element. */
   keyframes: CssDeclaration[];
@@ -362,7 +378,7 @@ export class CssLookup {
           const token = splitClasses(utility)[0] as ClassToken;
           result.applied.push(token);
           const position = order(sheet.file, rule.appliedAt[index] ?? 0);
-          result.appliedFrom.push({ token, className: name, fromModule, selector: rule.selector, conditional: rule.conditional, order: position });
+          result.appliedFrom.push({ token, className: name, fromModule, selector: rule.selector, conditional: rule.conditional, layered: rule.layered, order: position });
         }
       }
     }
