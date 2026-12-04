@@ -14,7 +14,7 @@ import { toCamelCase } from "./styles.ts";
  */
 
 export interface CssDeclaration {
-  /** camelCase property, e.g. `transformOrigin`. */
+  /** camelCase property, for example `transformOrigin`. */
   prop: string;
   value: string;
   /** Inside a pseudo-class, attribute selector, `@media`, `@starting-style` … (a state, not the base style). */
@@ -53,9 +53,9 @@ export interface SheetRule {
 export interface Sheet {
   file: string;
   rules: SheetRule[];
-  /** Class name (unescaped) → rules whose selector mentions it. */
+  /** Class name (unescaped) to rules whose selector mentions it. */
   byClass: Map<string, SheetRule[]>;
-  /** `@keyframes` name → declarations. */
+  /** `@keyframes` name to declarations. */
   keyframes: Map<string, CssDeclaration[]>;
 }
 
@@ -197,15 +197,15 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** Escape a class name the way it appears in a selector (`md:p-2` → `md\:p-2`). */
+/** Escape a class name the way it appears in a selector (`md:p-2` to `md\:p-2`). */
 function cssEscape(name: string): string {
   return name.replace(/[^\w-]/g, (char) => `\\${char}`);
 }
 
 /**
- * What a selector styles for a class, for each part of a selector list: the element itself (`.knob` → `"base"`)
- * or its pseudo-element (`.knob::after` → `"after"`). Parts that style something else, like a state or a
- * descendant, are left out, so `.knob::after, .knob::before` → `["after", "before"]` and `.knob:hover` → `[]`.
+ * What a selector styles for a class, for each part of a selector list: the element itself (`.knob` to `"base"`)
+ * or its pseudo-element (`.knob::after` to `"after"`). Parts that style something else, like a state or a
+ * descendant, are left out, so `.knob::after, .knob::before` to `["after", "before"]` and `.knob:hover` to `[]`.
  */
 export function classTargets(selector: string, className: string): ("base" | "after" | "before")[] {
   const name = `.${cssEscape(className)}`;
@@ -240,11 +240,11 @@ export interface ElementCss {
 
 /** Per-file lookup. Create once per linted file. */
 export class CssLookup {
-  /** Local import name → CSS module file. */
+  /** Local import name to CSS module file. */
   private readonly modules = new Map<string, string>();
   /** Global stylesheets for this file. */
   private readonly globals: string[] = [];
-  /** Stylesheet → cascade rank: `settings.systomic.stylesheets` (app-wide, loaded first), then imports in source order. */
+  /** Stylesheet to cascade rank: `settings.systomic.stylesheets` (app-wide, loaded first), then imports in source order. */
   private readonly ranks = new Map<string, number>();
   private readonly context: Context;
 

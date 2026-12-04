@@ -14,7 +14,7 @@ export const BLUR_LABELS: Record<BlurKind, string> = { filter: "blur", backdrop:
 /** Tailwind v4 blur scale in px. `blur` without a name is 8. */
 export const TAILWIND_BLURS: Record<string, number> = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, "2xl": 40, "3xl": 64 };
 
-/** `blur-xl` → `{ kind: "filter", px: 24 }`, `backdrop-blur-[30px]` → backdrop 30, `blur-(--x)` → px `null`. */
+/** `blur-xl` to `{ kind: "filter", px: 24 }`, `backdrop-blur-[30px]` to backdrop 30, `blur-(--x)` to px `null`. */
 export function blurClass(utility: string, scale: Record<string, number>): { kind: BlurKind; px: number | null; prefix: string } | null {
   const match = /^(backdrop-)?blur(?:-(.+))?$/.exec(utility);
   if (!match) return null;
@@ -28,7 +28,7 @@ export function blurClass(utility: string, scale: Record<string, number>): { kin
   return { kind, px: null, prefix };
 }
 
-/** CSS property (camelCase or kebab) → kind, for `filter` / `backdrop-filter` / `-webkit-backdrop-filter`. */
+/** CSS property (camelCase or kebab) to kind, for `filter` / `backdrop-filter` / `-webkit-backdrop-filter`. */
 export function blurKindOfProperty(property: string): BlurKind | null {
   const normalized = property.replace(/^-?webkit-?/i, "").toLowerCase().replace(/-/g, "");
   if (normalized === "filter") return "filter";
@@ -36,7 +36,7 @@ export function blurKindOfProperty(property: string): BlurKind | null {
   return null;
 }
 
-/** `blur(...)` calls in a filter value with their px: `"blur(24px) saturate(1.8)"` → `[{ raw: "blur(24px)", px: 24 }]`. */
+/** `blur(...)` calls in a filter value with their px: `"blur(24px) saturate(1.8)"` to `[{ raw: "blur(24px)", px: 24 }]`. */
 export function blursInValue(value: string): { raw: string; px: number; length: string }[] {
   const out: { raw: string; px: number; length: string }[] = [];
   for (const match of value.matchAll(/blur\(\s*([^)]*?)\s*\)/gi)) {
@@ -46,7 +46,7 @@ export function blursInValue(value: string): { raw: string; px: number; length: 
   return out;
 }
 
-/** Largest named step at or under `limit`: 20 → `lg` (16). */
+/** Largest named step at or under `limit`: 20 to `lg` (16). */
 export function largestStepWithin(limit: number, scale: Record<string, number>): string | null {
   const fitting = Object.entries(scale).filter(([name, px]) => name !== "DEFAULT" && px <= limit && px > 0);
   return fitting.toSorted((a, b) => b[1] - a[1])[0]?.[0] ?? null;

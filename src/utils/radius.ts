@@ -14,7 +14,7 @@ const CORNERS = new Set(["t", "r", "b", "l", "s", "e", "tl", "tr", "br", "bl", "
 export interface Scales {
   /** px per spacing step (`p-1`). */
   spacing: number;
-  /** Radius name → px. */
+  /** Radius name to px. */
   radii: Record<string, number>;
 }
 
@@ -24,7 +24,7 @@ export interface RadiusClass {
   px: number | null;
 }
 
-/** `rounded-lg` → `{ corner: null, px: 8 }`, `rounded-t-[10px]` → `{ corner: "t", px: 10 }`, `rounded-(--r)` → px `null`. */
+/** `rounded-lg` to `{ corner: null, px: 8 }`, `rounded-t-[10px]` to `{ corner: "t", px: 10 }`, `rounded-(--r)` to px `null`. */
 export function parseRadiusClass(utility: string, scales: Scales): RadiusClass | null {
   const match = /^rounded(?:-(.+))?$/.exec(utility);
   if (!match) return null;
@@ -44,7 +44,7 @@ export function parseRadiusClass(utility: string, scales: Scales): RadiusClass |
   return { corner, px: null };
 }
 
-/** `4` → 16, `px` → 1, `[6px]` → 6, `(--x)` → `null`. */
+/** `4` to 16, `px` to 1, `[6px]` to 6, `(--x)` to `null`. */
 export function spacingToPx(value: string, scales: Scales): number | null {
   if (value === "px") return 1;
   if (/^\d+(\.\d+)?$/.test(value)) return Number(value) * scales.spacing;
@@ -107,7 +107,7 @@ export function applyClasses(box: Box, tokens: ClassToken[], scales: Scales): Bo
   return box;
 }
 
-/** CSS lengths of a shorthand (`"4px 8px"` → `[4, 8]`), `null` when any part is unknown. */
+/** CSS lengths of a shorthand (`"4px 8px"` to `[4, 8]`), `null` when any part is unknown. */
 function lengths(value: string | number): number[] | null {
   if (typeof value === "number") return [value];
   const parts = value.trim().split(/\s+/).map((part) => cssLengthToPx(part));

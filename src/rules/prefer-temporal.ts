@@ -2,11 +2,11 @@ import { defineRule, type ESTree, type Fixer } from "@oxlint/plugins";
 import { fileMatches } from "../utils/files.ts";
 
 interface Options {
-  /** Module `Temporal` must be imported from, e.g. `"temporal-polyfill"`. Unset: the global is fine. */
+  /** Module `Temporal` must be imported from, for example `"temporal-polyfill"`. Unset: the global is fine. */
   source?: string;
   /** Allow `Date.now()` (a plain number for timings and keys). Default `true`. */
   allowDateNow?: boolean;
-  /** Files where `Date` is fine (globs relative to the package root), e.g. `["src/db/**", "**\/*.test.ts"]`. */
+  /** Files where `Date` is fine (globs relative to the package root), for example `["src/db/**", "**\/*.test.ts"]`. */
   ignore?: string[];
 }
 
@@ -37,7 +37,7 @@ export default defineRule({
     },
     fixable: "code",
     messages: {
-      now: "`new Date()` → `Temporal.Now.instant()` for a timestamp, `Temporal.Now.zonedDateTimeISO()` for local date and time, `Temporal.Now.plainDateISO()` for today.",
+      now: "`new Date()` to `Temporal.Now.instant()` for a timestamp, `Temporal.Now.zonedDateTimeISO()` for local date and time, `Temporal.Now.plainDateISO()` for today.",
       dateOnlyString:
         '`new Date("{{ value }}")` is parsed as UTC midnight and can show the previous day locally. Use `Temporal.PlainDate.from("{{ value }}")`.',
       localString:
@@ -45,13 +45,13 @@ export default defineRule({
       parseString: "Parsing with `Date` depends on the string format. Use `Temporal.Instant.from(...)` for ISO timestamps with offset, `Temporal.PlainDate.from(...)` for dates.",
       components:
         "`new Date(year, month, …)` counts months from 0. Use `Temporal.PlainDate.from({{ example }})` (or `PlainDateTime`), where months start at 1.",
-      epoch: "`new Date(ms)` → `Temporal.Instant.fromEpochMilliseconds(ms)`.",
+      epoch: "`new Date(ms)` to `Temporal.Instant.fromEpochMilliseconds(ms)`.",
       call: "`Date()` returns a string of the current time. Use `Temporal.Now.zonedDateTimeISO().toString()` or `toLocaleString()`.",
-      dateNow: "`Date.now()` → `Temporal.Now.instant().epochMilliseconds`.",
+      dateNow: "`Date.now()` to `Temporal.Now.instant().epochMilliseconds`.",
       dateParse: "`Date.parse()` depends on the string format. Use `Temporal.Instant.from(...).epochMilliseconds`.",
       dateUtc: "`Date.UTC()` counts months from 0. Use `Temporal.ZonedDateTime.from({ ..., timeZone: \"UTC\" })` or `Temporal.PlainDateTime.from(...).toZonedDateTime(\"UTC\")`.",
       type: "`Date` mixes a moment in time with a local calendar date. Pick `Temporal.Instant` (a moment), `Temporal.ZonedDateTime` (a moment in a zone), `Temporal.PlainDate` (a calendar date) or `Temporal.PlainDateTime`.",
-      instanceOf: "`instanceof Date` → `instanceof Temporal.Instant` / `Temporal.PlainDate` / … for the type you migrated to.",
+      instanceOf: "`instanceof Date` to `instanceof Temporal.Instant` / `Temporal.PlainDate` / … for the type you migrated to.",
       importTemporal: "Import `Temporal` from `{{ source }}`: Safari doesn't ship it natively yet.",
     },
     schema: [

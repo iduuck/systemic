@@ -27,13 +27,13 @@ export interface ClassLiteral {
 
 /** One class inside a `ClassLiteral`. */
 export interface ClassToken {
-  /** Full class as written, e.g. `md:hover:-mt-2!`. */
+  /** Full class as written, for example `md:hover:-mt-2!`. */
   raw: string;
   /** Offset of the class inside `ClassLiteral.value`. */
   offset: number;
-  /** Variant segments, e.g. `["md", "hover"]`. */
+  /** Variant segments, for example `["md", "hover"]`. */
   variants: string[];
-  /** Utility without variants, `!` and leading `-`, e.g. `mt-2`. */
+  /** Utility without variants, `!` and leading `-`, for example `mt-2`. */
   utility: string;
   important: boolean;
   negative: boolean;

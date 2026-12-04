@@ -30,7 +30,7 @@ export const CATEGORY_LABELS: Record<DurationCategory, string> = {
   modal: "Modals, drawers and sheets",
 };
 
-/** Checked in this order against kebab-cased names (`DropdownMenuContent` → `dropdown-menu-content`). */
+/** Checked in this order against kebab-cased names (`DropdownMenuContent` to `dropdown-menu-content`). */
 const NAME_PATTERNS: [DurationCategory, RegExp][] = [
   ["toast", /(^|-)(toast|toaster|snackbar|sonner)(-|$)/],
   ["tooltip", /(^|-)(tooltip|hover-card|hovercard|preview-card)(-|$)/],
@@ -38,7 +38,7 @@ const NAME_PATTERNS: [DurationCategory, RegExp][] = [
   ["dropdown", /(^|-)(dropdown|menu|menubar|select|combobox|popover|listbox|autocomplete|command)(-|$)/],
 ];
 
-/** `DropdownMenu.Content` → `dropdown-menu-content`; `.toast > .title` → `toast-title`. */
+/** `DropdownMenu.Content` to `dropdown-menu-content`; `.toast > .title` to `toast-title`. */
 export function kebabName(name: string): string {
   return name
     .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
@@ -65,7 +65,7 @@ export function categoryOfRole(role: string): DurationCategory | null {
   return ROLE_CATEGORIES[role] ?? null;
 }
 
-/** `150ms` / `.2s` → ms. */
+/** `150ms` / `.2s` to ms. */
 export function timeToMs(value: string): number | null {
   const match = /^\s*(\d*\.?\d+)(ms|s)\s*$/i.exec(value);
   if (!match) return null;

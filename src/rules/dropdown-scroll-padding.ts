@@ -33,7 +33,7 @@ function attributeNamed(element: ESTree.JSXOpeningElement, names: string[]): EST
   return null;
 }
 
-/** `p-1` → `scroll-py-1`, `md:pt-2` → `md:scroll-pt-2`. */
+/** `p-1` to `scroll-py-1`, `md:pt-2` to `md:scroll-pt-2`. */
 function scrollPaddingFor(token: ClassToken): string {
   const [, side, value] = BLOCK_PADDING_CLASS.exec(token.utility) as RegExpExecArray;
   const scrollSide = side === "p" ? "py" : (side as string);

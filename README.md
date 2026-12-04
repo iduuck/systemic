@@ -23,7 +23,7 @@ npm install --save-dev stylelint
 {
   "extends": ["./node_modules/systomic/configs/recommended.json", "./node_modules/systomic/configs/suggestions.json"],
   "settings": {
-    // Import alias prefix → folder relative to the nearest package.json. This is the default.
+    // Import alias prefix and the folder it maps to, relative to the nearest package.json. This is the default.
     "systomic": { "alias": { "@/": "src/" } }
   }
 }

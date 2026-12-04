@@ -57,7 +57,7 @@ export function fontShorthandSize(value: string): number | null {
  */
 export function tailwindFontSize(utility: string, custom: Record<string, number> = {}): number | null | undefined {
   if (!utility.startsWith("text-")) return undefined;
-  const value = utility.slice(5).replace(/\/[^/\]]+$/, ""); // `text-sm/6` → `sm`
+  const value = utility.slice(5).replace(/\/[^/\]]+$/, ""); // `text-sm/6` to `sm`
   if (value in custom) return custom[value] as number;
   if (value in TAILWIND_SIZES) return TAILWIND_SIZES[value] as number;
   const arbitrary = /^\[(?:length:)?([^\]]+)\]$/.exec(value);

@@ -28,12 +28,12 @@ const PARTS = "Portal|Content|Popup|Positioner|Backdrop|Overlay";
 /** Overlay roots and parts of those packages (`Dialog.Root`, `Menu.Popup`, `AlertDialogContent`, Headless UI's `PopoverPanel`). */
 const LIBRARY_OVERLAY = new RegExp(`^(${KINDS})(\\.?(Root|${PARTS}|Panel))?$`);
 const LIBRARY_ROOT = new RegExp(`^(${KINDS})`);
-/** `Dialog.Root`, `DialogContent` → the kind is what's before it. */
+/** `Dialog.Root`, `DialogContent` to the kind is what's before it. */
 const ROOT_OR_PART = new RegExp(`\\.?(Root|${PARTS}|Panel)$`);
 const PART = new RegExp(`\\.?(${PARTS})$`);
 /** Triggers of overlays and disclosures that usually sit inside a dialog rather than open it. */
 const INNER_TRIGGER = /^(Select|Combobox|Listbox|Tooltip|HoverCard|PreviewCard|Popover|DropdownMenu|ContextMenu|Menubar|Menu|NavigationMenu|Accordion|Tabs|Collapsible)\.?Trigger$/;
-/** How deep to follow app components into their definitions (`<PumpsDialog>` → `<Dialog>` → `<DialogPrimitive.Root>`). */
+/** How deep to follow app components into their definitions (`<PumpsDialog>` to `<Dialog>` to `<DialogPrimitive.Root>`). */
 const MAX_COMPONENT_DEPTH = 4;
 const DEFAULT_OPEN_STATE = "(^is|^show|open|visible|shown|^selected|^active|^editing)";
 const TAG = "@systomic-overlay";
@@ -63,7 +63,7 @@ function hasAttribute(element: ESTree.JSXElement, name: string): boolean {
   );
 }
 
-/** `Dialog.Content` → `["Dialog", "Content"]`; `null` for namespaced names. */
+/** `Dialog.Content` to `["Dialog", "Content"]`; `null` for namespaced names. */
 function pathOf(node: ESTree.Node | ESTree.JSXElementName): string[] | null {
   switch (node.type) {
     case "JSXIdentifier":
@@ -114,7 +114,7 @@ function importOf(module: ParsedModule, local: string): { source: string; import
   return null;
 }
 
-/** `@radix-ui/react-alert-dialog` → `AlertDialog`, `@base-ui-components/react/popover` → `Popover`. */
+/** `@radix-ui/react-alert-dialog` to `AlertDialog`, `@base-ui-components/react/popover` to `Popover`. */
 function kindOfPackage(source: string): string {
   const last = (source.split("/").pop() ?? "").replace(/^react-?/, "");
   return last.replace(/(^|-)([a-z])/g, (_, _dash: string, letter: string) => letter.toUpperCase());
@@ -138,7 +138,7 @@ function isLibraryOverlay(source: string, imported: string, members: string[]): 
 
 /**
  * An element of an overlay library under its library name, whatever it's called locally:
- * `DialogPrimitive.Trigger` from `@radix-ui/react-dialog` → `Dialog.Trigger`, `{ Popup }` from `…/popover` → `Popover.Popup`.
+ * `DialogPrimitive.Trigger` from `@radix-ui/react-dialog` to `Dialog.Trigger`, `{ Popup }` from `…/popover` to `Popover.Popup`.
  */
 function libraryName(source: string, imported: string, members: string[]): string | null {
   const own = imported === "*" || imported === "default" ? members : [imported, ...members];
@@ -292,7 +292,7 @@ function topElements(node: ESTree.Node | null | undefined): ESTree.JSXElement[] 
 /** Hooks holding a component's own state; store hooks (`useCartDrawerState`) are opened from outside. */
 const STATE_HOOK = /^use(State|Disclosure|Toggle|Boolean)$/;
 
-/** Hook state of a function component that starts closed: each name → the names declared with it (`open` → `open`, `setOpen`). */
+/** Hook state of a function component that starts closed: each name to the names declared with it (`open` to `open`, `setOpen`). */
 function stateIn(fn: ESTree.Node): Map<string, Set<string>> {
   const state = new Map<string, Set<string>>();
   const body = (fn as ESTree.Function).body as ESTree.Node | null;
@@ -428,10 +428,10 @@ function ownsOpenState(fn: ESTree.Node, element: ESTree.JSXElement): boolean {
   }
 }
 
-/** `Dialog.Root`, `DialogContent` → `Dialog`. */
+/** `Dialog.Root`, `DialogContent` to `Dialog`. */
 const kindOf = (path: string[]): string => path.join(".").replace(ROOT_OR_PART, "");
 
-/** Trigger names of an overlay: `Dialog.Root` → `Dialog.Trigger`, `DialogTrigger`; Headless UI's `MenuButton`. */
+/** Trigger names of an overlay: `Dialog.Root` to `Dialog.Trigger`, `DialogTrigger`; Headless UI's `MenuButton`. */
 function triggerNames(path: string[], names = new Set<string>()): Set<string> {
   const kind = kindOf(path);
   // Bare parts (`import { Root } from "@radix-ui/react-dialog"`) get their names from the library name.
@@ -476,7 +476,7 @@ function identifiers(node: ESTree.Node | null | undefined, out: string[] = []): 
   return out;
 }
 
-/** `return null`, `return`, `return false`, `return <></>` — renders nothing. */
+/** `return null`, `return`, `return false` and `return <></>` all render nothing. */
 function returnsNothing(statement: ESTree.Node | null | undefined): boolean {
   if (!statement) return false;
   if (statement.type === "BlockStatement") return statement.body.length === 1 && returnsNothing(statement.body[0]);
@@ -566,7 +566,7 @@ export default defineRule({
       // A configured `overlayPattern` replaces the built-in library names (it was tested above).
       if (imported && OVERLAY_PACKAGE.test(imported.source)) {
         if (!userPattern) return isLibraryOverlay(imported.source, imported.imported, members);
-        // Also by the library's own name (`DialogPrimitive.Root` → `Dialog.Root`).
+        // Also by the library's own name (`DialogPrimitive.Root` to `Dialog.Root`).
         const canonical = libraryName(imported.source, imported.imported, members);
         return canonical !== null && userPattern.test(canonical);
       }
@@ -659,7 +659,7 @@ export default defineRule({
       return returned.elements.every((returnedElement) => ownsOpenState(returned.fn, returnedElement) || selfTriggered(returned.module, returnedElement, depth + 1));
     }
 
-    /** Adds the library trigger names and kind of an overlay imported from a library (`D.Root` → `Dialog.Trigger`). */
+    /** Adds the library trigger names and kind of an overlay imported from a library (`D.Root` to `Dialog.Trigger`). */
     function canonicalTriggers(from: ParsedModule, path: string[], names: Set<string>, kinds: Set<string>) {
       const canonical = canonicalName(from, path);
       if (!canonical) return;
@@ -681,7 +681,7 @@ export default defineRule({
       return canonical !== null && names.has(canonical);
     }
 
-    /** The element an alias points to, through other aliases (`Dialog` → `DialogPrimitive.Root`). */
+    /** The element an alias points to, through other aliases (`Dialog` to `DialogPrimitive.Root`). */
     function aliasOf(from: ParsedModule, local: string, depth: number): Alias | null {
       const key = `${from.file}\0${local}\0${depth}`;
       if (!aliases.has(key)) aliases.set(key, resolveAlias(from, local, depth));

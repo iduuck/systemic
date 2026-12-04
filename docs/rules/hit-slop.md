@@ -74,6 +74,6 @@ Rules whose selector names a control (`button`, `a`, `[role=slider]`, `.icon-but
 | `minSize` | `24`: smallest hit area in px, both ways |
 | `spacing` | `4`: px per spacing step |
 | `components` | `[]`: extra component names that are controls (Oxlint) |
-| `hitAreaClasses` | `{}`: custom utilities that grow the hit area, class → px added on each side (`{ "touch-hitbox": 8 }`) |
+| `hitAreaClasses` | `{}`: custom utilities that grow the hit area, each class mapped to the px added on each side (`{ "touch-hitbox": 8 }`) |
 | `ignore` | `[]`: file globs relative to the nearest `package.json` (Oxlint only); see [monorepos](https://systomic.dev/configuration#ignoring-files) |
 | `attributes`, `callees`, `styleAttributes` | see [styling](../styling.md) |

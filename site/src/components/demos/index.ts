@@ -1,5 +1,5 @@
 // One before/after demo per rule. Each file is named after its rule in PascalCase
-// (TabularNums.astro → tabular-nums) and is picked up automatically.
+// (TabularNums.astro to tabular-nums) and is picked up automatically.
 const modules = import.meta.glob<{ default: (props: Record<string, never>) => unknown }>("./*.astro", {
   eager: true,
 });

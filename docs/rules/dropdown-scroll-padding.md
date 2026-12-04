@@ -22,7 +22,7 @@ Reported when an element:
 - has vertical padding: `p-*`, `py-*`, `pt-*`, `pb-*`, `padding`, `paddingBlock`, `paddingTop` / `paddingBottom`,
 - and no scroll padding: `scroll-p-*`, `scroll-py-*`, `scroll-pt-*` / `scroll-pb-*`, `scrollPadding*`.
 
-The autofix appends the matching classes to a plain `className` string (`p-1` → `scroll-py-1`, `md:pb-2` → `md:scroll-pb-2`). For styles, the message names the value (`scrollPaddingBlock: 4`).
+The autofix appends the matching classes to a plain `className` string (`p-1` becomes `scroll-py-1`, `md:pb-2` becomes `md:scroll-pb-2`). For styles, the message names the value (`scrollPaddingBlock: 4`).
 
 Not reported: scrolling content that isn't a dropdown (dialogs, articles, sidebars).
 

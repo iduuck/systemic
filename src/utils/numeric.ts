@@ -248,7 +248,7 @@ export class NumericInference {
       }
       case "MemberExpression": {
         if (node.computed || node.property.type !== "Identifier") {
-          // items[0] → element type
+          // items[0] to element type
           const objectType = this.typeOfExpression(node.object, depth + 1);
           return objectType ? this.elementType(objectType, depth + 1) : null;
         }

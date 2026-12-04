@@ -26,7 +26,7 @@ export interface ParsedModule {
 }
 
 export interface ResolveSettings {
-  /** Import alias prefix → folder relative to the package root. Default `{ "@/": "src/" }`. */
+  /** Import alias prefix to folder relative to the package root. Default `{ "@/": "src/" }`. */
   alias?: Record<string, string>;
   /** Packages (globs) whose components are checked. Default: every installed package. */
   packages?: string[];

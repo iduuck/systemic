@@ -25,7 +25,7 @@ interface Options extends ClassOptions, StyleOptions {
   spacing?: number;
   /** Extra component names that are controls (`["Swatch"]`). */
   components?: string[];
-  /** Custom utilities that grow the hit area, class → px added on each side (`{ "touch-hitbox": 8 }`). */
+  /** Custom utilities that grow the hit area, class to px added on each side (`{ "touch-hitbox": 8 }`). */
   hitAreaClasses?: Record<string, number>;
   /** Files to skip, globs relative to the package root. */
   ignore?: string[];
@@ -58,7 +58,7 @@ function attribute(element: ESTree.JSXOpeningElement, name: string): ESTree.JSXA
   return null;
 }
 
-/** Family of a control root: `Switch.Root`, `SwitchRoot` and `Switch` → `switch`. `null` for other parts (`Checkbox.Group`). */
+/** Family of a control root: `Switch.Root`, `SwitchRoot` and `Switch` to `switch`. `null` for other parts (`Checkbox.Group`). */
 function rootFamily(name: ESTree.JSXElementName): string | null {
   if (name.type === "JSXMemberExpression") return name.property.name === "Root" ? kebabName(jsxName(name.object as ESTree.JSXElementName)) : null;
   return kebabName(jsxName(name)).replace(/-root$/, "");

@@ -13,9 +13,9 @@ There is no autofix: which Temporal type replaces a `Date` depends on what it me
 | Code | Message points to |
 | --- | --- |
 | `new Date()` | `Temporal.Now.instant()`, `Temporal.Now.zonedDateTimeISO()`, `Temporal.Now.plainDateISO()` |
-| `new Date("2026-12-02")` | Parsed as **UTC** midnight, can show the previous day locally → `Temporal.PlainDate.from(...)` |
-| `new Date("2026-12-02T10:00")` | Parsed in the **local** zone → `Temporal.PlainDateTime.from(...)` / `ZonedDateTime.from(...)` |
-| `new Date(2026, 0, 15)` | Months count from **0** → `Temporal.PlainDate.from({ year: 2026, month: 1, day: 15 })` (with your literals) |
+| `new Date("2026-12-02")` | Parsed as UTC midnight, can show the previous day locally. Use `Temporal.PlainDate.from(...)` |
+| `new Date("2026-12-02T10:00")` | Parsed in the local zone. Use `Temporal.PlainDateTime.from(...)` or `ZonedDateTime.from(...)` |
+| `new Date(2026, 0, 15)` | Months count from 0. Use `Temporal.PlainDate.from({ year: 2026, month: 1, day: 15 })` (with your literals) |
 | `new Date(ms)` | `Temporal.Instant.fromEpochMilliseconds(ms)` |
 | `Date()`, `Date.parse()`, `Date.UTC()` | `Temporal.Now…toString()`, `Temporal.Instant.from()`, `ZonedDateTime` with `timeZone: "UTC"` |
 | `: Date` (props, interfaces, tuples, …) | Pick `Instant`, `ZonedDateTime`, `PlainDate` or `PlainDateTime` |
@@ -26,7 +26,7 @@ Not reported:
 - `Date.now()`: just a number, fine for timings and cache keys. Report it with `allowDateNow: false`.
 - Converting back at a boundary: `new Date(instant.epochMilliseconds)`.
 - A local `Date` (imported, class, type alias).
-- Files in `ignore`, e.g. database code where the ORM hands out `Date`s.
+- Files in `ignore`, for example database code where the ORM hands out `Date`s.
 
 ## Safari and polyfills
 

@@ -7,7 +7,7 @@ import { findDeclaration, type ParsedModule, type ResolveSettings } from "../uti
 type Part = string | string[];
 
 interface Options {
-  /** Composite → parts it must contain, e.g. `{ "Accordion": ["AccordionItem", "AccordionTrigger", "AccordionPanel"] }`. */
+  /** Composite to parts it must contain, for example `{ "Accordion": ["AccordionItem", "AccordionTrigger", "AccordionPanel"] }`. */
   parts?: Record<string, Part[]>;
 }
 
@@ -30,7 +30,7 @@ function walk(node: ESTree.Node, visit: (child: ESTree.Node) => boolean | void) 
   }
 }
 
-/** Local name → imported name for named imports (`import { Item as AccordionItem }`). */
+/** Local name to imported name for named imports (`import { Item as AccordionItem }`). */
 function importedNames(program: ESTree.Program): Map<string, string> {
   const names = new Map<string, string>();
   for (const statement of program.body) {
@@ -189,7 +189,7 @@ export default defineRule({
           const name = child.openingElement.name;
           const { local, canonical } = elementName(name, imports);
           names.add(local).add(canonical);
-          // Components rendered inside may render the parts themselves (`<FaqItem>` → `<AccordionItem>`).
+          // Components rendered inside may render the parts themselves (`<FaqItem>` to `<AccordionItem>`).
           if (name.type === "JSXIdentifier" && /^[A-Z]/.test(local)) {
             const found = findDeclaration(current(), local, settings);
             if (found) renderedBy(found.module, found.node, 1, names, seen);

@@ -330,7 +330,7 @@ const items = [
       }
     }
 
-    // "Copy page" → "Copied" morphs with Torph, so the button eases to its new width instead of
+    // "Copy page" to "Copied" morphs with Torph, so the button eases to its new width instead of
     // jumping (systomic/animated-text-swap). The first update only renders the label.
     const labels = new Map<HTMLElement, { morph: TextMorph; original: string; timer?: ReturnType<typeof setTimeout> }>();
     for (const span of root.querySelectorAll<HTMLElement>("[data-label]")) {

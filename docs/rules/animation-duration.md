@@ -27,7 +27,21 @@ UI animations stay short. A 180ms dropdown feels more responsive than a 400ms on
 
 > `duration-[400ms]` is 400ms. Dropdowns, selects and menus stay at or under 250ms: shorter animations feel more responsive.
 
-What animates is decided from the element's own name or `role` first (unless it's a part inside a trigger, like `Select.Icon`), then press feedback, then the enclosing elements, components, variables and style keys (`function DialogContent`, `const sheetVariants = cva(…)`, `stylex.create({ tooltip: … })`). Triggers are ordinary UI: a `…Trigger` (`TooltipTrigger`, `Menu.Trigger`), Headless UI's `MenuButton` / `PopoverButton` / `ListboxButton` / `ComboboxButton`, or Ariakit's `TooltipAnchor` / `HovercardAnchor` / `…Disclosure`, and everything inside it (its parts like `Select.Icon`, its `render` prop), gets the press or default limit, not the overlay's. Around a trigger, its own overlay's root (`Popover.Root`, a bare `DropdownMenu`), other parts of it (`Select.Control`) and components named after it (`function UserMenu`) are skipped, so a trigger inside an open dialog gets the dialog's limit. Outside a trigger, only a tooltip's root (a bare `Tooltip` / `HoverCard`, `Tooltip.Root`, `TooltipProvider`) passes its children over (MUI and shadcn wrap the trigger in it; its own classes stay the tooltip's); other roots (`Command.Root`) keep the overlay's limit. Only the content (`TooltipContent`, `Tooltip.Popup`, `Menu.Positioner`, a `content` prop) counts as the overlay. Components imported directly from `react-aria-components` are the exception: there the trigger wraps the overlay and a bare `Tooltip` is the overlay, so they keep the overlay's limit. React Aria wrappers re-exported from your own module are not recognized; map them with `components` (e.g. `{ "Tooltip": "tooltip" }`): names configured there keep their category everywhere, with no trigger/root split. The same works for libraries whose bare `Tooltip` is the popup itself (`react-tooltip`): map it to `tooltip`. Inside a `react-aria-components` `…Trigger`, the trigger button keeps the overlay's limit too. In CSS, from the selector (`.dialog-content`, `[role=dialog]`, `.button:active`), including the outer selectors when nested. The trigger split above applies to JSX and JS only: in CSS, `.tooltip-trigger` still gets the tooltip's limit.
+What animates is decided in this order. First, the element's own name or `role`, unless it's a part inside a trigger, like `Select.Icon`. Then press feedback. Then the enclosing elements, components, variables and style keys (`function DialogContent`, `const sheetVariants = cva(…)`, `stylex.create({ tooltip: … })`).
+
+Triggers are ordinary UI. A `…Trigger` (`TooltipTrigger`, `Menu.Trigger`), Headless UI's `MenuButton`, `PopoverButton`, `ListboxButton` or `ComboboxButton`, and Ariakit's `TooltipAnchor`, `HovercardAnchor` or `…Disclosure` get the press or default limit, not the overlay's. So does everything inside them: their parts (like `Select.Icon`) and their `render` prop.
+
+Around a trigger, three kinds of element are skipped: its own overlay's root (`Popover.Root`, a bare `DropdownMenu`), other parts of it (`Select.Control`), and components named after it (`function UserMenu`). A trigger inside an open dialog therefore gets the dialog's limit.
+
+Outside a trigger, only a tooltip's root passes its children over. That covers a bare `Tooltip` or `HoverCard`, `Tooltip.Root` and `TooltipProvider`. MUI and shadcn wrap the trigger in it, and its own classes stay the tooltip's. Other roots (`Command.Root`) keep the overlay's limit.
+
+Only the content counts as the overlay: `TooltipContent`, `Tooltip.Popup`, `Menu.Positioner`, or a `content` prop.
+
+Components imported directly from `react-aria-components` are the exception. There the trigger wraps the overlay, and a bare `Tooltip` is the overlay, so they keep the overlay's limit. Inside a `react-aria-components` `…Trigger`, the trigger button also keeps the overlay's limit.
+
+React Aria wrappers re-exported from your own module aren't recognized. Map them with `components`, for example `{ "Tooltip": "tooltip" }`. Names configured there keep their category everywhere, with no trigger/root split. The same applies to libraries whose bare `Tooltip` is the popup itself, such as `react-tooltip`: map it to `tooltip`.
+
+In CSS, the category comes from the selector (`.dialog-content`, `[role=dialog]`, `.button:active`), including the outer selectors when nested. The trigger split applies to JSX and JS only. In CSS, `.tooltip-trigger` still gets the tooltip's limit.
 
 Checked:
 
@@ -46,7 +60,7 @@ A suggestion shortens the value to the limit (`duration-300`, `duration: 0.3`, `
 | Option | Default |
 | --- | --- |
 | `limits` | `{ press: 160, tooltip: 200, dropdown: 250, default: 300, toast: 400, modal: 500 }`, merged |
-| `components` | `{}`: names → category, e.g. `{ "CommandPalette": "modal" }` |
+| `components` | `{}`: names mapped to categories, for example `{ "CommandPalette": "modal" }` |
 | `ignore` | `[]`: file globs relative to the nearest `package.json` (marketing pages, onboarding; Oxlint only); see [monorepos](https://systomic.dev/configuration#ignoring-files) |
 | `attributes`, `callees`, `styleAttributes` | see [styling](../styling.md) |
 

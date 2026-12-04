@@ -5,9 +5,9 @@ interface Options {
   iconSources?: string[];
   /** Regex for component names that count as icons, regardless of where they come from. */
   iconNamePattern?: string;
-  /** Components that animate their children, e.g. a design-system `IconSwap`. */
+  /** Components that animate their children, for example a design-system `IconSwap`. */
   animatedWrappers?: string[];
-  /** Regex for animated JSX element names, e.g. `motion.span`. */
+  /** Regex for animated JSX element names, for example `motion.span`. */
   animatedElementPattern?: string;
   /** Also check icon ternaries passed as props (`icon={open ? <A /> : <B />}`). */
   checkAttributes?: boolean;
@@ -89,7 +89,7 @@ export default defineRule({
     const animatedElement = new RegExp(options.animatedElementPattern ?? DEFAULT_ANIMATED_ELEMENT_PATTERN);
     const checkAttributes = options.checkAttributes ?? false;
 
-    /** Local name → module it was imported from. */
+    /** Local name to module it was imported from. */
     const imports = new Map<string, string>();
 
     function isIcon(node: ESTree.Expression): node is ESTree.JSXElement {

@@ -42,6 +42,6 @@ Anything else is unknown. Only when the result is certain, and the branch shown 
 
 | Option | Default |
 | --- | --- |
-| `hooks` | `[]`: extra hooks whose result (or its `data`) is `undefined` while loading, e.g. `["useProject"]` |
+| `hooks` | `[]`: extra hooks whose result (or its `data`) is `undefined` while loading, for example `["useProject"]` |
 | `loadingPattern` | regex for loading flags, replaces the default |
 | `ignore` | `[]`: file globs relative to the nearest `package.json`; see [monorepos](https://systomic.dev/configuration#ignoring-files) |

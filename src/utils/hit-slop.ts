@@ -31,7 +31,7 @@ export interface Pseudo {
   absolute: boolean;
   /** `pointer-events: none`: decoration that can't catch the pointer. */
   passThrough: boolean;
-  /** Signed px: `-inset-2` → -8. */
+  /** Signed px: `-inset-2` to -8. */
   top: number | null;
   right: number | null;
   bottom: number | null;
@@ -67,7 +67,7 @@ const INSET_SIDES: Record<string, ("top" | "right" | "bottom" | "left")[]> = {
   end: ["right"],
 };
 
-/** `size-4`, `w-[12px]`, `-inset-2` → signed px. */
+/** `size-4`, `w-[12px]`, `-inset-2` to signed px. */
 function spacingValue(token: ClassToken, value: string, spacing: number): number | null {
   const px = spacingToPx(value, { spacing, radii: {} });
   if (px === null) return null;
@@ -89,7 +89,7 @@ export function settleHitAreaClasses(target: Target): Target {
   return target;
 }
 
-/** Apply classes: base sizes and position, `after:` / `before:` utilities, and custom hit area classes (class → px per side). */
+/** Apply classes: base sizes and position, `after:` / `before:` utilities, and custom hit area classes (class to px per side). */
 export function applyClasses(target: Target, tokens: ClassToken[], spacing: number, hitAreaClasses: Record<string, number> = {}): Target {
   for (const token of tokens) {
     const variant = token.variants.length === 1 ? token.variants[0] : token.variants.length === 0 ? null : undefined;
@@ -208,7 +208,7 @@ export function applyDeclaration(target: Target, property: string, value: string
 }
 
 export interface HitArea {
-  /** Visible size, e.g. `16×16px`. */
+  /** Visible size, for example `16×16px`. */
   size: string;
   /** Size of the area that catches the pointer. */
   width: number;
@@ -242,7 +242,7 @@ export function hitArea(target: Target, minSize: number): HitArea | null {
   return best;
 }
 
-/** Spacing step that grows the smaller side to `minSize` from both edges, in half steps: `16px` → `1` (4px each side). */
+/** Spacing step that grows the smaller side to `minSize` from both edges, in half steps: `16px` to `1` (4px each side). */
 export function slopStep(target: Target, minSize: number, spacing: number): string {
   const smallest = Math.min(target.width ?? minSize, target.height ?? minSize);
   const steps = Math.ceil(((minSize - smallest) / 2 / spacing) * 2) / 2;

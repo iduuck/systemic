@@ -111,7 +111,7 @@ export default defineRule({
 
     /**
      * CSS-module classes (`className={styles.big}`): the declarations behind them must fit the same groups,
-     * e.g. `placement` allows `margin-top` but not `height`. `@apply`'d utilities are checked like classes.
+     * for example `placement` allows `margin-top` but not `height`. `@apply`'d utilities are checked like classes.
      */
     function checkModuleClasses(
       opening: ESTree.JSXOpeningElement,

@@ -76,11 +76,11 @@ const faq = [
     <div class="prose">
       <p>
         systomic is an Oxlint plugin that turns your design system into fixed rules: components used the way
-        they're built, motion that feels right, styles from the scale, focus rings only for keyboards.
+        they're built, animations within their duration limits, styles from the scale, focus rings only for keyboards.
       </p>
       <p>
         Design systems rarely break in one place. They drift one call site at a time: a hardcoded padding here, a
-        dialog without a title there, a dropdown that scales in from its center. Each one looks harmless in review.
+        dialog without a title there, a dropdown that scales in from its center.
       </p>
       <p>
         systomic catches them where they're written. Components declare their contract with a comment, and every call
@@ -559,7 +559,7 @@ const faq = [
       grid-column: 1 / 3;
     }
 
-    /* Content, title included, sits in columns 3–6; columns 7–8 stay empty. */
+    /* Content, title included, sits in columns 3 to 6; columns 7 to 8 stay empty. */
     .grid > :not(h2, .side) {
       grid-column: 3 / 7;
     }
