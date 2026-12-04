@@ -1,6 +1,8 @@
-<p align="center">
-  <img src="assets/header.png" alt="Ship it with systomic." width="640">
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/header-light.png">
+  <img src="assets/header-light.png" alt="Ship it with systomic." width="100%">
+</picture>
 
 # systomic
 
