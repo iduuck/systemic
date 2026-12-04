@@ -142,6 +142,8 @@ export function indexSheet(root: Root, file: string): Sheet {
     const selector = utilitySelector(atRule);
     if (selector) rules.push(sheetRule(atRule, selector, file));
   });
+  // Source order, as in the cascade: `@utility` blocks between the rules around them.
+  rules.sort((a, b) => (a.node.source?.start?.offset ?? 0) - (b.node.source?.start?.offset ?? 0));
   root.walkAtRules(/keyframes$/, (atRule) => {
     const declarations: CssDeclaration[] = [];
     atRule.walkDecls((decl) => {

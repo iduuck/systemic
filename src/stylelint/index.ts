@@ -1,7 +1,7 @@
 import type { AtRule, Rule as CssRule, Declaration } from "postcss";
 import stylelint, { type Rule } from "stylelint";
 import { formatClass, parseClass } from "../utils/classes.ts";
-import { indexSheet, insideConditionalAtRule, resolveSelector, type SheetRule } from "../utils/css.ts";
+import { indexSheet, insideConditionalAtRule, resolveSelector, type SheetRule, utilitySelector } from "../utils/css.ts";
 import {
   CATEGORY_LABELS,
   DEFAULT_LIMITS,
@@ -524,16 +524,21 @@ const hitSlop: Rule = (primary, secondary: { minSize?: number; spacing?: number;
   const minSize = secondary?.minSize ?? DEFAULT_MIN_SIZE;
   const spacing = secondary?.spacing ?? 4;
   const hitAreaClasses = secondary?.hitAreaClasses ?? {};
-  const targets = new Map<string, { target: Target; rule: CssRule }>();
-  const entry = (selector: string, rule: CssRule) => {
+  const targets = new Map<string, { target: Target; rule: CssRule | AtRule }>();
+  const entry = (selector: string, rule: CssRule | AtRule) => {
     const found = targets.get(selector) ?? { target: emptyTarget(), rule };
     targets.set(selector, found);
     return found.target;
   };
 
-  root.walkRules((rule) => {
+  // Rules and `@utility` blocks in source order: a utility's own declarations (`position: relative`) style `.name`.
+  root.walk((node) => {
+    if (node.type !== "rule" && !(node.type === "atrule" && node.name === "utility")) return;
+    const rule = node as CssRule | AtRule;
     if (insideConditionalAtRule(rule)) return;
-    for (const raw of resolveSelector(rule).split(",")) {
+    const selectorList = rule.type === "rule" ? resolveSelector(rule) : utilitySelector(rule);
+    if (!selectorList) return;
+    for (const raw of selectorList.split(",")) {
       const selector = raw.trim().replace(/\s+/g, " ");
       const pseudoMatch = /^(.*?)::?(after|before)$/.exec(selector);
       const base = pseudoMatch ? (pseudoMatch[1] as string) : selector;
