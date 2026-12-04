@@ -46,8 +46,8 @@ export interface Target {
   height: number | null;
   positioned: boolean;
   pseudos: Record<PseudoName, Pseudo>;
-  /** Hit area classes (`hitAreaClasses`) seen so far; they take a pseudo-element once everything else is applied. */
-  hitAreaClasses: { px: number; source: string }[];
+  /** Hit area classes (`hitAreaClasses`) seen so far, once per class; they take a pseudo-element once everything else is applied. */
+  hitAreaClasses: { name: string; px: number; source: string }[];
 }
 
 const emptyPseudo = (): Pseudo => ({ used: false, absolute: false, passThrough: false, top: null, right: null, bottom: null, left: null, width: null, height: null, source: [] });
@@ -107,7 +107,8 @@ export function applyClasses(target: Target, tokens: ClassToken[], spacing: numb
       if (slop !== undefined) {
         // Positions the element now; takes a pseudo-element in `settleHitAreaClasses`, so class and rule order don't matter.
         target.positioned = true;
-        target.hitAreaClasses.push({ px: slop, source: token.raw });
+        // A class applies once, however often it repeats: a second `touch-hitbox` doesn't take another pseudo-element.
+        if (!target.hitAreaClasses.some((entry) => entry.name === token.utility)) target.hitAreaClasses.push({ name: token.utility, px: slop, source: token.raw });
       }
       if (sized && !token.negative) {
         const px = spacingValue(token, sized[2] as string, spacing);

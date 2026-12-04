@@ -27,6 +27,8 @@ ruleTester.run("hit-slop", rule, {
     // A hit area class takes the pseudo-element the other classes leave free, whatever the class order.
     { code: `<button className="size-4 touch-hitbox after:inset-0" />`, options: [{ hitAreaClasses: { "touch-hitbox": 4 } }] },
     { code: `<button className="size-4 after:inset-0 touch-hitbox" />`, options: [{ hitAreaClasses: { "touch-hitbox": 4 } }] },
+    // A repeated class applies once: the second `touch-hitbox` doesn't replace the larger `after` area.
+    { code: `<button className="size-4 touch-hitbox touch-hitbox after:absolute after:-inset-2" />`, options: [{ hitAreaClasses: { "touch-hitbox": 2 } }] },
   ],
   invalid: [
     {
