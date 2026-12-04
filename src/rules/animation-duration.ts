@@ -190,7 +190,7 @@ export default defineRule({
       let index = steps.findIndex((step) => triggerKind(step) !== null);
       // Overlay content inside something named `…Trigger` (a React Aria wrapper, `function TooltipTrigger`) is still the overlay.
       const isContent = (step: Step) =>
-        !!step.category && (OVERLAY_CONTENT.test(kebabName(step.name!)) || (step.node.type === "JSXElement" && wrapping.has(step.name!.split(".")[0] as string)));
+        !!step.category && (OVERLAY_CONTENT.test(kebabName(step.name!)) || (step.node.type === "JSXElement" && partOf(step.name!, step.category) === null && step.name !== null && (wrapping.has(step.name.split(".")[0] as string) || !!configured[step.name])));
       if (steps.slice(0, Math.max(index, 0)).some(isContent)) index = -1;
       if (index === -1) {
         // The element's own name first: a root's own classes are its own (Ariakit's bare `<Tooltip>` is the popup).
@@ -218,7 +218,8 @@ export default defineRule({
             kinds.add(step.category);
             continue;
           }
-          const root = part === "root" || (part === null && ofKind(step.category) && BARE_OVERLAY.test(kebabName(step.name!)));
+          // A dialog's root is skipped only around its own trigger: a menu inside an open dialog gets the dialog's limit.
+          const root = (part === "root" && (step.category !== "modal" || ofKind("modal"))) || (part === null && ofKind(step.category) && BARE_OVERLAY.test(kebabName(step.name!)));
           if (root && (step.via === null || !OVERLAY_PROPS.has(step.via))) continue;
         } else if (ofKind(step.category) || triggerKind(step) !== null) continue;
         return step.category;
