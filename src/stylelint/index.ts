@@ -1,7 +1,7 @@
 import type { AtRule, Rule as CssRule, Declaration } from "postcss";
 import stylelint, { type Rule } from "stylelint";
 import { formatClass, parseClass } from "../utils/classes.ts";
-import { indexSheet, insideConditionalAtRule, resolveSelector, type SheetRule, utilitySelector } from "../utils/css.ts";
+import { indexSheet, insideConditionalAtRule, insideLayer, resolveSelector, type SheetRule, utilitySelector } from "../utils/css.ts";
 import {
   CATEGORY_LABELS,
   DEFAULT_LIMITS,
@@ -525,19 +525,30 @@ const hitSlop: Rule = (primary, secondary: { minSize?: number; spacing?: number;
   const spacing = secondary?.spacing ?? 4;
   const hitAreaClasses = secondary?.hitAreaClasses ?? {};
   const targets = new Map<string, { target: Target; rule: CssRule | AtRule }>();
+  // Reports go on the selector's first rule in source order, though layered rules are applied first.
+  const order = new Map<CssRule | AtRule, number>();
   const entry = (selector: string, rule: CssRule | AtRule) => {
     const found = targets.get(selector) ?? { target: emptyTarget(), rule };
+    if ((order.get(rule) ?? 0) < (order.get(found.rule) ?? 0)) found.rule = rule;
     targets.set(selector, found);
     return found.target;
   };
 
-  // Rules and `@utility` blocks in source order: a utility's own declarations (`position: relative`) style `.name`.
+  // Rules and `@utility` blocks in cascade order: layered CSS (`@utility`, `@layer`) first, then unlayered CSS, which
+  // beats every layer whatever the source order; source order within each. A utility's own declarations
+  // (`position: relative`) style `.name`.
+  const layered: (CssRule | AtRule)[] = [];
+  const unlayered: (CssRule | AtRule)[] = [];
   root.walk((node) => {
     if (node.type !== "rule" && !(node.type === "atrule" && node.name === "utility")) return;
     const rule = node as CssRule | AtRule;
-    if (insideConditionalAtRule(rule)) return;
+    order.set(rule, order.size);
+    (insideLayer(rule) ? layered : unlayered).push(rule);
+  });
+  for (const rule of [...layered, ...unlayered]) {
+    if (insideConditionalAtRule(rule)) continue;
     const selectorList = rule.type === "rule" ? resolveSelector(rule) : utilitySelector(rule);
-    if (!selectorList) return;
+    if (!selectorList) continue;
     for (const raw of selectorList.split(",")) {
       const selector = raw.trim().replace(/\s+/g, " ");
       const pseudoMatch = /^(.*?)::?(after|before)$/.exec(selector);
@@ -554,7 +565,7 @@ const hitSlop: Rule = (primary, secondary: { minSize?: number; spacing?: number;
         }
       }
     }
-  });
+  }
 
   for (const [selector, { target, rule }] of targets) {
     const compound = selector.split(/\s*[\s>+~]\s*/).at(-1) ?? "";
