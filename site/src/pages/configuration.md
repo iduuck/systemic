@@ -95,6 +95,7 @@ A glob can't name the package (`packages/ui/**` never matches, the path it sees 
 ```jsonc
 // .oxlintrc.json at the monorepo root
 {
+  "extends": ["./node_modules/systomic/configs/recommended.json"],
   "rules": { "systomic/no-hardcoded-values": "warn" },
   "overrides": [
     {
