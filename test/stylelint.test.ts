@@ -212,6 +212,15 @@ describe("systomic/hit-slop (stylelint)", () => {
     expect((await lint(code)).warnings).toEqual(["1:systomic/hit-slop:warning", "3:systomic/hit-slop:warning"]);
   });
 
+  it("lets a later `position` undo the pseudo-element's `absolute`", async () => {
+    const code = [
+      ".icon-button { position: relative; width: 16px; height: 16px; }",
+      ".icon-button::after { content: ''; position: absolute; inset: -8px; }",
+      ".icon-button::after { position: static; }",
+    ].join("\n");
+    expect((await lint(code)).warnings).toEqual(["1:systomic/hit-slop:warning"]);
+  });
+
   it("counts custom hit area classes from `hitAreaClasses`", async () => {
     const code = [".icon-button { width: 16px; height: 16px; @apply touch-hitbox; }", ".color-knob { width: 12px; height: 12px; @apply touch-hitbox; }"].join("\n");
     expect((await lint(code)).warnings).toEqual(["1:systomic/hit-slop:warning", "2:systomic/hit-slop:warning"]);

@@ -87,6 +87,8 @@ export function applyHitAreaClass(target: Target, px: number, source: string): T
 
 /** Apply classes: base sizes and position, `after:` / `before:` utilities, and custom hit area classes (class → px per side). */
 export function applyClasses(target: Target, tokens: ClassToken[], spacing: number, hitAreaClasses: Record<string, number> = {}): Target {
+  // Hit area classes take whichever pseudo-element the other classes leave free, so they go last: class order doesn't matter.
+  const slops: { px: number; raw: string }[] = [];
   for (const token of tokens) {
     const variant = token.variants.length === 1 ? token.variants[0] : token.variants.length === 0 ? null : undefined;
     if (variant === undefined) {
@@ -98,8 +100,9 @@ export function applyClasses(target: Target, tokens: ClassToken[], spacing: numb
     const sized = /^(size|w|h)-(.+)$/.exec(token.utility);
     if (variant === null) {
       if (POSITIONED.has(token.utility)) target.positioned = true;
+      else if (token.utility === "static") target.positioned = false;
       const slop = Object.hasOwn(hitAreaClasses, token.utility) && !token.negative ? hitAreaClasses[token.utility] : undefined;
-      if (slop !== undefined) applyHitAreaClass(target, slop, token.raw);
+      if (slop !== undefined) slops.push({ px: slop, raw: token.raw });
       if (sized && !token.negative) {
         const px = spacingValue(token, sized[2] as string, spacing);
         if (sized[1] !== "h") target.width = px;
@@ -110,8 +113,8 @@ export function applyClasses(target: Target, tokens: ClassToken[], spacing: numb
     if (variant !== "after" && variant !== "before") continue;
     const pseudo = target.pseudos[variant];
     pseudo.used = true;
-    if (token.utility === "absolute" || token.utility === "fixed") {
-      pseudo.absolute = true;
+    if (token.utility === "absolute" || token.utility === "fixed" || token.utility === "static" || token.utility === "relative" || token.utility === "sticky") {
+      pseudo.absolute = token.utility === "absolute" || token.utility === "fixed";
       pseudo.source.push(token.raw);
       continue;
     }
@@ -134,6 +137,7 @@ export function applyClasses(target: Target, tokens: ClassToken[], spacing: numb
       pseudo.source.push(token.raw);
     }
   }
+  for (const { px, raw } of slops) applyHitAreaClass(target, px, raw);
   return target;
 }
 
@@ -144,7 +148,8 @@ export function applyDeclaration(target: Target, property: string, value: string
   if (!pseudo) {
     if (property === "width" || property === "inlineSize") target.width = px(value);
     if (property === "height" || property === "blockSize") target.height = px(value);
-    if (property === "position" && POSITIONED.has(String(value).trim())) target.positioned = true;
+    const position = String(value).trim();
+    if (property === "position" && (POSITIONED.has(position) || position === "static")) target.positioned = position !== "static";
     return target;
   }
   const element = target.pseudos[pseudo];
@@ -152,7 +157,8 @@ export function applyDeclaration(target: Target, property: string, value: string
   element.source.push(`${property}: ${value}`);
   switch (property) {
     case "position":
-      if (/^(absolute|fixed)$/.test(String(value).trim())) element.absolute = true;
+      // Known positions only: `var(--position)` leaves it as it was.
+      if (/^(absolute|fixed|relative|sticky|static)$/.test(String(value).trim())) element.absolute = /^(absolute|fixed)$/.test(String(value).trim());
       break;
     case "pointerEvents":
       element.passThrough = String(value).trim() === "none";
