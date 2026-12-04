@@ -76,6 +76,7 @@ ruleTester.run("animation-duration", rule, {
     `<DialogContent><Tooltip><TooltipTrigger className="duration-500" /></Tooltip></DialogContent>`,
     `function UserMenu() { return <DropdownMenuTrigger className="transition duration-300" />; }`,
     `<Select.Trigger><Select.Icon className="transition-transform duration-300" /></Select.Trigger>`,
+    `<Select.Trigger><Select.Icon asChild><ChevronDownIcon className="transition-transform duration-300" /></Select.Icon></Select.Trigger>`,
     { code: `<Dialog open><Accordion classNames={{ trigger: "duration-400" }} /></Dialog>`, options: [{ attributes: ["className", "classNames"] }] },
     `<Dialog.Root open><div className="duration-400" /></Dialog.Root>`,
     // Configured.

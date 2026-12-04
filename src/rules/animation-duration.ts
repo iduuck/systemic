@@ -136,67 +136,80 @@ export default defineRule({
       return named(jsxName(element.name)) ?? (role ? categoryOfRole(role) : null);
     }
 
-    /**
-     * What is animating: the element's own name or role first, then press feedback,
-     * then the enclosing elements, components, variables and style keys (`DialogContent`, `tooltipStyles`).
-     * Triggers, and the roots around them, are skipped: inside them (children, `render`) their own overlay's limit doesn't apply, an enclosing one's does.
-     */
-    function categoryOf(node: ESTree.Node, press: boolean): DurationCategory {
+    /** Name and category of one ancestor, and the JSX attribute it was reached through. */
+    interface Step {
+      node: ESTree.Node;
+      name: string | null;
+      category: DurationCategory | null;
+      via: string | null;
+    }
+
+    function stepsOf(node: ESTree.Node): Step[] {
       const ancestors = (context.sourceCode.getAncestors(node as Node) as unknown as ESTree.Node[]).toReversed();
-      const ownIndex = ancestors.findIndex((ancestor) => ancestor.type === "JSXElement");
-      const own = ancestors[ownIndex] as ESTree.JSXElement | undefined;
-      // A `trigger` slot on the element itself (`<Select classNames={{ trigger }} />`) is the button, not the overlay.
-      const inSlot = ancestors.slice(0, ownIndex === -1 ? undefined : ownIndex).some(isTriggerSlot);
-      const ownCategory = own && !inSlot ? categoryOfElement(own.openingElement) : null;
-      // A part inside a trigger (`<Select.Trigger><Select.Icon /></Select.Trigger>`) is part of the button.
-      const enclosing = ancestors.slice(ownIndex + 1).find((ancestor): ancestor is ESTree.JSXElement =>
-        ancestor.type === "JSXElement" && categoryOfElement(ancestor.openingElement) !== null);
-      const inTrigger = !!enclosing && partOf(jsxName(enclosing.openingElement.name), categoryOfElement(enclosing.openingElement)) === "trigger";
-      // A root's own classes are its own (Ariakit's bare `<Tooltip>` is the popup); only a trigger's are ordinary UI.
-      if (ownCategory && !inTrigger && partOf(jsxName(own!.openingElement.name), ownCategory) !== "trigger") return ownCategory;
-      if (press) return "press";
+      const steps: Step[] = [];
       let attribute: string | null = null;
-      /** The trigger just passed (its category, or "slot" for a `trigger` style key): the nearest bare overlay of that kind around it is its root. */
-      let trigger: DurationCategory | "slot" | null = null;
-      /** The overlay whose root was skipped: components and style variables named after it (`UserMenu`, `const select = tv(…)`) wrap that root. */
-      let skipped: DurationCategory | null = null;
-      for (const ancestor of inTrigger && ownCategory ? ancestors.slice(ownIndex + 1) : ancestors) {
+      for (const ancestor of ancestors) {
+        if (ancestor.type === "JSXAttribute") {
+          attribute = ancestor.name.type === "JSXIdentifier" ? ancestor.name.name : null;
+          continue;
+        }
         let name: string | null = null;
         let category: DurationCategory | null = null;
-        if (ancestor.type === "JSXAttribute") attribute = ancestor.name.type === "JSXIdentifier" ? ancestor.name.name : null;
-        else if (ancestor.type === "JSXElement") {
-          // Reached through its children or `render`, a root wraps its trigger; through `content` / `title`, the overlay.
-          const via = attribute;
-          attribute = null;
+        let via: string | null = null;
+        if (ancestor.type === "JSXElement") {
           name = jsxName(ancestor.openingElement.name);
           category = categoryOfElement(ancestor.openingElement);
-          const part = partOf(name, category);
-          // Only the nearest bare overlay around a trigger is its root; one further out is the overlay itself.
-          const ofTrigger = trigger === "slot" ? slotOverlay(category) : category === trigger;
-          // A dialog root has no hover trigger around its content: only around a trigger is it skipped.
-          const wrapsTrigger = (part === "root" && (trigger !== null || category !== "modal")) || (trigger !== null && part === null && category !== null && ofTrigger && BARE_OVERLAY.test(kebabName(name)));
-          if (category !== null) trigger = null;
-          if (wrapsTrigger && (via === null || !OVERLAY_PROPS.has(via))) {
-            skipped = category;
-            continue;
-          }
+          via = attribute;
+          attribute = null;
         } else if (ancestor.type === "VariableDeclarator" && ancestor.id.type === "Identifier") name = ancestor.id.name;
         else if ((ancestor.type === "FunctionDeclaration" || ancestor.type === "ClassDeclaration") && ancestor.id) name = ancestor.id.name;
         else if (ancestor.type === "Property") name = propertyKey(ancestor as ESTree.ObjectProperty);
-        category ??= named(name);
-        // Skipped, not "default": a trigger inside a dialog still gets the dialog's limit.
-        if (name && partOf(name, category) === "trigger") {
-          trigger = category;
-          skipped = category;
-          continue;
+        if (name === null) continue;
+        steps.push({ node: ancestor, name, category: category ?? named(name), via });
+      }
+      return steps;
+    }
+
+    /** A trigger: `TooltipTrigger`, `MenuButton`, `function SelectTrigger`, or a `trigger` style slot (`tv({ slots: { trigger } })`). */
+    function triggerKind(step: Step): DurationCategory | "slot" | null {
+      if (isTriggerSlot(step.node)) return "slot";
+      return step.name && partOf(step.name, step.category) === "trigger" ? step.category : null;
+    }
+
+    /**
+     * What is animating. Inside a trigger (its children, `render`, its parts like `Select.Icon`): the button, so press
+     * feedback or the limit of whatever encloses the trigger's overlay (a dialog), skipping that overlay's root and
+     * the components named after it (`function UserMenu`). Otherwise the nearest named element, component, variable
+     * or style key (`DialogContent`, `tooltipStyles`), skipping roots whose children are the trigger (MUI's `Tooltip`).
+     */
+    function categoryOf(node: ESTree.Node, press: boolean): DurationCategory {
+      const steps = stepsOf(node);
+      const index = steps.findIndex((step) => triggerKind(step) !== null);
+      if (index === -1) {
+        // The element's own name first: a root's own classes are its own (Ariakit's bare `<Tooltip>` is the popup).
+        const own = steps.find((step) => step.node.type === "JSXElement");
+        if (own?.category) return own.category;
+        if (press) return "press";
+        for (const step of steps) {
+          if (!step.category) continue;
+          // Reached through its children or `render`, a root wraps its trigger (MUI's `Tooltip`); through `content` / `title`, the overlay.
+          const wraps = step.node.type === "JSXElement" && step.category !== "modal" && partOf(step.name!, step.category) === "root";
+          if (wraps && (step.via === null || !OVERLAY_PROPS.has(step.via))) continue;
+          return step.category;
         }
-        // A `trigger` slot in a style object (`tv({ slots: { trigger } })`, `classNames={{ trigger }}`) is the button.
-        if (isTriggerSlot(ancestor)) {
-          trigger = "slot";
-          continue;
-        }
-        if (ancestor.type !== "JSXElement" && category && (category === skipped || (trigger === "slot" && slotOverlay(category)))) continue;
-        if (category) return category;
+        return "default";
+      }
+      if (press) return "press";
+      const kind = triggerKind(steps[index]!)!;
+      const ofKind = (category: DurationCategory | null) => (kind === "slot" ? slotOverlay(category) : category === kind);
+      for (const step of steps.slice(index + 1)) {
+        if (!step.category) continue;
+        if (step.node.type === "JSXElement") {
+          const part = partOf(step.name!, step.category);
+          const root = part === "root" || (part === null && ofKind(step.category) && BARE_OVERLAY.test(kebabName(step.name!)));
+          if (root && (step.via === null || !OVERLAY_PROPS.has(step.via))) continue;
+        } else if (ofKind(step.category) || triggerKind(step) !== null) continue;
+        return step.category;
       }
       return "default";
     }
