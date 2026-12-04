@@ -161,6 +161,22 @@ export const rules: Rule[] = [
     },
   },
   {
+    id: "prefer-transition",
+    title: "Prefer transition",
+    group: "motion",
+    preset: "suggestion",
+    severity: "warn",
+    stylelint: true,
+    fix: null,
+    summary: "Keyframe animations on drawers, sheets and accordions, which jump when interrupted.",
+    lede: "Close a drawer while it is still opening and a keyframe animation snaps it back to its first frame. A transition starts from where the drawer is right now, so it simply turns around.",
+    related: ["animation-duration", "no-conditional-overlay"],
+    demo: {
+      before: 'className="data-[state=closed]:animate-out"',
+      after: 'className="transition-transform data-[state=closed]:translate-y-full"',
+    },
+  },
+  {
     id: "focus-visible",
     title: "Focus visible",
     group: "styling",

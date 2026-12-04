@@ -1,0 +1,238 @@
+---
+import BeforeAfter from "../BeforeAfter.astro";
+import { ruleById } from "../../lib/rules";
+
+// The same bottom sheet, closed while it is still opening. With keyframes the close animation
+// starts from its first frame (fully open), so the sheet jumps up before it slides out.
+// With a transition it turns around from where it is.
+const rule = ruleById.get("prefer-transition")!;
+---
+
+<BeforeAfter rule={rule} motion>
+  <div slot="before" class="pt-phone pt-keyframes" data-pt data-state="idle">
+    <div class="pt-screen">
+      <span class="pt-line"></span>
+      <span class="pt-line pt-short"></span>
+      <span class="pt-tap" aria-hidden="true">Closed halfway</span>
+      <div class="pt-sheet">
+        <span class="pt-grip"></span>
+        <span class="pt-row"></span>
+        <span class="pt-row pt-short"></span>
+        <span class="pt-cta">Keyframes</span>
+      </div>
+    </div>
+  </div>
+  <div slot="after" class="pt-phone pt-transition" data-pt data-state="idle">
+    <div class="pt-screen">
+      <span class="pt-line"></span>
+      <span class="pt-line pt-short"></span>
+      <span class="pt-tap" aria-hidden="true">Closed halfway</span>
+      <div class="pt-sheet">
+        <span class="pt-grip"></span>
+        <span class="pt-row"></span>
+        <span class="pt-row pt-short"></span>
+        <span class="pt-cta">Transition</span>
+      </div>
+    </div>
+  </div>
+</BeforeAfter>
+
+<style>
+  .pt-phone {
+    --t: calc(500ms * var(--demo-speed, 1));
+    --ease: cubic-bezier(0.32, 0.72, 0, 1);
+    width: 168px;
+    height: 220px;
+    padding: 7px;
+    border-radius: 30px;
+    /* A device is dark in either theme; the ring keeps it visible on a dark page. */
+    background: #16161b;
+    box-shadow:
+      0 0 0 1px var(--line-strong),
+      var(--shadow-card);
+  }
+
+  .pt-screen {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    height: 100%;
+    padding: 18px 14px;
+    border-radius: 23px;
+    background: var(--surface);
+    overflow: hidden;
+    clip-path: inset(0 round 23px);
+  }
+
+  .pt-line {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--muted);
+  }
+
+  .pt-short {
+    width: 60%;
+  }
+
+  .pt-tap {
+    align-self: center;
+    margin-top: 10px;
+    padding: 0 6px;
+    border-radius: var(--radius-full);
+    background: var(--muted);
+    color: var(--text-2);
+    font-size: 8px;
+    line-height: 14px;
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+
+  .pt-phone[data-state="closed"] .pt-tap {
+    opacity: 1;
+  }
+
+  .pt-sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    height: 62%;
+    padding: 8px 14px 14px;
+    border-radius: 18px 18px 0 0;
+    background: var(--surface-2);
+    box-shadow: var(--shadow-pop);
+    transform: translateY(105%);
+  }
+
+  .pt-grip {
+    align-self: center;
+    width: 28px;
+    height: 4px;
+    margin-bottom: 4px;
+    border-radius: var(--radius-full);
+    background: var(--line-strong);
+  }
+
+  .pt-row {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--muted);
+  }
+
+  .pt-cta {
+    display: grid;
+    place-items: center;
+    height: 24px;
+    margin-top: auto;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 9px;
+    font-weight: var(--weight-strong);
+  }
+
+  /* Before: keyframes. Each state restarts its animation from the first frame. */
+  .pt-keyframes[data-state="open"] .pt-sheet {
+    /* stylelint-disable-next-line systomic/prefer-transition -- the "before" side shows exactly this mistake. */
+    animation: pt-in var(--t) var(--ease) forwards;
+  }
+
+  .pt-keyframes[data-state="closed"] .pt-sheet {
+    /* stylelint-disable-next-line systomic/prefer-transition -- the "before" side shows exactly this mistake. */
+    animation: pt-out var(--t) var(--ease) forwards;
+  }
+
+  @keyframes pt-in {
+    from {
+      transform: translateY(105%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes pt-out {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(105%);
+    }
+  }
+
+  /* After: a transition, which starts from wherever the sheet is. */
+  .pt-transition .pt-sheet {
+    transition: transform var(--t) var(--ease);
+  }
+
+  .pt-transition[data-state="open"] .pt-sheet {
+    transform: translateY(0);
+  }
+
+  .pt-phone[data-instant] .pt-sheet {
+    animation: none;
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pt-sheet,
+    .pt-tap {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+
+<script>
+  for (const demo of document.querySelectorAll<HTMLElement>("[data-demo]")) {
+    const phones = [...demo.querySelectorAll<HTMLElement>("[data-pt]")];
+    if (!phones.length) continue;
+
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    let visible = false;
+    const speed = () => (demo.dataset.slow === "true" ? 4 : 1);
+    const clear = () => {
+      timers.forEach(clearTimeout);
+      timers = [];
+    };
+    const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms * speed()));
+    const set = (state: "idle" | "open" | "closed") => {
+      for (const phone of phones) phone.dataset.state = state;
+    };
+
+    const reset = () => {
+      clear();
+      for (const phone of phones) {
+        phone.toggleAttribute("data-instant", true);
+        phone.dataset.state = "idle";
+        void phone.offsetWidth;
+        phone.removeAttribute("data-instant");
+      }
+    };
+
+    // Open, close it a third of the way in, wait, repeat.
+    const cycle = () => {
+      reset();
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          set("open");
+          later(() => set("closed"), 170);
+          later(() => visible && cycle(), 2400);
+        }),
+      );
+    };
+
+    demo.addEventListener("demo:replay", cycle);
+    demo.addEventListener("demo:speed", () => visible && cycle());
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) later(cycle, 400);
+      else reset();
+    }).observe(demo);
+  }
+</script>

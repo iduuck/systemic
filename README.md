@@ -69,6 +69,7 @@ Two presets:
 | [`animated-text-swap`](docs/rules/animated-text-swap.md) | warn | | Labels that swap text without animation (`{copied ? "Copied" : "Copy"}`, `el.textContent = …`). Suggests [Torph](https://torph.lochie.me). |
 | [`max-blur`](docs/rules/max-blur.md) | warn | ✓ | Blur and backdrop blur over 20px, which get expensive to paint. |
 | [`prefer-dvh`](docs/rules/prefer-dvh.md) | warn | ✓ | `dvh` instead of `h-screen` / `100vh`. |
+| [`prefer-transition`](docs/rules/prefer-transition.md) | warn | ✓ | Keyframe animations on state changes people can interrupt (drawers, sheets, accordions), which jump when interrupted. Transitions start from where the element is. |
 
 ## Styling
 

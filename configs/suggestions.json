@@ -3,6 +3,7 @@
   "rules": {
     "systomic/animated-text-swap": "warn",
     "systomic/max-blur": "warn",
-    "systomic/prefer-dvh": "warn"
+    "systomic/prefer-dvh": "warn",
+    "systomic/prefer-transition": "warn"
   }
 }

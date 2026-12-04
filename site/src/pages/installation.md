@@ -37,7 +37,7 @@ Extend one or both presets in `.oxlintrc.json`. They register the plugin, so the
 
 ## Stylelint
 
-The CSS counterparts of [`focus-visible`](/rules/focus-visible), [`origin-aware-scale`](/rules/origin-aware-scale), [`input-font-size`](/rules/input-font-size), [`animation-duration`](/rules/animation-duration) and [`prefer-dvh`](/rules/prefer-dvh):
+The CSS counterparts of [`focus-visible`](/rules/focus-visible), [`origin-aware-scale`](/rules/origin-aware-scale), [`input-font-size`](/rules/input-font-size), [`animation-duration`](/rules/animation-duration), [`prefer-dvh`](/rules/prefer-dvh) and [`prefer-transition`](/rules/prefer-transition):
 
 ```js
 // stylelint.config.mjs

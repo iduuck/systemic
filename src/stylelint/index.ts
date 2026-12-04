@@ -1,6 +1,6 @@
 import type { AtRule, Rule as CssRule, Declaration } from "postcss";
 import stylelint, { type Rule } from "stylelint";
-import { formatClass, parseClass } from "../utils/classes.ts";
+import { type ClassToken, formatClass, parseClass } from "../utils/classes.ts";
 import { indexSheet, insideConditionalAtRule, insideLayer, resolveSelector, type SheetRule, utilitySelector } from "../utils/css.ts";
 import {
   ANIMATION_PROPERTY,
@@ -43,6 +43,7 @@ import {
   isInteractiveName,
   slopStep,
 } from "../utils/hit-slop.ts";
+import { cascadeRunsOnce, isKeyframeClass, isLoopModifier, namesKeyframes, stateInSelector, stateVariant } from "../utils/keyframes.ts";
 
 /**
  * Stylelint counterparts of the Oxlint rules, for `.css` / `.scss` files that Oxlint can't lint.
@@ -333,6 +334,11 @@ function categoryOfSelectors(selectors: string[]): DurationCategory {
  */
 function animationCascadeOf(decl: Declaration): AnimationCascade | undefined {
   if (!ANIMATION_PROPERTY.test(decl.prop)) return undefined;
+  return ruleAnimationCascade(decl);
+}
+
+/** The winning `animation-name` and `animation-iteration-count` of the rule a declaration is in. */
+function ruleAnimationCascade(decl: Declaration): AnimationCascade {
   const declarations = (decl.parent?.nodes ?? []).filter((node): node is Declaration => node.type === "decl");
   return animationCascade(declarations.map((node) => ({ property: node.prop, value: node.value, important: node.important })));
 }
@@ -828,6 +834,98 @@ interactiveSelectNone.ruleName = INTERACTIVE_SELECT_NONE;
 interactiveSelectNone.messages = selectNoneMessages;
 interactiveSelectNone.meta = { url: "https://github.com/iduuck/systomic/blob/main/docs/rules/interactive-select-none.md", fixable: true };
 
+// ---------------------------------------------------------------------------------------------
+// systomic/prefer-transition
+
+const PREFER_TRANSITION = "systomic/prefer-transition";
+
+const transitionMessages = ruleMessages(PREFER_TRANSITION, {
+  rejected: (found: string, trigger: string) =>
+    `\`${found}\` runs keyframes when \`${trigger}\` changes. Keyframes always start from their first frame, so changing it mid-animation (closing a drawer while it opens) makes the element jump. Consider a transition: it starts from where the element is.`,
+});
+
+/** The state part of the selector a node sits in (`[data-state="open"]`, `[data-open]`, `.is-open`), nesting resolved. */
+function stateOfSelector(node: { parent?: unknown }): string | null {
+  // Every enclosing rule, also across at-rules: `.drawer[data-state="open"] { @media (…) { .panel { animation: … } } }`.
+  let parent = node.parent as { type?: string; parent?: unknown } | undefined;
+  while (parent && parent.type !== "root") {
+    if (parent.type === "rule") {
+      const state = stateInSelector(resolveSelector(parent as CssRule));
+      if (state) return state;
+    }
+    parent = parent.parent as typeof parent;
+  }
+  return null;
+}
+
+/** The `animation` / `animation-name` declaration whose animation names apply in the rule of `decl`. */
+function winningNames(decl: Declaration): Declaration | undefined {
+  const names = (decl.parent?.nodes ?? []).filter(
+    (node): node is Declaration => node.type === "decl" && /^animation(-name)?$/.test(node.prop),
+  );
+  return names.findLast((node) => node.important) ?? names.at(-1);
+}
+
+/** A suggestion, so no autofix: switching to a transition means restructuring the styles. */
+const preferTransition: Rule = (primary) => (root, result) => {
+  if (!validateOptions(result, PREFER_TRANSITION, { actual: primary })) return;
+  root.walkDecls(/^animation(-name)?$/, (decl) => {
+    // Once per rule, on the declaration whose names win (`!important` first, then the last one).
+    if (decl !== winningNames(decl) || !namesKeyframes(decl.value)) return;
+    // A later `@apply animate-*` without variants sets the animation instead (and is checked on its own).
+    const siblings = decl.parent?.nodes ?? [];
+    const applied = siblings.slice(siblings.indexOf(decl) + 1).some(
+      (node) =>
+        node.type === "atrule" &&
+        node.name === "apply" &&
+        node.params.split(/\s+/).some((raw) => {
+          const token = parseClass(raw);
+          return token.variants.length === 0 && (isKeyframeClass(token.utility) || token.utility === "animate-none");
+        }),
+    );
+    if (applied) return;
+    // Loops from the rule's winning `animation-iteration-count` / shorthands, as animation-duration reads them.
+    if (!cascadeRunsOnce(ruleAnimationCascade(decl))) return;
+    const trigger = stateOfSelector(decl);
+    if (!trigger) return;
+    report({ ruleName: PREFER_TRANSITION, result, node: decl, message: transitionMessages.rejected(`${decl.prop}: ${decl.value}`, trigger) });
+  });
+  root.walkAtRules("apply", (atRule) => {
+    const selectorState = stateOfSelector(atRule);
+    const tokens = atRule.params.split(/\s+/).filter(Boolean).map((raw) => parseClass(raw));
+    const modifiers = tokens.filter((token) => isLoopModifier(token.utility));
+    const siblings = (atRule.parent as CssRule | undefined)?.nodes ?? [];
+    // An `animation` / `animation-name` declaration after the `@apply` wins over a plain `@apply animate-*` and is reported on its own.
+    const declared = siblings
+      .slice(siblings.indexOf(atRule) + 1)
+      .some((node) => node.type === "decl" && /^animation(-name)?$/.test(node.prop));
+    // Loops set after the `@apply` (`animation-iteration-count: infinite`): the utility's shorthand resets earlier ones.
+    const after = siblings.slice(siblings.indexOf(atRule) + 1).filter((node): node is Declaration => node.type === "decl");
+    const loopsAfter = !cascadeRunsOnce(animationCascade(after.map((node) => ({ property: node.prop, value: node.value, important: node.important }))));
+    for (const token of tokens) {
+      if (!isKeyframeClass(token.utility)) continue;
+      const variant = stateVariant(token.variants);
+      // A loop modifier without variants (it sets a variable the animation reads) or under the same variants, as in Oxlint.
+      const sameVariants = (modifier: ClassToken) => modifier.variants.length === 0 || modifier.variants.join(":") === token.variants.join(":");
+      if (variant) {
+        if (modifiers.some(sameVariants)) continue;
+      } else {
+        if (!selectorState || declared || loopsAfter || modifiers.some(sameVariants)) continue;
+      }
+      report({
+        ruleName: PREFER_TRANSITION,
+        result,
+        node: atRule,
+        word: token.raw,
+        message: transitionMessages.rejected(`@apply ${token.raw}`, variant ?? (selectorState as string)),
+      });
+    }
+  });
+};
+preferTransition.ruleName = PREFER_TRANSITION;
+preferTransition.messages = transitionMessages;
+preferTransition.meta = { url: "https://github.com/iduuck/systomic/blob/main/docs/rules/prefer-transition.md" };
+
 export default [
   createPlugin(INPUT_FONT_SIZE, inputFontSize),
   createPlugin(FOCUS_VISIBLE, focusVisible),
@@ -838,6 +936,7 @@ export default [
   createPlugin(CONCENTRIC_RADIUS, concentricRadius),
   createPlugin(HIT_SLOP, hitSlop),
   createPlugin(MAX_BLUR, maxBlur),
+  createPlugin(PREFER_TRANSITION, preferTransition),
   createPlugin(INTERACTIVE_CURSOR, interactiveCursor),
   createPlugin(INTERACTIVE_SELECT_NONE, interactiveSelectNone),
 ];

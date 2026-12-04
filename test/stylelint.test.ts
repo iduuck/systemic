@@ -375,3 +375,86 @@ describe("systomic/interactive-select-none (stylelint)", () => {
     );
   });
 });
+
+describe("systomic/prefer-transition (stylelint)", () => {
+  it("warns on keyframes that play on a state change, without fixing", async () => {
+    const code = [
+      '.drawer[data-state="open"] { animation: drawer-in 500ms ease-out; }',
+      ".drawer[data-state='closed'] { animation-name: drawer-out; }",
+      ".sheet { &[data-open] { animation: slide-up 300ms; } }",
+      '.faq[data-state="open"] .content { animation: expand 200ms; }',
+      '.accordion[aria-expanded="true"] { @apply animate-accordion-down; }',
+      ".panel { @apply data-[state=closed]:animate-out data-[state=closed]:fade-out; }",
+      ".menu.is-open { animation: pop 150ms; }",
+      '.drawer[data-state="open"] { @media (prefers-reduced-motion: no-preference) { animation: drawer-in 500ms; } }',
+      '.drawer[data-open] { animation: drawer-in 500ms, shimmer 2s infinite; }',
+      '.drawer[data-state="open"] { @media (prefers-reduced-motion: no-preference) { .panel { animation: in 300ms; } } }',
+      ".pop[data-open] { animation-iteration-count: infinite; animation: pop 200ms; }",
+      ".drawer[data-open] { animation: infinite-scroll-in 300ms; }",
+      ".drawer[data-open] { animation: drawer-in 500ms, shimmer 2s; animation-iteration-count: 1, infinite; }",
+      ".drawer[data-closed] { animation: drawer-out 500ms; animation-name: drawer-out; }",
+      ".x[data-open] { animation-iteration-count: infinite; @apply animate-fade; }",
+      '.both[data-state="open"] { @apply animate-in; animation: drawer-in 300ms; }',
+      ".panel { animation: fade 200ms; @apply data-[state=closed]:animate-out; }",
+      ".hover { @apply data-[state=open]:animate-in hover:animate-infinite; }",
+      ".x { @apply data-[state=open]:animate-in; animation-iteration-count: infinite; }",
+      ".drawer[data-open] { animation: none; @apply animate-in; }",
+      ".y[data-open] { animation: drawer-in 300ms; @apply animate-in; }",
+      ".z[data-open] { animation: drawer-in 300ms; @apply animate-duration-300; }",
+    ].join("\n");
+    const result = await lint(code, { fix: true });
+    expect(result.warnings.toSorted((a, b) => Number.parseInt(a) - Number.parseInt(b))).toEqual([
+      "1:systomic/prefer-transition:warning",
+      "2:systomic/prefer-transition:warning",
+      "3:systomic/prefer-transition:warning",
+      "4:systomic/prefer-transition:warning",
+      "5:systomic/prefer-transition:warning",
+      "6:systomic/prefer-transition:warning",
+      "7:systomic/prefer-transition:warning",
+      "8:systomic/prefer-transition:warning",
+      "9:systomic/prefer-transition:warning",
+      "10:systomic/prefer-transition:warning",
+      "11:systomic/prefer-transition:warning",
+      "12:systomic/prefer-transition:warning",
+      "13:systomic/prefer-transition:warning",
+      "14:systomic/prefer-transition:warning",
+      "15:systomic/prefer-transition:warning",
+      "16:systomic/prefer-transition:warning",
+      "17:systomic/prefer-transition:warning",
+      "18:systomic/prefer-transition:warning",
+      "19:systomic/prefer-transition:warning",
+      "20:systomic/prefer-transition:warning",
+      "21:systomic/prefer-transition:warning",
+      "22:systomic/prefer-transition:warning",
+    ]);
+    expect(result.code).toBe(code);
+    expect(result.messages).toContainEqual(expect.stringContaining('`animation: drawer-in 500ms ease-out` runs keyframes when `[data-state="open"]` changes'));
+    expect(result.messages).toContainEqual(expect.stringContaining("`@apply data-[state=closed]:animate-out` runs keyframes when `data-[state=closed]` changes"));
+  });
+
+  it("ignores transitions, mount animations, looping animations and other states", async () => {
+    const code = [
+      ".drawer { animation: drawer-in 500ms ease-out; }",
+      '.drawer[data-state="closed"] { translate: 0 100%; transition: translate 500ms; }',
+      '.spinner[data-state="loading"] { animation: spin 1s linear infinite; }',
+      ".dot[data-open] { animation-name: pulse; animation-iteration-count: infinite; }",
+      ".drawer[data-state=closed] { animation: none; }",
+      ".button:hover { animation: wiggle 200ms; }",
+      ".toast { @apply animate-in fade-in; }",
+      ".opener { animation: fade 200ms; }",
+      '.tabs[data-state="active"] { animation: fade-in 200ms; }',
+      ".x[data-open] { animation: in 300ms; animation-name: none; }",
+      ".dot[data-open] { @apply animate-fade; animation-iteration-count: infinite; }",
+      ".dot[data-closed] { @apply animate-in repeat-infinite; }",
+      ".dot { @apply data-[state=open]:animate-in data-[state=open]:repeat-infinite; }",
+      ".dot { @apply data-[state=open]:animate-in repeat-infinite; }",
+      ".drawer[data-state=open] { @apply md:animate-in md:repeat-infinite; }",
+      ".x[data-open] { animation: drawer-in 300ms; @apply animate-none; }",
+      ".dot[data-expanded] { @apply animate-fade; animation: fade 1s infinite; }",
+      "dialog[open] { animation: dialog-in 200ms; }",
+      "[popover]:popover-open { animation: pop-in 150ms; }",
+      ".drawer[data-open] { animation: drawer-in 500ms, shimmer 2s; animation-iteration-count: infinite, infinite; }",
+    ].join("\n");
+    expect((await lint(code)).warnings).toEqual([]);
+  });
+});
