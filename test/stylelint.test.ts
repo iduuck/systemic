@@ -120,6 +120,12 @@ describe("systomic/animation-duration (stylelint)", () => {
       ".glow { animation: glow 2s; animation-iteration-count: infinite; }",
       ".reset { animation-iteration-count: infinite; animation: glow 2s; }",
       ".last { animation-duration: 2s; animation-iteration-count: infinite; animation-iteration-count: 1; }",
+      ".names { animation-name: a, b; animation-duration: 2s; animation-iteration-count: infinite, 1; }",
+      ".one-name { animation-name: a; animation-duration: 2s, 9s; animation-iteration-count: infinite; }",
+      ".short-loop { animation: glow 2s infinite; animation-iteration-count: 1; }",
+      ".important { animation: fade 2s !important; animation-iteration-count: infinite; }",
+      ".important-loop { animation: fade 2s; animation-iteration-count: infinite !important; animation-iteration-count: 1; }",
+      ".custom { animation-duration: 2s; animation-iteration-count: var(--infinite-count, 1); }",
     ].join("\n");
     expect((await lint(code)).warnings).toEqual([
       "2:systomic/animation-duration:warning",
@@ -128,6 +134,10 @@ describe("systomic/animation-duration (stylelint)", () => {
       "11:systomic/animation-duration:warning",
       "13:systomic/animation-duration:warning",
       "14:systomic/animation-duration:warning",
+      "15:systomic/animation-duration:warning",
+      "17:systomic/animation-duration:warning",
+      "18:systomic/animation-duration:warning",
+      "20:systomic/animation-duration:warning",
       "8:systomic/animation-duration:warning",
     ]);
   });

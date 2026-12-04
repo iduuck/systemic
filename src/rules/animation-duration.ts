@@ -5,9 +5,11 @@ import {
   CATEGORY_LABELS,
   DEFAULT_LIMITS,
   DURATION_PROPERTIES,
+  type AnimationCascade,
+  type AnimationDeclaration,
   type DurationCategory,
-  ITERATION_COUNT_PROPERTY,
   LOOPING_CLASS,
+  animationCascade,
   categoryOfName,
   categoryOfRole,
   durationsOf,
@@ -141,14 +143,14 @@ export default defineRule({
     });
 
     /** Style declarations: `transition: "transform 400ms"`, `animationDuration: "0.5s"`. */
-    function checkStyleValue(property: string, value: ESTree.Node, press: boolean, iterationCount?: string) {
+    function checkStyleValue(property: string, value: ESTree.Node, press: boolean, cascade?: AnimationCascade) {
       const raw = staticStyleValue(value);
       if (raw === null || typeof raw !== "string") return;
-      const durations = durationsOf(property, raw, iterationCount);
+      const durations = durationsOf(property, raw, cascade);
       if (durations.length === 0) return;
       const category = categoryOf(value, press);
       for (const duration of durations) {
-        const replacement = raw.replace(duration.raw, `${limits[category]}ms`);
+        const replacement = `${raw.slice(0, duration.offset)}${limits[category]}ms${raw.slice(duration.offset + duration.raw.length)}`;
         const quote = context.sourceCode.getText(value as Node)[0];
         const fixable = value.type === "Literal" && durations.length === 1;
         report(`${property}: ${context.sourceCode.getText(value as Node)}`, duration.ms, category, { node: value }, fixable
@@ -157,15 +159,15 @@ export default defineRule({
       }
     }
 
-    function checkLeaves(property: string, node: ESTree.Node, press: boolean, iterationCount?: string) {
+    function checkLeaves(property: string, node: ESTree.Node, press: boolean, cascade?: AnimationCascade) {
       if (node.type === "ObjectExpression") {
         for (const child of node.properties) {
           if (child.type !== "Property") continue;
-          checkLeaves(property, child.value, press || propertyKey(child) === ":active", iterationCount);
+          checkLeaves(property, child.value, press || propertyKey(child) === ":active", cascade);
         }
         return;
       }
-      checkStyleValue(property, node, press, iterationCount);
+      checkStyleValue(property, node, press, cascade);
     }
 
     /** `const spring = { duration: 0.5 }` in this file, for `transition={spring}`. */
@@ -209,22 +211,46 @@ export default defineRule({
       }
     }
 
+    /** A StyleX conditional value (`{ default: "infinite", ":hover": 1 }`) as its branches; `null` if one is dynamic. */
+    function styleValueBranches(node: ESTree.Node): string | string[] | null {
+      if (node.type !== "ObjectExpression") return staticStyleValue(node);
+      const branches: string[] = [];
+      for (const child of node.properties) {
+        if (child.type !== "Property") return null;
+        const value = styleValueBranches(child.value as ESTree.Node);
+        if (value === null) return null;
+        branches.push(...(typeof value === "string" ? [value] : value));
+      }
+      return branches;
+    }
+
+    /** Declarations of a style object in order, with spreads of static objects inlined; other spreads are unknown. */
+    function declarationsOf(object: ESTree.ObjectExpression, out: AnimationDeclaration[] = [], seen = new Set<ESTree.Node>()): AnimationDeclaration[] {
+      if (seen.has(object)) return out;
+      seen.add(object);
+      for (const child of object.properties) {
+        if (child.type === "SpreadElement") {
+          const argument = child.argument as ESTree.Node;
+          const resolved = resolveObject(argument);
+          const objects = resolved ? [resolved] : styles.objectsOf(argument);
+          if (objects.length === 1) declarationsOf(objects[0] as ESTree.ObjectExpression, out, seen);
+          else out.push({ property: "animation", value: null });
+          continue;
+        }
+        const key = propertyKey(child);
+        if (key) out.push({ property: key, value: styleValueBranches(child.value as ESTree.Node) });
+      }
+      return out;
+    }
+
     /**
-     * The `animationIterationCount` in effect next to an animation duration (`"infinite"` makes it a loop):
-     * the last one, and only after the last `animation` shorthand, which resets it.
+     * The animations in effect next to an animation duration (`infinite` counts make them loops): the last
+     * `animationName` / `animationIterationCount` or `animation` shorthand of the same style object, spreads included.
      */
-    function iterationCountOf(node: ESTree.ObjectProperty): string | undefined {
+    function animationCascadeOf(node: ESTree.ObjectProperty): AnimationCascade | undefined {
       const parent = (node as ESTree.Node & { parent?: ESTree.Node }).parent;
       if (parent?.type !== "ObjectExpression") return undefined;
-      let count: string | undefined;
-      for (const sibling of parent.properties) {
-        const key = propertyKey(sibling);
-        if (sibling.type !== "Property" || !key) continue;
-        const property = toCamelCase(key);
-        if (property === "animation") count = undefined;
-        else if (ITERATION_COUNT_PROPERTY.test(property)) count = staticStyleValue(sibling.value as ESTree.Node) ?? undefined;
-      }
-      return count;
+      return animationCascade(declarationsOf(parent));
     }
 
     return {
@@ -237,7 +263,7 @@ export default defineRule({
         if (!styles.inStyleContext(context, node, styleAttributes)) return;
         const ancestors = context.sourceCode.getAncestors(node as Node) as unknown as ESTree.Node[];
         const press = ancestors.some((ancestor) => ancestor.type === "Property" && propertyKey(ancestor as ESTree.ObjectProperty) === ":active");
-        checkLeaves(property, node.value, press, ANIMATION_PROPERTY.test(property) ? iterationCountOf(node) : undefined);
+        checkLeaves(property, node.value, press, ANIMATION_PROPERTY.test(property) ? animationCascadeOf(node) : undefined);
       },
       JSXAttribute(node: ESTree.JSXAttribute) {
         classes.JSXAttribute(node);

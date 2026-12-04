@@ -76,41 +76,121 @@ export function timeToMs(value: string): number | null {
 const TIME = /(?<![\w.-])(\d*\.?\d+)(ms|s)(?![\w-])/gi;
 
 /**
- * Durations in a CSS value. For `transition` / `animation` shorthands only the first time of each
- * comma-separated item counts (the second is the delay); looping animations (`infinite`) are skipped,
- * also when the `animation-iteration-count` next to it is `infinite` for that item (the list repeats, as in CSS).
+ * The animations in effect next to an animation duration, from the `animation-name` and
+ * `animation-iteration-count` that win the cascade (see `animationCascade`).
  */
-export function durationsOf(property: string, value: string, iterationCount?: string): { ms: number; raw: string }[] {
-  const shorthand = /^(transition|animation)$/i.test(property);
-  const counts = iterationCount === undefined ? [] : splitTopLevel(iterationCount);
-  const out: { ms: number; raw: string }[] = [];
-  for (const [index, item] of splitTopLevel(value).entries()) {
-    if (/\binfinite\b/i.test(item)) continue;
-    if (counts.length > 0 && /\binfinite\b/i.test(counts[index % counts.length] as string)) continue;
-    const times = [...item.matchAll(TIME)];
-    for (const time of shorthand ? times.slice(0, 1) : times) {
-      const ms = timeToMs(time[0]);
-      if (ms !== null) out.push({ ms, raw: time[0] });
+export interface AnimationCascade {
+  /** Number of animations from `animation-name` (or the shorthand); `undefined` when unknown. */
+  names?: number;
+  /** Per animation, repeating like CSS lists: whether its iteration count is `infinite`. Empty: none loop. */
+  loops: boolean[];
+}
+
+/**
+ * One declaration of a style object or CSS rule, in source order. `value: null` is unknown (a spread, a dynamic value);
+ * a list holds the branches of a StyleX conditional value (`{ default: "infinite", ":hover": 1 }`).
+ */
+export interface AnimationDeclaration {
+  property: string;
+  value: string | string[] | null;
+  important?: boolean;
+}
+
+const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+
+/** Per animation, loops only where every branch loops; the merged list repeats every lcm(lengths) items. */
+function mergeBranches(branches: boolean[][]): boolean[] {
+  if (branches.some((branch) => branch.length === 0)) return [];
+  const length = branches.reduce((lcm, branch) => (lcm * branch.length) / gcd(lcm, branch.length), 1);
+  return Array.from({ length: Math.min(length, 1000) }, (_, index) => branches.every((branch) => branch[index % branch.length]));
+}
+
+/** `infinite` as the whole count, not inside `var(--infinite-count)`. */
+const isInfinite = (count: string) => count.trim().toLowerCase() === "infinite";
+
+/** Per item of an `animation-iteration-count` list: whether it is `infinite`. */
+export function countLoops(value: string): boolean[] {
+  return splitTopLevel(value).map((item) => isInfinite(item.text));
+}
+
+/** Per item of an `animation` shorthand: whether one of its words (outside functions) is `infinite`. */
+function shorthandLoops(value: string): boolean[] {
+  return splitTopLevel(value).map((item) => splitTopLevel(item.text, /\s/).some((word) => isInfinite(word.text)));
+}
+
+/** Number of items in an `animation-name` list or shorthand; `undefined` when a `var()` can hide more. */
+function nameCount(value: string): number | undefined {
+  return /\bvar\(/i.test(value) ? undefined : splitTopLevel(value).length;
+}
+
+/**
+ * Follows the cascade of a style object or CSS rule for `animation-name` and `animation-iteration-count`:
+ * the last declaration wins (the `animation` shorthand sets both), and `!important` wins over order.
+ */
+export function animationCascade(declarations: AnimationDeclaration[]): AnimationCascade {
+  const out: AnimationCascade = { names: undefined, loops: [] };
+  let namesImportant = false;
+  let loopsImportant = false;
+  for (const { property, value, important = false } of declarations) {
+    const kind = kebabName(property);
+    const setsNames = kind === "animation" || kind === "animation-name";
+    const setsLoops = kind === "animation" || kind === "animation-iteration-count";
+    const branches = value === null ? null : typeof value === "string" ? [value] : value;
+    if (setsNames && (important || !namesImportant)) {
+      const counts = new Set(branches?.map(nameCount));
+      out.names = counts.size === 1 ? [...counts][0] : undefined;
+      namesImportant ||= important;
+    }
+    if (setsLoops && (important || !loopsImportant)) {
+      out.loops = branches === null || branches.length === 0 ? [] : mergeBranches(branches.map(kind === "animation" ? shorthandLoops : countLoops));
+      loopsImportant ||= important;
     }
   }
   return out;
 }
 
-/** Splits at commas outside parentheses, so `var(--speed, 1)` stays in one item. */
-function splitTopLevel(value: string): string[] {
-  const items: string[] = [];
+/**
+ * Durations in a CSS value, with their offset in it. For `transition` / `animation` shorthands only the first time
+ * of each comma-separated item counts (the second is the delay). Looping animations are skipped: the animation
+ * count comes from `animation-name` (else the duration list), and durations and counts repeat to it, as in CSS.
+ * Without a cascade, the shorthand's own `infinite` counts; a string is an `animation-iteration-count` value.
+ */
+export function durationsOf(property: string, value: string, cascade?: string | AnimationCascade): { ms: number; raw: string; offset: number }[] {
+  const shorthand = /^(transition|animation)$/i.test(property);
+  const items = splitTopLevel(value);
+  const { names, loops } =
+    typeof cascade === "string" ? { names: undefined, loops: countLoops(cascade) } : (cascade ?? { names: undefined, loops: shorthand ? shorthandLoops(value) : [] });
+  const used = new Set<number>();
+  for (let animation = 0; animation < (names ?? items.length); animation++) {
+    if (!(loops.length > 0 && loops[animation % loops.length])) used.add(animation % items.length);
+  }
+  const out: { ms: number; raw: string; offset: number }[] = [];
+  for (const [index, item] of items.entries()) {
+    if (!used.has(index)) continue;
+    const times = [...item.text.matchAll(TIME)];
+    for (const time of shorthand ? times.slice(0, 1) : times) {
+      const ms = timeToMs(time[0]);
+      if (ms !== null) out.push({ ms, raw: time[0], offset: item.offset + (time.index ?? 0) });
+    }
+  }
+  return out;
+}
+
+/** Splits at commas (or another separator) outside parentheses, so `var(--speed, 1)` stays in one item. */
+function splitTopLevel(value: string, separator: RegExp = /,/): { text: string; offset: number }[] {
+  const items: { text: string; offset: number }[] = [];
   let depth = 0;
   let start = 0;
   for (let i = 0; i < value.length; i++) {
-    const char = value[i];
+    const char = value[i] as string;
     if (char === "(") depth++;
     else if (char === ")") depth = Math.max(0, depth - 1);
-    else if (char === "," && depth === 0) {
-      items.push(value.slice(start, i));
+    else if (depth === 0 && separator.test(char)) {
+      items.push({ text: value.slice(start, i), offset: start });
       start = i + 1;
     }
   }
-  items.push(value.slice(start));
+  items.push({ text: value.slice(start), offset: start });
   return items;
 }
 
@@ -118,7 +198,6 @@ export const DURATION_PROPERTIES = /^(transition|transition-duration|animation|a
 
 /** `animation` / `animation-duration` (any casing): durations that `animation-iteration-count: infinite` turns into loops. */
 export const ANIMATION_PROPERTY = /^(animation|animation-duration|animationDuration)$/;
-export const ITERATION_COUNT_PROPERTY = /^(animation-iteration-count|animationIterationCount)$/;
 
 /** Tailwind `duration-*` in ms: `duration-500`, `duration-[0.5s]`. `null` for tokens (`duration-(--x)`) and non-durations. */
 export function tailwindDuration(utility: string): number | null {

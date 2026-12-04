@@ -7,8 +7,9 @@ import {
   CATEGORY_LABELS,
   DEFAULT_LIMITS,
   type DurationCategory,
-  ITERATION_COUNT_PROPERTY,
   LOOPING_CLASS,
+  type AnimationCascade,
+  animationCascade,
   categoryOfName,
   durationsOf,
   kebabName,
@@ -327,18 +328,13 @@ function categoryOfSelectors(selectors: string[]): DurationCategory {
 }
 
 /**
- * The `animation-iteration-count` in effect in the rule of an animation duration (`infinite` makes it a loop):
- * the last one, and only after the last `animation` shorthand, which resets it.
+ * The animations in effect in the rule of an animation duration (`infinite` counts make them loops):
+ * the winning `animation-name` and `animation-iteration-count` of the rule, longhands or shorthand, `!important` first.
  */
-function iterationCountOf(decl: Declaration): string | undefined {
+function animationCascadeOf(decl: Declaration): AnimationCascade | undefined {
   if (!ANIMATION_PROPERTY.test(decl.prop)) return undefined;
-  let count: string | undefined;
-  for (const node of decl.parent?.nodes ?? []) {
-    if (node.type !== "decl") continue;
-    if (node.prop === "animation") count = undefined;
-    else if (ITERATION_COUNT_PROPERTY.test(node.prop)) count = node.value;
-  }
-  return count;
+  const declarations = (decl.parent?.nodes ?? []).filter((node): node is Declaration => node.type === "decl");
+  return animationCascade(declarations.map((node) => ({ property: node.prop, value: node.value, important: node.important })));
 }
 
 /** Durations per selector: `.dialog` up to 500ms, `.tooltip` 200ms, `:active` 160ms, the rest 300ms. */
@@ -360,7 +356,7 @@ const animationDuration: Rule = (primary, secondary: { limits?: Partial<Record<D
     report({ ruleName: ANIMATION_DURATION, result, node, word, message: durationMessages.rejected(found, ms, CATEGORY_LABELS[category], limit) });
   };
   root.walkDecls(CSS_DURATION_PROPERTIES, (decl) => {
-    for (const duration of durationsOf(decl.prop, decl.value, iterationCountOf(decl))) check(decl, `${decl.prop}: ${decl.value}`, duration.ms, duration.raw);
+    for (const duration of durationsOf(decl.prop, decl.value, animationCascadeOf(decl))) check(decl, `${decl.prop}: ${decl.value}`, duration.ms, duration.raw);
   });
   root.walkAtRules("apply", (atRule) => {
     const tokens = atRule.params.split(/\s+/).filter(Boolean).map((raw) => parseClass(raw));

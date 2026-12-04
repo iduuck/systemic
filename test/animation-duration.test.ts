@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import rule from "../src/rules/animation-duration.ts";
-import { categoryOfName, durationsOf, tailwindDuration } from "../src/utils/durations.ts";
+import { animationCascade, categoryOfName, durationsOf, tailwindDuration } from "../src/utils/durations.ts";
 import { ruleTester } from "./rule-tester.ts";
 
 const stylex = `import * as stylex from "@stylexjs/stylex";\n`;
@@ -8,8 +8,8 @@ const stylex = `import * as stylex from "@stylexjs/stylex";\n`;
 describe("durations", () => {
   it("reads durations, not delays, and skips loops", () => {
     expect(durationsOf("transition", "opacity 150ms ease 50ms, transform .4s")).toEqual([
-      { ms: 150, raw: "150ms" },
-      { ms: 400, raw: ".4s" },
+      { ms: 150, raw: "150ms", offset: 8 },
+      { ms: 400, raw: ".4s", offset: 35 },
     ]);
     expect(durationsOf("animation", "spin 1s linear infinite")).toEqual([]);
     // Commas inside functions don't split the shorthand.
@@ -22,6 +22,33 @@ describe("durations", () => {
     expect(durationsOf("animationDuration", "200ms, 2s", "infinite, 1").map((d) => d.ms)).toEqual([2000]);
     expect(durationsOf("animationDuration", "2s, 1s, 3s", "infinite, 1").map((d) => d.ms)).toEqual([1000]);
     expect(durationsOf("animation", "pulse 2s", "infinite")).toEqual([]);
+    // Only the whole keyword loops; `var()` is unknown, so not a loop.
+    expect(durationsOf("animationDuration", "2s", " INFINITE ").map((d) => d.ms)).toEqual([]);
+    expect(durationsOf("animationDuration", "2s", "var(--infinite-count, 1)").map((d) => d.ms)).toEqual([2000]);
+    expect(durationsOf("animation", "pulse 2s var(--infinite-count)").map((d) => d.ms)).toEqual([2000]);
+    // Offsets point at the item, so equal times in a list stay apart.
+    expect(durationsOf("animationDuration", "2s, 2s", "infinite, 1")).toEqual([{ ms: 2000, raw: "2s", offset: 4 }]);
+  });
+  it("matches durations and counts to the animations of animation-name", () => {
+    const cascade = animationCascade;
+    // Two names: the single duration repeats, the second animation runs once.
+    expect(durationsOf("animation-duration", "2s", cascade([
+      { property: "animation-name", value: "a, b" },
+      { property: "animation-iteration-count", value: "infinite, 1" },
+    ])).map((d) => d.ms)).toEqual([2000]);
+    // One name: the extra duration is unused.
+    expect(durationsOf("animationDuration", "2s, 9s", cascade([
+      { property: "animationName", value: "a" },
+      { property: "animationIterationCount", value: "infinite" },
+    ]))).toEqual([]);
+    // Last declaration wins, in both directions, and `!important` beats order.
+    expect(cascade([{ property: "animation", value: "glow 2s infinite" }, { property: "animation-iteration-count", value: "1" }]).loops).toEqual([false]);
+    expect(cascade([{ property: "animation-iteration-count", value: "1" }, { property: "animation", value: "glow 2s infinite" }]).loops).toEqual([true]);
+    expect(cascade([{ property: "animation", value: "fade 2s", important: true }, { property: "animation-iteration-count", value: "infinite" }]).loops).toEqual([false]);
+    expect(cascade([{ property: "animation", value: "fade 2s" }, { property: "animation-iteration-count", value: "infinite", important: true }, { property: "animation-iteration-count", value: "1" }]).loops).toEqual([true]);
+    // Unknown values (spreads, `var()`) are not loops and fall back to the duration list.
+    expect(cascade([{ property: "animation-iteration-count", value: "infinite" }, { property: "animation", value: null }])).toEqual({ names: undefined, loops: [] });
+    expect(cascade([{ property: "animation-name", value: "var(--names)" }]).names).toBeUndefined();
   });
   it("reads Tailwind durations", () => {
     expect([tailwindDuration("duration-500"), tailwindDuration("duration-[0.4s]"), tailwindDuration("duration-(--slow)")]).toEqual([500, 400, null]);
@@ -49,6 +76,15 @@ ruleTester.run("animation-duration", rule, {
     `<div style={{ "animation-duration": "2s", "animation-iteration-count": "infinite" }} />`,
     `<div style={{ animation: "pulse 2s", animationIterationCount: "infinite" }} />`,
     stylex + `const pulse = stylex.keyframes({}); const styles = stylex.create({ root: { animationDuration: "2s", animationIterationCount: "infinite", animationName: pulse } });`,
+    // Durations beyond the animation-name list are unused.
+    `<div style={{ animationName: "a", animationDuration: "2s, 9s", animationIterationCount: "infinite" }} />`,
+    // A later count wins over the shorthand's, and the other way round.
+    `<div style={{ animationIterationCount: 1, animation: "pulse 2s infinite" }} />`,
+    // StyleX conditional counts loop when every branch does.
+    stylex + `const styles = stylex.create({ root: { animationDuration: "2s", animationIterationCount: { default: "infinite", ":hover": "infinite" } } });`,
+    // Spreads of static objects are resolved.
+    `const loop = { animationIterationCount: "infinite" }; <div style={{ animationDuration: "2s", ...loop }} />;`,
+    `<div style={{ animationDuration: "2s", animationIterationCount: 1, ...{ animationIterationCount: "infinite" } }} />`,
     // Modal by its component, variable or role.
     `function DialogContent() { return <div className="duration-500" />; }`,
     `const sheetVariants = cva("transition duration-500");`,
@@ -124,6 +160,46 @@ ruleTester.run("animation-duration", rule, {
     {
       code: `<div style={{ animationDuration: "2s", animationIterationCount: "infinite", "animation-iteration-count": 1 }} />`,
       errors: [{ messageId: "tooLong", data: { found: 'animationDuration: "2s"', ms: "2000ms", label: "UI animations", limit: "300" } }],
+    },
+    // The name list sets the number of animations: `b` runs once with the repeated 2s.
+    {
+      code: `<div style={{ animationName: "a, b", animationDuration: "2s", animationIterationCount: "infinite, 1" }} />`,
+      errors: [{ messageId: "tooLong", data: { found: 'animationDuration: "2s"', ms: "2000ms", label: "UI animations", limit: "300" } }],
+    },
+    // A later count of 1 overrides `infinite` in the shorthand.
+    {
+      code: `<div style={{ animation: "pulse 2s infinite", animationIterationCount: 1 }} />`,
+      errors: [{ messageId: "tooLong", data: { found: 'animation: "pulse 2s infinite"', ms: "2000ms", label: "UI animations", limit: "300" } }],
+    },
+    // A StyleX count that is finite in one branch still runs once there.
+    {
+      code: stylex + `const styles = stylex.create({ root: { animationDuration: "2s", animationIterationCount: { default: "infinite", ":hover": 1 } } });`,
+      errors: [{ messageId: "tooLong", data: { found: 'animationDuration: "2s"', ms: "2000ms", label: "UI animations", limit: "300" } }],
+    },
+    // A later spread overrides the count; an unknown spread makes it unknown.
+    {
+      code: `<div style={{ animationDuration: "2s", animationIterationCount: "infinite", ...{ animationIterationCount: 1 } }} />`,
+      errors: [{ messageId: "tooLong", data: { found: 'animationDuration: "2s"', ms: "2000ms", label: "UI animations", limit: "300" } }],
+    },
+    {
+      code: `function A(props) { return <div style={{ animationDuration: "2s", animationIterationCount: "infinite", ...props.style }} />; }`,
+      errors: [{ messageId: "tooLong", data: { found: 'animationDuration: "2s"', ms: "2000ms", label: "UI animations", limit: "300" } }],
+    },
+    // `infinite` inside a custom property name is not the keyword.
+    {
+      code: `<div style={{ animationDuration: "2s", animationIterationCount: "var(--infinite-count, 1)" }} />`,
+      errors: [{ messageId: "tooLong", data: { found: 'animationDuration: "2s"', ms: "2000ms", label: "UI animations", limit: "300" } }],
+    },
+    // The suggestion shortens the reported item, not the first equal time.
+    {
+      code: `<div style={{ animationDuration: "2s, 2s", animationIterationCount: "infinite, 1" }} />`,
+      errors: [
+        {
+          messageId: "tooLong",
+          data: { found: 'animationDuration: "2s, 2s"', ms: "2000ms", label: "UI animations", limit: "300" },
+          suggestions: [{ messageId: "shorten", data: { replacement: "`2s, 300ms`" }, output: `<div style={{ animationDuration: "2s, 300ms", animationIterationCount: "infinite, 1" }} />` }],
+        },
+      ],
     },
     // Motion (seconds), including variables and nested transitions.
     {
