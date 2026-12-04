@@ -190,7 +190,7 @@ export default defineRule({
       let index = steps.findIndex((step) => triggerKind(step) !== null);
       // Overlay content inside something named `…Trigger` (a React Aria wrapper, `function TooltipTrigger`) is still the overlay.
       const isContent = (step: Step) =>
-        !!step.category && (OVERLAY_CONTENT.test(kebabName(step.name!)) || (step.node.type === "JSXElement" && partOf(step.name!, step.category) === null && step.name !== null && (wrapping.has(step.name.split(".")[0] as string) || !!configured[step.name])));
+        !!step.category && (OVERLAY_CONTENT.test(kebabName(step.name!)) || (step.node.type === "JSXElement" && partOf(step.name!, step.category) === null && step.name !== null && (wrapping.has(step.name.split(".")[0] as string) || !!configured[step.name] || !!configured[step.name.split(".")[0] as string])));
       if (steps.slice(0, Math.max(index, 0)).some(isContent)) index = -1;
       if (index === -1) {
         // The element's own name first: a root's own classes are its own (Ariakit's bare `<Tooltip>` is the popup).
@@ -209,23 +209,26 @@ export default defineRule({
       }
       if (press) return "press";
       // Stacked triggers (`<TooltipTrigger><DropdownMenuTrigger>…`) are all the same button: each one's overlay root is skipped.
-      const kinds = new Set([triggerKind(steps[index]!)!]);
+      /** Trigger kinds still waiting for their root, one entry per stacked trigger. */
+      const kinds: (DurationCategory | "slot")[] = [triggerKind(steps[index]!)!];
       /** Overlays whose root was skipped: components named after them (`function UserMenu`) wrap the trigger too. */
       const rooted = new Set<DurationCategory>();
-      const ofKind = (category: DurationCategory | null) => kinds.has(category!) || (kinds.has("slot") && slotOverlay(category));
+      const ofKind = (category: DurationCategory | null) => kinds.includes(category!) || (kinds.includes("slot") && slotOverlay(category));
       for (const step of steps.slice(index + 1)) {
         if (!step.category) continue;
+        // A menubar is a static bar of triggers, not an overlay.
+        if (/(^|-)menubar(-root)?$/.test(kebabName(step.name!))) continue;
         if (step.node.type === "JSXElement") {
           const part = partOf(step.name!, step.category);
           if (part === "trigger") {
-            kinds.add(step.category);
+            kinds.push(step.category);
             continue;
           }
           // Only the trigger's own overlay's root is skipped: a menu trigger inside an open dialog or a `Command.Root` gets that one's limit.
           const root = (part === "root" && ofKind(step.category)) || (part === null && ofKind(step.category) && BARE_OVERLAY.test(kebabName(step.name!)));
           if (root && (step.via === null || !OVERLAY_PROPS.has(step.via))) {
             // Only the nearest root of each kind: a dialog further out (a confirm dialog's parent) is open around it.
-            kinds.delete(step.category);
+            kinds.splice(kinds.indexOf(step.category), 1);
             rooted.add(step.category);
             continue;
           }
