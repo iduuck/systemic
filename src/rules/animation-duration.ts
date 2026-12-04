@@ -132,9 +132,9 @@ export default defineRule({
       const into = WRAPPING_TRIGGER_PACKAGES.has(statement.source.value) ? wrapping : POPUP_PACKAGES.has(statement.source.value) ? popups : null;
       for (const specifier of statement.specifiers) into?.add(specifier.local.name);
     }
-    /** Names from `components` and React Aria imports keep their category: no trigger/root split. */
     /** Imported from Ariakit, by name or through a namespace (`Ariakit.Dialog`). */
     const isPopup = (name: string) => popups.has(name) || popups.has(name.split(".")[0] as string);
+    /** Names from `components` and React Aria imports keep their category: no trigger/root split. */
     const keepsCategory = (name: string) => {
       const head = name.split(".")[0] as string;
       return !!configured[name] || !!configured[head] || wrapping.has(head);
