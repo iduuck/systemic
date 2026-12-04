@@ -102,7 +102,9 @@ const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 function mergeBranches(branches: boolean[][]): boolean[] {
   if (branches.some((branch) => branch.length === 0)) return [];
   const length = branches.reduce((lcm, branch) => (lcm * branch.length) / gcd(lcm, branch.length), 1);
-  return Array.from({ length: Math.min(length, 1000) }, (_, index) => branches.every((branch) => branch[index % branch.length]));
+  // A cut-short list would repeat out of step, so a huge one is unknown instead.
+  if (length > 1000) return [];
+  return Array.from({ length }, (_, index) => branches.every((branch) => branch[index % branch.length]));
 }
 
 /** `infinite` as the whole count, not inside `var(--infinite-count)`. */
@@ -120,11 +122,12 @@ export function countLoops(value: string): boolean[] {
   return items.some((item) => hasVarWord(item.text)) ? [] : items.map((item) => isInfinite(item.text));
 }
 
-/** Per item of an `animation` shorthand: whether one of its words (outside functions) is `infinite`; empty like `countLoops`. */
+/**
+ * Per item of an `animation` shorthand: whether one of its words (outside functions) is `infinite`. A `var()` here
+ * (`var(--spin) 1s infinite`) can't cancel a literal `infinite`, so the item still loops.
+ */
 function shorthandLoops(value: string): boolean[] {
-  const items = splitTopLevel(value);
-  if (items.some((item) => hasVarWord(item.text))) return [];
-  return items.map((item) => splitTopLevel(item.text, /\s/).some((word) => isInfinite(word.text)));
+  return splitTopLevel(value).map((item) => splitTopLevel(item.text, /\s/).some((word) => isInfinite(word.text)));
 }
 
 /** Number of items in an `animation-name` list or shorthand; `undefined` when a `var()` can hide more. */

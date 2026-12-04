@@ -49,6 +49,8 @@ describe("durations", () => {
     // Unknown values (spreads, `var()`) are not loops and fall back to the duration list.
     expect(cascade([{ property: "animation-iteration-count", value: "infinite" }, { property: "animation", value: null }])).toEqual({ names: undefined, loops: [] });
     expect(cascade([{ property: "animation-name", value: "var(--names)" }]).names).toBeUndefined();
+    // Branch lists whose merged length would exceed 1000 (lcm(31, 37) = 1147) are unknown, not cut short.
+    expect(cascade([{ property: "animation-iteration-count", value: [Array(31).fill("infinite").join(","), Array(37).fill("infinite").join(",")] }]).loops).toEqual([]);
     // A `var()` in the count list can expand to several counts, so the whole list is unknown.
     expect(cascade([{ property: "animation-iteration-count", value: "var(--counts, 1, 1), infinite" }]).loops).toEqual([]);
     expect(durationsOf("animation-duration", "100ms, 2s, 100ms", cascade([
@@ -56,6 +58,9 @@ describe("durations", () => {
       { property: "animation-iteration-count", value: "var(--counts, 1, 1), infinite" },
     ])).map((d) => d.ms)).toEqual([100, 2000, 100]);
     expect(durationsOf("animationDuration", "100ms, 2s", "var(--counts), infinite").map((d) => d.ms)).toEqual([100, 2000]);
+    // In the shorthand, a `var()` can't cancel the item's literal `infinite`.
+    expect(durationsOf("animation", "var(--spin) 1s linear infinite")).toEqual([]);
+    expect(durationsOf("animation", "spin 1s var(--ease) infinite")).toEqual([]);
   });
   it("reads Tailwind durations", () => {
     expect([tailwindDuration("duration-500"), tailwindDuration("duration-[0.4s]"), tailwindDuration("duration-(--slow)")]).toEqual([500, 400, null]);
