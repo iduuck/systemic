@@ -216,8 +216,10 @@ pre {
   border-radius: var(--radius-sm);
 }
 
+/* A see-through accent wash, with the selected text itself turning accent blue. */
 ::selection {
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent-text);
 }
 
 .visually-hidden {
