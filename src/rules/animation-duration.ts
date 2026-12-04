@@ -189,7 +189,9 @@ export default defineRule({
       const steps = stepsOf(node);
       let index = steps.findIndex((step) => triggerKind(step) !== null);
       // Overlay content inside something named `…Trigger` (a React Aria wrapper, `function TooltipTrigger`) is still the overlay.
-      if (steps.slice(0, Math.max(index, 0)).some((step) => step.category && OVERLAY_CONTENT.test(kebabName(step.name!)))) index = -1;
+      const isContent = (step: Step) =>
+        !!step.category && (OVERLAY_CONTENT.test(kebabName(step.name!)) || (step.node.type === "JSXElement" && wrapping.has(step.name!.split(".")[0] as string)));
+      if (steps.slice(0, Math.max(index, 0)).some(isContent)) index = -1;
       if (index === -1) {
         // The element's own name first: a root's own classes are its own (Ariakit's bare `<Tooltip>` is the popup).
         const own = steps.find((step) => step.node.type === "JSXElement");
@@ -211,6 +213,8 @@ export default defineRule({
         if (!step.category) continue;
         if (step.node.type === "JSXElement") {
           const part = partOf(step.name!, step.category);
+          // Stacked triggers (`<TooltipTrigger><DropdownMenuTrigger>…`) are all the same button.
+          if (part === "trigger") continue;
           const root = part === "root" || (part === null && ofKind(step.category) && BARE_OVERLAY.test(kebabName(step.name!)));
           if (root && (step.via === null || !OVERLAY_PROPS.has(step.via))) continue;
         } else if (ofKind(step.category) || triggerKind(step) !== null) continue;

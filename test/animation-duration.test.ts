@@ -78,6 +78,7 @@ ruleTester.run("animation-duration", rule, {
     `function UserMenu() { return <DropdownMenuTrigger className="transition duration-300" />; }`,
     `<Select.Trigger><Select.Icon className="transition-transform duration-300" /></Select.Trigger>`,
     `<DialogTrigger><Button /><DialogContent className="duration-500" /></DialogTrigger>`,
+    `<Tooltip><TooltipTrigger asChild><DropdownMenuTrigger asChild><Button className="duration-300" /></DropdownMenuTrigger></TooltipTrigger></Tooltip>`,
     `<Select.Trigger><Select.Icon asChild><ChevronDownIcon className="transition-transform duration-300" /></Select.Icon></Select.Trigger>`,
     { code: `<Dialog open><Accordion classNames={{ trigger: "duration-400" }} /></Dialog>`, options: [{ attributes: ["className", "classNames"] }] },
     `<Dialog.Root open><div className="duration-400" /></Dialog.Root>`,
@@ -190,6 +191,10 @@ ruleTester.run("animation-duration", rule, {
     {
       code: `<Tooltip render={<motion.div transition={{ duration: 0.3 }} />} />`,
       errors: [{ messageId: "tooLong", data: { found: "duration: 0.3", ms: "300ms", label: "Tooltips", limit: "200" } }],
+    },
+    {
+      code: `import { TooltipTrigger as RACTooltipTrigger, Tooltip } from "react-aria-components";\nexport function TooltipTrigger({ children }) { return <RACTooltipTrigger>{children}<Tooltip className="duration-300" /></RACTooltipTrigger>; }`,
+      errors: [{ messageId: "tooLong", data: { found: "duration-300", ms: "300ms", label: "Tooltips", limit: "200" } }],
     },
     // Overlay content inside something named `…Trigger` stays the overlay.
     {
