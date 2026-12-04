@@ -74,22 +74,18 @@ function spacingValue(token: ClassToken, value: string, spacing: number): number
   return token.negative ? -px : px;
 }
 
-/** Apply the hit area classes `applyClasses` collected, once every class and rule is in. `hitArea` and `freePseudo` call it. */
-export function settleHitAreaClasses(target: Target): Target {
-  for (const { px, source } of target.hitAreaClasses.splice(0)) applyHitAreaClass(target, px, source);
-  return target;
-}
-
 /**
- * A custom utility that grows the hit area by `px` on each side, like Tailwind v4's
- * `@utility touch-hitbox { position: relative; &::after { position: absolute; inset: -8px } }`.
- * It takes the free pseudo-element and positions the element.
+ * Place the hit area classes `applyClasses` collected, once every class and rule is in; `hitArea` and `freePseudo` call it.
+ * A custom utility grows the hit area by `px` on each side, like Tailwind v4's
+ * `@utility touch-hitbox { position: relative; &::after { position: absolute; inset: -8px } }`. It takes the free
+ * pseudo-element, or a fresh `::after` (nothing left over) if both are taken. `applyClasses` already positioned the
+ * element, in cascade order.
  */
-export function applyHitAreaClass(target: Target, px: number, source: string): Target {
-  const pseudo = target.pseudos[freePseudo(target) ?? "after"];
-  target.positioned = true;
-  Object.assign(pseudo, { used: true, absolute: true, passThrough: false, top: -px, right: -px, bottom: -px, left: -px });
-  pseudo.source.push(source);
+export function settleHitAreaClasses(target: Target): Target {
+  for (const { px, source } of target.hitAreaClasses.splice(0)) {
+    const name = freePseudo(target) ?? "after";
+    target.pseudos[name] = { ...emptyPseudo(), used: true, absolute: true, top: -px, right: -px, bottom: -px, left: -px, source: [source] };
+  }
   return target;
 }
 
