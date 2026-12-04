@@ -118,12 +118,16 @@ describe("systomic/animation-duration (stylelint)", () => {
       ".pulse { animation-duration: 2s; animation-iteration-count: infinite; }",
       ".twice { animation-duration: 2s; animation-iteration-count: 2; }",
       ".glow { animation: glow 2s; animation-iteration-count: infinite; }",
+      ".reset { animation-iteration-count: infinite; animation: glow 2s; }",
+      ".last { animation-duration: 2s; animation-iteration-count: infinite; animation-iteration-count: 1; }",
     ].join("\n");
     expect((await lint(code)).warnings).toEqual([
       "2:systomic/animation-duration:warning",
       "4:systomic/animation-duration:warning",
       "5:systomic/animation-duration:warning",
       "11:systomic/animation-duration:warning",
+      "13:systomic/animation-duration:warning",
+      "14:systomic/animation-duration:warning",
       "8:systomic/animation-duration:warning",
     ]);
   });

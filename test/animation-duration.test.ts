@@ -112,9 +112,17 @@ ruleTester.run("animation-duration", rule, {
         { messageId: "tooLong", data: { found: 'transitionDuration: "200ms"', ms: "200ms", label: "Press feedback", limit: "160" } },
       ],
     },
-    // A finite iteration count is still a UI animation.
+    // A finite iteration count is still a UI animation; a later shorthand resets the count, the last count wins.
     {
       code: `<div style={{ animationDuration: "2s", animationIterationCount: 2 }} />`,
+      errors: [{ messageId: "tooLong", data: { found: 'animationDuration: "2s"', ms: "2000ms", label: "UI animations", limit: "300" } }],
+    },
+    {
+      code: `<div style={{ animationIterationCount: "infinite", animation: "pulse 2s" }} />`,
+      errors: [{ messageId: "tooLong", data: { found: 'animation: "pulse 2s"', ms: "2000ms", label: "UI animations", limit: "300" } }],
+    },
+    {
+      code: `<div style={{ animationDuration: "2s", animationIterationCount: "infinite", "animation-iteration-count": 1 }} />`,
       errors: [{ messageId: "tooLong", data: { found: 'animationDuration: "2s"', ms: "2000ms", label: "UI animations", limit: "300" } }],
     },
     // Motion (seconds), including variables and nested transitions.

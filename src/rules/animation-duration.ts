@@ -209,16 +209,22 @@ export default defineRule({
       }
     }
 
-    /** The static `animationIterationCount` next to an animation duration (`"infinite"` makes it a loop). */
+    /**
+     * The `animationIterationCount` in effect next to an animation duration (`"infinite"` makes it a loop):
+     * the last one, and only after the last `animation` shorthand, which resets it.
+     */
     function iterationCountOf(node: ESTree.ObjectProperty): string | undefined {
       const parent = (node as ESTree.Node & { parent?: ESTree.Node }).parent;
       if (parent?.type !== "ObjectExpression") return undefined;
+      let count: string | undefined;
       for (const sibling of parent.properties) {
         const key = propertyKey(sibling);
-        if (sibling.type !== "Property" || !key || !ITERATION_COUNT_PROPERTY.test(toCamelCase(key))) continue;
-        return staticStyleValue(sibling.value as ESTree.Node) ?? undefined;
+        if (sibling.type !== "Property" || !key) continue;
+        const property = toCamelCase(key);
+        if (property === "animation") count = undefined;
+        else if (ITERATION_COUNT_PROPERTY.test(property)) count = staticStyleValue(sibling.value as ESTree.Node) ?? undefined;
       }
-      return undefined;
+      return count;
     }
 
     return {

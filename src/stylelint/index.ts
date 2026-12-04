@@ -326,11 +326,19 @@ function categoryOfSelectors(selectors: string[]): DurationCategory {
   return "default";
 }
 
-/** The `animation-iteration-count` in the same rule as an animation duration (`infinite` makes it a loop). */
+/**
+ * The `animation-iteration-count` in effect in the rule of an animation duration (`infinite` makes it a loop):
+ * the last one, and only after the last `animation` shorthand, which resets it.
+ */
 function iterationCountOf(decl: Declaration): string | undefined {
   if (!ANIMATION_PROPERTY.test(decl.prop)) return undefined;
-  const sibling = (decl.parent?.nodes ?? []).find((node): node is Declaration => node.type === "decl" && ITERATION_COUNT_PROPERTY.test(node.prop));
-  return sibling?.value;
+  let count: string | undefined;
+  for (const node of decl.parent?.nodes ?? []) {
+    if (node.type !== "decl") continue;
+    if (node.prop === "animation") count = undefined;
+    else if (ITERATION_COUNT_PROPERTY.test(node.prop)) count = node.value;
+  }
+  return count;
 }
 
 /** Durations per selector: `.dialog` up to 500ms, `.tooltip` 200ms, `:active` 160ms, the rest 300ms. */
