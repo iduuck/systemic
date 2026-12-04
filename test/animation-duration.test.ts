@@ -91,6 +91,7 @@ ruleTester.run("animation-duration", rule, {
     `<DialogContent><Tooltip><TooltipTrigger className="duration-500" /></Tooltip></DialogContent>`,
     `function UserMenu() { return <DropdownMenuTrigger className="transition duration-300" />; }`,
     `<Select.Trigger><Select.Icon className="transition-transform duration-300" /></Select.Trigger>`,
+    `<SheetTrigger asChild><Button><Menu className="transition-transform duration-300" /></Button></SheetTrigger>`,
     `<DialogTrigger><Button /><DialogContent className="duration-500" /></DialogTrigger>`,
     `<Tooltip><TooltipTrigger asChild><DropdownMenuTrigger asChild><Button className="duration-300" /></DropdownMenuTrigger></TooltipTrigger></Tooltip>`,
     `<Select.Trigger><Select.Icon asChild><ChevronDownIcon className="transition-transform duration-300" /></Select.Icon></Select.Trigger>`,

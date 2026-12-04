@@ -207,8 +207,11 @@ export default defineRule({
         if (!step.category || !step.name) return false;
         if (step.via !== null && OVERLAY_PROPS.has(step.via)) return true;
         if (OVERLAY_CONTENT.test(kebabName(step.name))) return true;
-        // A bare overlay inside a trigger component (`function MenuTrigger() { … <Menu open> }`) is the popup.
-        return step.node.type === "JSXElement" && (keepsCategory(step.name) || (partOf(step.name, step.category) === null && BARE_OVERLAY.test(kebabName(step.name))));
+        if (step.node.type !== "JSXElement") return false;
+        // A bare overlay inside a trigger component (`function MenuTrigger() { … <Menu open> }`) is the popup;
+        // inside a JSX trigger it's a part of the button (lucide's `<Menu />` icon in a `SheetTrigger`).
+        const inComponent = index !== -1 && steps[index]!.node.type !== "JSXElement";
+        return keepsCategory(step.name) || (inComponent && partOf(step.name, step.category) === null && BARE_OVERLAY.test(kebabName(step.name)));
       };
       if (steps.slice(0, Math.max(index, 0)).some(isContent)) index = -1;
       if (index === -1) {
