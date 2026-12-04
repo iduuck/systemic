@@ -61,6 +61,20 @@ ruleTester.run("animation-duration", rule, {
     `<Popover><PopoverTrigger><span className="duration-300" /></PopoverTrigger></Popover>`,
     `<Select.Root><Select.Trigger style={{ transition: "color 300ms" }} /></Select.Root>`,
     `function TooltipTrigger() { return <button className="duration-300" />; }`,
+    `<Menu><MenuButton className="duration-300" /><MenuItems className="duration-250" /></Menu>`,
+    `<DropdownMenu><DropdownMenuTrigger className="duration-300" /></DropdownMenu>`,
+    `const selectTriggerVariants = cva("transition-colors duration-300");`,
+    // A trigger inside a dialog gets the dialog's limit.
+    `<Dialog open><div><Menu><MenuButton className="duration-400" /></Menu></div></Dialog>`,
+    `<Dialog open><SettingsMenu><MenuTrigger className="duration-400" /></SettingsMenu></Dialog>`,
+    `<DialogContent><Select classNames={{ trigger: "duration-400" }} /></DialogContent>`,
+    // Trigger slots and components named after the overlay around the trigger.
+    `const select = tv({ slots: { trigger: "transition-colors duration-300" } });`,
+    `const tooltipStyles = stylex.create({ trigger: { transitionDuration: "300ms" } });`,
+    `function UserMenu() { return <DropdownMenu><DropdownMenuTrigger className="transition duration-300" /></DropdownMenu>; }`,
+    `<DialogContent><Tooltip><TooltipTrigger className="duration-500" /></Tooltip></DialogContent>`,
+    `function UserMenu() { return <DropdownMenuTrigger className="transition duration-300" />; }`,
+    `<Dialog.Root open><div className="duration-400" /></Dialog.Root>`,
     // Configured.
     { code: `<CommandPalette className="duration-500" />`, options: [{ components: { CommandPalette: "modal" } }] },
     { code: `<div className="duration-500" />`, options: [{ limits: { default: 500 } }] },
@@ -150,6 +164,27 @@ ruleTester.run("animation-duration", rule, {
     {
       code: `<Tooltip.Root><Tooltip.Trigger /><Tooltip.Portal><Tooltip.Positioner><Tooltip.Popup className="duration-300" /></Tooltip.Positioner></Tooltip.Portal></Tooltip.Root>`,
       errors: [{ messageId: "tooLong", data: { found: "duration-300", ms: "300ms", label: "Tooltips", limit: "200" } }],
+    },
+    // Mapped with `components`: no trigger/root split.
+    {
+      code: `<Tooltip><div className="duration-250" /></Tooltip>`,
+      options: [{ components: { Tooltip: "tooltip" } }],
+      errors: [{ messageId: "tooLong", data: { found: "duration-250", ms: "250ms", label: "Tooltips", limit: "200" } }],
+    },
+    // Ariakit: the bare `Tooltip` is the popup.
+    {
+      code: `<TooltipProvider><TooltipAnchor /><Tooltip className="duration-300" /></TooltipProvider>`,
+      errors: [{ messageId: "tooLong", data: { found: "duration-300", ms: "300ms", label: "Tooltips", limit: "200" } }],
+    },
+    // A bare menu without a trigger is the overlay (MUI's `Menu`).
+    {
+      code: `<Menu><li className="duration-300" /></Menu>`,
+      errors: [{ messageId: "tooLong", data: { found: "duration-300", ms: "300ms", label: "Dropdowns, selects and menus", limit: "250" } }],
+    },
+    // React Aria Components: the trigger wraps the overlay, and a bare `Tooltip` is the overlay.
+    {
+      code: `import { Tooltip, TooltipTrigger } from "react-aria-components";\n<TooltipTrigger><Button /><Tooltip><div className="duration-250" /></Tooltip></TooltipTrigger>`,
+      errors: [{ messageId: "tooLong", data: { found: "duration-250", ms: "250ms", label: "Tooltips", limit: "200" } }],
     },
     {
       code: `<Menu.Root><Menu.Portal><Menu.Positioner><Menu.Popup render={<motion.div transition={{ duration: 0.3 }} />} /></Menu.Positioner></Menu.Portal></Menu.Root>`,

@@ -49,15 +49,23 @@ function stringAttribute(element: ESTree.JSXOpeningElement, name: string): strin
   return null;
 }
 
+/** React Aria Components: `<TooltipTrigger>` / `<DialogTrigger>` wrap the overlay too, and a bare `<Tooltip>` is the overlay. */
+const WRAPPING_TRIGGER_PACKAGES = new Set(["react-aria-components"]);
+/** Props through which a root renders the overlay itself (`<Tooltip content={…}>`, MUI's `title`). */
+const OVERLAY_PROPS = new Set(["content", "title", "label", "overlay", "popup"]);
+/** A bare overlay name (`Menu`, `DropdownMenu`, `Popover`), not a part (`MenuItems`, `PopoverContent`): around a trigger, it's the root. */
+const BARE_OVERLAY = /(^|-)(tooltip|hover-?card|preview-card|dialog|modal|drawer|sheet|dropdown|menu|menubar|select|combobox|popover|listbox|autocomplete|command)$/;
+
 /**
- * Overlay parts outside the overlay itself: a trigger (`TooltipTrigger`, `Menu.Trigger`, not a submenu's
- * `SubTrigger`) or a root around it (`Tooltip.Root`, `Popover.Provider`, a bare `Tooltip` / `HoverCard`).
+ * Overlay parts outside the overlay itself: a trigger (`TooltipTrigger`, `Menu.Trigger`, Headless UI's `MenuButton`,
+ * not a submenu's `SubTrigger`) or a root around it (`Tooltip.Root`, `Popover.Provider`, a bare `Tooltip` / `HoverCard`).
  * Toasts have no trigger and `Toast.Root` is the toast.
  */
 function overlayPart(name: string, category: DurationCategory | null): "trigger" | "root" | null {
   if (!category || category === "toast") return null;
   const kebab = kebabName(name);
-  if (/(^|-)trigger$/.test(kebab) && !/(^|-)sub(menu)?-trigger$/.test(kebab)) return "trigger";
+  if (/(^|-)trigger(-(styles?|variants|class(es|-name)?))?$/.test(kebab) && !/(^|-)sub(menu)?-trigger(-|$)/.test(kebab)) return "trigger";
+  if (/^(menu|popover|listbox|combobox)-button$/.test(kebab)) return "trigger";
   if (/(^|-)(root|provider)$/.test(kebab) || (category === "tooltip" && /^(tooltip|hover-?card|preview-card)$/.test(kebab))) return "root";
   return null;
 }
@@ -96,7 +104,17 @@ export default defineRule({
     const limits = { ...DEFAULT_LIMITS, ...options.limits };
     const configured = options.components ?? {};
     const styleAttributes = options.styleAttributes ?? DEFAULT_STYLE_ATTRIBUTES;
-    const styles = new StyleResolver(context.sourceCode.ast as unknown as ESTree.Program);
+    const program = context.sourceCode.ast as unknown as ESTree.Program;
+    const styles = new StyleResolver(program);
+    /** Local names imported from packages whose triggers wrap the overlay: no trigger/root split for those. */
+    const wrapping = new Set<string>();
+    for (const statement of program.body) {
+      if (statement.type !== "ImportDeclaration" || !WRAPPING_TRIGGER_PACKAGES.has(statement.source.value)) continue;
+      for (const specifier of statement.specifiers) wrapping.add(specifier.local.name);
+    }
+    /** Names from `components` and React Aria imports keep their category: no trigger/root split. */
+    const partOf = (name: string, category: DurationCategory | null) =>
+      configured[name] || wrapping.has(name.split(".")[0] as string) ? null : overlayPart(name, category);
 
     const named = (name: string | null | undefined): DurationCategory | null =>
       name ? (configured[name] ?? categoryOfName(name)) : null;
@@ -109,15 +127,20 @@ export default defineRule({
     /**
      * What is animating: the element's own name or role first, then press feedback,
      * then the enclosing elements, components, variables and style keys (`DialogContent`, `tooltipStyles`).
-     * Triggers, and the roots around them, are ordinary UI: inside them (children, `render`) the overlay's limit doesn't apply.
+     * Triggers, and the roots around them, are skipped: inside them (children, `render`) their own overlay's limit doesn't apply, an enclosing one's does.
      */
     function categoryOf(node: ESTree.Node, press: boolean): DurationCategory {
       const ancestors = (context.sourceCode.getAncestors(node as Node) as unknown as ESTree.Node[]).toReversed();
       const own = ancestors.find((ancestor) => ancestor.type === "JSXElement") as ESTree.JSXElement | undefined;
       const ownCategory = own ? categoryOfElement(own.openingElement) : null;
-      if (ownCategory && overlayPart(jsxName(own!.openingElement.name), ownCategory) !== "trigger") return ownCategory;
+      // A root's own classes are its own (Ariakit's bare `<Tooltip>` is the popup); only a trigger's are ordinary UI.
+      if (ownCategory && partOf(jsxName(own!.openingElement.name), ownCategory) !== "trigger") return ownCategory;
       if (press) return "press";
       let attribute: string | null = null;
+      /** The trigger just passed (its category, or "slot" for a `trigger` style key): the nearest bare overlay of that kind around it is its root. */
+      let trigger: DurationCategory | "slot" | null = null;
+      /** The overlay whose root was skipped: components and style variables named after it (`UserMenu`, `const select = tv(…)`) wrap that root. */
+      let skipped: DurationCategory | null = null;
       for (const ancestor of ancestors) {
         let name: string | null = null;
         let category: DurationCategory | null = null;
@@ -128,12 +151,32 @@ export default defineRule({
           attribute = null;
           name = jsxName(ancestor.openingElement.name);
           category = categoryOfElement(ancestor.openingElement);
-          if (overlayPart(name, category) === "root" && (via === null || via === "render")) return "default";
+          const part = partOf(name, category);
+          // Only the nearest bare overlay around a trigger is its root; one further out is the overlay itself.
+          const ofTrigger = trigger === "slot" || category === trigger;
+          // A dialog root has no hover trigger around its content: only around a trigger is it skipped.
+          const wrapsTrigger = (part === "root" && (trigger !== null || category !== "modal")) || (trigger !== null && part === null && category !== null && ofTrigger && BARE_OVERLAY.test(kebabName(name)));
+          if (category !== null) trigger = null;
+          if (wrapsTrigger && (via === null || !OVERLAY_PROPS.has(via))) {
+            skipped = category;
+            continue;
+          }
         } else if (ancestor.type === "VariableDeclarator" && ancestor.id.type === "Identifier") name = ancestor.id.name;
         else if ((ancestor.type === "FunctionDeclaration" || ancestor.type === "ClassDeclaration") && ancestor.id) name = ancestor.id.name;
         else if (ancestor.type === "Property") name = propertyKey(ancestor as ESTree.ObjectProperty);
         category ??= named(name);
-        if (name && overlayPart(name, category) === "trigger") return "default";
+        // Skipped, not "default": a trigger inside a dialog still gets the dialog's limit.
+        if (name && partOf(name, category) === "trigger") {
+          trigger = category;
+          skipped = category;
+          continue;
+        }
+        // A `trigger` slot in a style object (`tv({ slots: { trigger } })`, `classNames={{ trigger }}`) is the button.
+        if (ancestor.type === "Property" && name && /^trigger$/.test(kebabName(name))) {
+          trigger = "slot";
+          continue;
+        }
+        if (ancestor.type !== "JSXElement" && category && (category === skipped || trigger === "slot")) continue;
         if (category) return category;
       }
       return "default";
