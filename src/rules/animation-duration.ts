@@ -65,7 +65,8 @@ function overlayPart(name: string, category: DurationCategory | null): "trigger"
   if (!category || category === "toast") return null;
   const kebab = kebabName(name);
   if (/(^|-)trigger(-(styles?|variants|class(es|-name)?))?$/.test(kebab) && !/(^|-)sub-?(menu-)?trigger(-|$)/.test(kebab)) return "trigger";
-  if (/^(menu|popover|listbox|combobox)-button$/.test(kebab)) return "trigger";
+  // Headless UI (`MenuButton`) and Ariakit (`TooltipAnchor`, `PopoverDisclosure`, `MenuButton`).
+  if (/^(menu|popover|listbox|combobox)-button$/.test(kebab) || /^(tooltip|hovercard|hover-card)-anchor$/.test(kebab) || /(^|-)disclosure$/.test(kebab)) return "trigger";
   if (/(^|-)(root|provider)$/.test(kebab) || (category === "tooltip" && /^(tooltip|hover-?card|preview-card)$/.test(kebab))) return "root";
   return null;
 }
