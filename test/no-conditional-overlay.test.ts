@@ -405,6 +405,18 @@ ruleTester.run("no-conditional-overlay", rule, {
       errors: [{ messageId: "conditional", data: { name: "Edit" } }],
     },
     {
+      code: radix + `function Edit() { const [open, setOpen] = useState(false); const show = () => setOpen(true); useEffect(() => show(), []); return <Dialog.Root open={open} onOpenChange={setOpen}><Dialog.Content /></Dialog.Root>; }\n<>{selected && <Edit />}</>`,
+      errors: [{ messageId: "conditional", data: { name: "Edit" } }],
+    },
+    {
+      code: radix + `function Edit() { const [open, setOpen] = useState(false); useEffect(() => requestAnimationFrame(() => setOpen(true)), []); return <Dialog.Root open={open} onOpenChange={setOpen}><Dialog.Content /></Dialog.Root>; }\n<>{selected && <Edit />}</>`,
+      errors: [{ messageId: "conditional", data: { name: "Edit" } }],
+    },
+    {
+      code: radix + `function Edit() { const [open, setOpen] = useState(false); const show = useCallback(() => setOpen(true), []); useEffect(show, []); return <Dialog.Root open={open} onOpenChange={setOpen}><Dialog.Content /></Dialog.Root>; }\n<>{selected && <Edit />}</>`,
+      errors: [{ messageId: "conditional", data: { name: "Edit" } }],
+    },
+    {
       code: radix + `function Edit() { const [open, setOpen] = useState(false); function show() { reveal(); } function reveal() { show(); setOpen(true); } useEffect(() => { show(); }, []); return <Dialog.Root open={open} onOpenChange={setOpen}><Dialog.Content /></Dialog.Root>; }\n<>{selected && <Edit />}</>`,
       errors: [{ messageId: "conditional", data: { name: "Edit" } }],
     },

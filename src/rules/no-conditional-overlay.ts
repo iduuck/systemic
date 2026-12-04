@@ -374,10 +374,8 @@ function ownsOpenState(fn: ESTree.Node, element: ESTree.JSXElement): boolean {
       return false;
     }
     if (!/^use(Layout)?Effect$/.test(hook)) return;
-    // Calls made by the effect itself; listeners it registers (`keydown` shortcuts) open it later, on purpose.
-    const effect = unwrap(child.arguments[0] as ESTree.Node | undefined);
-    const body = effect && isFunction(effect) ? ((effect as ESTree.Function).body as ESTree.Node | null) : null;
-    if (body && scan(body)) openedOnMount = true;
+    // Calls made by the effect itself (`useEffect(show, [])` too); listeners it registers (`keydown` shortcuts) open it later, on purpose.
+    if (runs(child.arguments[0] as ESTree.Node | undefined, new Set())) openedOnMount = true;
     return false;
   });
   return !openedOnMount;
@@ -386,33 +384,38 @@ function ownsOpenState(fn: ESTree.Node, element: ESTree.JSXElement): boolean {
    * Whether an effect body opens the state, also a frame or a tick later (`requestAnimationFrame(() => setOpen(true))`)
    * or through a local helper (`const show = () => setOpen(true)`). `seen` guards against helpers calling each other.
    */
-  function scan(body: ESTree.Node, seen = new Set<string>()): boolean {
-    let found = opens(body);
-    const follow = (node: ESTree.Node | undefined): void => {
-      const target = unwrap(node);
-      if (!target) return;
-      if (isFunction(target)) {
-        if (scan((target as ESTree.Function).body as ESTree.Node, seen)) found = true;
-        return;
-      }
-      // A local helper, called or passed (`setTimeout(show)`).
-      if (target.type !== "Identifier" || seen.has(target.name)) return;
-      const helper = helpers.get(target.name);
-      if (!helper) return;
-      seen.add(target.name);
-      if (scan((helper as ESTree.Function).body as ESTree.Node, seen)) found = true;
-    };
+  function scan(body: ESTree.Node, seen: Set<string>): boolean {
+    // An expression body is itself the call (`() => show()`), which `walk` doesn't visit.
+    let found = calls(body, seen);
     walk(body, (inner) => {
       if (found || isFunction(inner)) return false;
-      if (inner.type !== "CallExpression") return;
-      if (opens(inner)) found = true;
-      follow(inner.callee as ESTree.Node);
-      const timer = pathOf(unwrap(inner.callee as ESTree.Node) as ESTree.Node);
-      if (timer && /^(setTimeout|requestAnimationFrame|queueMicrotask|startTransition)$/.test(timer[timer.length - 1] as string)) {
-        follow(inner.arguments[0] as ESTree.Node | undefined);
-      }
+      if (calls(inner, seen)) found = true;
     });
     return found;
+  }
+
+  /** Whether a call opens the state, directly, through a local helper, or through a timer callback. */
+  function calls(node: ESTree.Node, seen: Set<string>): boolean {
+    if (node.type !== "CallExpression") return false;
+    if (opens(node) || runs(node.callee as ESTree.Node, seen)) return true;
+    const timer = pathOf(unwrap(node.callee as ESTree.Node) as ESTree.Node);
+    return (
+      timer !== null &&
+      /^(setTimeout|requestAnimationFrame|queueMicrotask|startTransition)$/.test(timer[timer.length - 1] as string) &&
+      runs(node.arguments[0] as ESTree.Node | undefined, seen)
+    );
+  }
+
+  /** Whether running a function (inline, or a local helper by name: `setTimeout(show)`) opens the state. */
+  function runs(node: ESTree.Node | undefined, seen: Set<string>): boolean {
+    const target = unwrap(node);
+    if (!target) return false;
+    if (isFunction(target)) return scan((target as ESTree.Function).body as ESTree.Node, seen);
+    if (target.type !== "Identifier" || seen.has(target.name)) return false;
+    const helper = helpers.get(target.name);
+    if (!helper) return false;
+    seen.add(target.name);
+    return scan((helper as ESTree.Function).body as ESTree.Node, seen);
   }
 
   function opens(call: ESTree.Node): boolean {
