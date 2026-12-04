@@ -880,7 +880,7 @@ const preferTransition: Rule = (primary) => (root, result) => {
         node.name === "apply" &&
         node.params.split(/\s+/).some((raw) => {
           const token = parseClass(raw);
-          return token.variants.length === 0 && token.utility.startsWith("animate-");
+          return token.variants.length === 0 && (isKeyframeClass(token.utility) || token.utility === "animate-none");
         }),
     );
     if (applied) return;
