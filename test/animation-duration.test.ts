@@ -62,6 +62,7 @@ ruleTester.run("animation-duration", rule, {
     `<TooltipProvider><Popover><PopoverTrigger className="duration-300" /></Popover></TooltipProvider>`,
     `<TooltipProvider><TooltipAnchor className="duration-300" /><Tooltip /></TooltipProvider>`,
     `<PopoverProvider><PopoverDisclosure className="duration-300" /></PopoverProvider>`,
+    `import * as Ariakit from "@ariakit/react";\n<Ariakit.TooltipProvider><Ariakit.TooltipAnchor className="duration-300" /></Ariakit.TooltipProvider>`,
     `<Command.Root><Popover><PopoverTrigger className="duration-250" /></Popover></Command.Root>`,
     `<Menu.Root><Menu.Trigger render={<button className="duration-300" />} /></Menu.Root>`,
     `<Popover><PopoverTrigger><span className="duration-300" /></PopoverTrigger></Popover>`,
@@ -257,6 +258,10 @@ ruleTester.run("animation-duration", rule, {
     },
     {
       code: `import { Dialog, DialogDisclosure } from "@ariakit/react";\n<Dialog open><DialogDisclosure store={inner} className="duration-600" /></Dialog>`,
+      errors: [{ messageId: "tooLong", data: { found: "duration-600", ms: "600ms", label: "Modals, drawers and sheets", limit: "500" } }],
+    },
+    {
+      code: `import * as Ariakit from "@ariakit/react";\n<Ariakit.Dialog open><Ariakit.DialogDisclosure store={inner} className="duration-600" /></Ariakit.Dialog>`,
       errors: [{ messageId: "tooLong", data: { found: "duration-600", ms: "600ms", label: "Modals, drawers and sheets", limit: "500" } }],
     },
     // Overlay content inside something named `…Trigger` stays the overlay.

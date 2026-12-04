@@ -68,7 +68,7 @@ function overlayPart(name: string, category: DurationCategory | null): "trigger"
   const kebab = kebabName(name);
   if (/(^|-)trigger(-(styles?|variants|class(es|-name)?))?$/.test(kebab) && !/(^|-)sub-?(menu-)?trigger(-|$)/.test(kebab)) return "trigger";
   // Headless UI (`MenuButton`) and Ariakit (`TooltipAnchor`, `PopoverDisclosure`, `MenuButton`).
-  if (/^(menu|popover|listbox|combobox)-button$/.test(kebab) || /^(tooltip|hovercard|hover-card)-anchor$/.test(kebab) || /(^|-)disclosure$/.test(kebab)) return "trigger";
+  if (/(^|-)(menu|popover|listbox|combobox)-button$/.test(kebab) || /(^|-)(tooltip|hovercard|hover-card)-anchor$/.test(kebab) || /(^|-)disclosure$/.test(kebab)) return "trigger";
   if (/(^|-)(root|provider)$/.test(kebab) || (category === "tooltip" && /^(tooltip|hover-?card|preview-card)$/.test(kebab))) return "root";
   return null;
 }
@@ -133,6 +133,8 @@ export default defineRule({
       for (const specifier of statement.specifiers) into?.add(specifier.local.name);
     }
     /** Names from `components` and React Aria imports keep their category: no trigger/root split. */
+    /** Imported from Ariakit, by name or through a namespace (`Ariakit.Dialog`). */
+    const isPopup = (name: string) => popups.has(name) || popups.has(name.split(".")[0] as string);
     const keepsCategory = (name: string) => {
       const head = name.split(".")[0] as string;
       return !!configured[name] || !!configured[head] || wrapping.has(head);
@@ -140,7 +142,7 @@ export default defineRule({
     const partOf = (name: string, category: DurationCategory | null) => {
       if (keepsCategory(name)) return null;
       const part = overlayPart(name, category);
-      return part === "root" && popups.has(name) && !/(^|-)(root|provider)$/.test(kebabName(name)) ? null : part;
+      return part === "root" && isPopup(name) && !/(^|-)(root|provider)$/.test(kebabName(name)) ? null : part;
     };
 
     const named = (name: string | null | undefined): DurationCategory | null =>
@@ -201,8 +203,13 @@ export default defineRule({
       const steps = stepsOf(node);
       let index = steps.findIndex((step) => triggerKind(step) !== null);
       // Overlay content inside something named `…Trigger` (a React Aria wrapper, `function TooltipTrigger`) is still the overlay.
-      const isContent = (step: Step) =>
-        !!step.category && ((step.via !== null && OVERLAY_PROPS.has(step.via)) || OVERLAY_CONTENT.test(kebabName(step.name!)) || (step.node.type === "JSXElement" && (keepsCategory(step.name!) || (partOf(step.name!, step.category) === null && BARE_OVERLAY.test(kebabName(step.name!))))));
+      const isContent = (step: Step) => {
+        if (!step.category || !step.name) return false;
+        if (step.via !== null && OVERLAY_PROPS.has(step.via)) return true;
+        if (OVERLAY_CONTENT.test(kebabName(step.name))) return true;
+        // A bare overlay inside a trigger component (`function MenuTrigger() { … <Menu open> }`) is the popup.
+        return step.node.type === "JSXElement" && (keepsCategory(step.name) || (partOf(step.name, step.category) === null && BARE_OVERLAY.test(kebabName(step.name))));
+      };
       if (steps.slice(0, Math.max(index, 0)).some(isContent)) index = -1;
       if (index === -1) {
         // The element's own name first: a root's own classes are its own (Ariakit's bare `<Tooltip>` is the popup).
@@ -240,7 +247,9 @@ export default defineRule({
           // An Ariakit provider (`DialogProvider`) is the trigger's own root, so it's only skipped here when it isn't.
           if (part === "root" && !ofKind(step.category) && (/(^|-)provider$/.test(kebabName(step.name!)) || (step.category === "tooltip" && rooted.has("tooltip")))) continue;
           // Only the trigger's own overlay's root is skipped: a menu trigger inside an open dialog or a `Command.Root` gets that one's limit.
-          const root = (part === "root" && ofKind(step.category)) || (part === null && !keepsCategory(step.name!) && !popups.has(step.name!) && ofKind(step.category) && BARE_OVERLAY.test(kebabName(step.name!)));
+          /** A part of the trigger's own overlay, by name only: not configured, not an Ariakit popup. */
+          const ownPart = part === null && !keepsCategory(step.name!) && !isPopup(step.name!) && ofKind(step.category);
+          const root = (part === "root" && ofKind(step.category)) || (ownPart && BARE_OVERLAY.test(kebabName(step.name!)));
           if (root && (step.via === null || !OVERLAY_PROPS.has(step.via))) {
             // Only the nearest root of each kind: a dialog further out (a confirm dialog's parent) is open around it.
             const own = kinds.indexOf(step.category);
@@ -249,7 +258,7 @@ export default defineRule({
             continue;
           }
           // Other parts of the trigger's own overlay around it (`Select.Control`, `Popover.Anchor`, `NavigationMenuItem`) are not its content.
-          if (part === null && !keepsCategory(step.name!) && !popups.has(step.name!) && ofKind(step.category) && !OVERLAY_CONTENT.test(kebabName(step.name!))) continue;
+          if (ownPart && !OVERLAY_CONTENT.test(kebabName(step.name!))) continue;
         } else if (triggerKind(step) !== null || ((ofKind(step.category) || rooted.has(step.category)) && !OVERLAY_CONTENT.test(kebabName(step.name!)))) continue;
         return step.category;
       }
