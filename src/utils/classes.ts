@@ -377,14 +377,19 @@ export function classVisitor(
   context: Context,
   options: ClassOptions,
   onLiteral: (literal: ClassLiteral, owner: ESTree.JSXAttribute | ESTree.CallExpression) => void,
+  /** Emit a string once per reference to it (`open && enter`, `enter`), for rules that read where it's used. */
+  perReference = false,
 ) {
   const attributes = options.attributes ?? DEFAULT_ATTRIBUTES;
   const callees = options.callees ?? DEFAULT_CALLEES;
   // Each string once, even when several attributes reference it. Other files are linted on their own.
-  const seen = new Set<ESTree.Node>();
+  const seen = new Map<ESTree.Node, Set<ESTree.Node | null>>();
   const emit = (literal: ClassLiteral, owner: ESTree.JSXAttribute | ESTree.CallExpression) => {
-    if (literal.foreign || seen.has(literal.node)) return;
-    seen.add(literal.node);
+    if (literal.foreign) return;
+    const references = seen.get(literal.node);
+    const reference = perReference ? (literal.via ?? null) : null;
+    if (references && (!perReference || references.has(reference))) return;
+    seen.set(literal.node, (references ?? new Set()).add(reference));
     onLiteral(literal, owner);
   };
   const collect = { sameFileOnly: true };

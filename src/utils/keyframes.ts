@@ -14,7 +14,15 @@ import { type AnimationCascade, LOOPING_CLASS } from "./durations.ts";
 export function isKeyframeClass(utility: string): boolean {
   if (!utility.startsWith("animate-") || utility === "animate-none" || LOOPING_CLASS.test(utility)) return false;
   if (ANIMATION_MODIFIER.test(utility)) return false;
-  return !/(^|[\s_[,])infinite([\s_\],]|$)/.test(utility);
+  // `animate-[drawer-in_300ms,shimmer_2s_infinite]`: skipped only when every animation in it loops.
+  const arbitrary = /^animate-\[(.*)\]$/.exec(utility)?.[1];
+  if (arbitrary === undefined) return true;
+  return splitList(arbitrary).some((item) => !/(^|_)infinite(_|$)/.test(item.trim()));
+}
+
+/** Splits at commas outside parentheses: `drawer-in 300ms, slide 1s cubic-bezier(0, 0, 1, 1)`. */
+function splitList(value: string): string[] {
+  return value.split(/,(?![^(]*\))/);
 }
 
 /** Modifiers of another animation (tailwindcss-animated): `animate-duration-300`, `animate-delay-100`, `animate-once`. */
@@ -61,11 +69,34 @@ export function stateInSelector(selector: string): string | null {
   return STATE_SELECTOR.exec(selector)?.[0] ?? null;
 }
 
-/** Whether an `animation` / `animation-name` value names keyframes (not `none` or a CSS-wide keyword) in any of its items. */
-export function namesKeyframes(value: string): boolean {
-  return value.split(/,(?![^(]*\))/).some((item) => {
+const CSS_WIDE = /^(none|initial|inherit|unset|revert(-layer)?)$/i;
+
+/**
+ * Keywords of an `animation` shorthand that aren't its name: easing, iteration count, direction, fill mode, play state.
+ * `none` is left out: it's both a fill mode and "no animation", decided by whether another word names one.
+ */
+const SHORTHAND_KEYWORD =
+  /^(infinite|normal|reverse|alternate|alternate-reverse|forwards|backwards|both|running|paused|ease|ease-in|ease-out|ease-in-out|linear|step-start|step-end)$/i;
+
+/** Whether one item of an `animation` shorthand names keyframes: `none 200ms ease` and `200ms ease` (name `none`) don't. */
+function shorthandNamesKeyframes(item: string): boolean {
+  const words = item.trim().match(/[\w-]+\([^)]*\)|\S+/g) ?? [];
+  return words.some((word) => {
+    if (/\(/.test(word)) return /^var\(/i.test(word); // `var(--drawer)` can hold a name; `cubic-bezier()` / `steps()` don't.
+    if (/^-?[\d.]+(m?s)?$/i.test(word)) return false; // durations, delays, iteration counts
+    return !SHORTHAND_KEYWORD.test(word) && !CSS_WIDE.test(word);
+  });
+}
+
+/**
+ * Whether an `animation` / `animation-name` value names keyframes (not `none` or a CSS-wide keyword) in any of its items.
+ * For the shorthand, the name is the word that isn't a time, number or keyword.
+ */
+export function namesKeyframes(value: string, shorthand = false): boolean {
+  return splitList(value).some((item) => {
     const trimmed = item.trim();
-    return trimmed !== "" && !/^(none|initial|inherit|unset|revert(-layer)?)$/i.test(trimmed);
+    if (trimmed === "" || CSS_WIDE.test(trimmed)) return false;
+    return !shorthand || shorthandNamesKeyframes(trimmed);
   });
 }
 

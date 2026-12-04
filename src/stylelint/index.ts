@@ -858,32 +858,44 @@ function stateOfSelector(node: { parent?: unknown }): string | null {
   return null;
 }
 
-/** The `animation` / `animation-name` declaration whose animation names apply in the rule of `decl`. */
-function winningNames(decl: Declaration): Declaration | undefined {
-  const names = (decl.parent?.nodes ?? []).filter(
-    (node): node is Declaration => node.type === "decl" && /^animation(-name)?$/.test(node.prop),
-  );
-  return names.findLast((node) => node.important) ?? names.at(-1);
+/** What sets the animation names in a rule: an `animation` / `animation-name` declaration, or an `@apply` with `animate-*`. */
+type AnimationSetter =
+  | { kind: "decl"; node: Declaration; important: boolean }
+  | { kind: "apply"; node: AtRule; token: ClassToken; important: boolean };
+
+/** Variant-less `animate-*` utilities that set the animation (not modifiers like `animate-duration-300`). */
+const setsAnimation = (token: ClassToken) =>
+  token.variants.length === 0 && (isKeyframeClass(token.utility) || token.utility === "animate-none");
+
+/**
+ * The setter whose animation names apply in a rule, in source order (`@apply` sits where it stands):
+ * the last `!important` one, else the last one.
+ */
+function winningSetter(rule: { nodes?: unknown[] } | undefined): AnimationSetter | undefined {
+  const setters: AnimationSetter[] = [];
+  for (const node of (rule?.nodes ?? []) as (Declaration | AtRule)[]) {
+    if (node.type === "decl" && /^animation(-name)?$/.test(node.prop)) {
+      setters.push({ kind: "decl", node, important: Boolean(node.important) });
+    } else if (node.type === "atrule" && node.name === "apply") {
+      const important = /!important\b/.test(node.params);
+      const token = node.params
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((raw) => parseClass(raw))
+        .findLast(setsAnimation);
+      if (token) setters.push({ kind: "apply", node, token, important: important || token.important });
+    }
+  }
+  return setters.findLast((setter) => setter.important) ?? setters.at(-1);
 }
 
 /** A suggestion, so no autofix: switching to a transition means restructuring the styles. */
 const preferTransition: Rule = (primary) => (root, result) => {
   if (!validateOptions(result, PREFER_TRANSITION, { actual: primary })) return;
   root.walkDecls(/^animation(-name)?$/, (decl) => {
-    // Once per rule, on the declaration whose names win (`!important` first, then the last one).
-    if (decl !== winningNames(decl) || !namesKeyframes(decl.value)) return;
-    // A later `@apply animate-*` without variants sets the animation instead (and is checked on its own).
-    const siblings = decl.parent?.nodes ?? [];
-    const applied = siblings.slice(siblings.indexOf(decl) + 1).some(
-      (node) =>
-        node.type === "atrule" &&
-        node.name === "apply" &&
-        node.params.split(/\s+/).some((raw) => {
-          const token = parseClass(raw);
-          return token.variants.length === 0 && (isKeyframeClass(token.utility) || token.utility === "animate-none");
-        }),
-    );
-    if (applied) return;
+    // Once per rule, on what sets the names last (`!important` first), also counting `@apply animate-*`.
+    const winner = winningSetter(decl.parent as { nodes?: unknown[] });
+    if (winner?.node !== decl || !namesKeyframes(decl.value, decl.prop === "animation")) return;
     // Loops from the rule's winning `animation-iteration-count` / shorthands, as animation-duration reads them.
     if (!cascadeRunsOnce(ruleAnimationCascade(decl))) return;
     const trigger = stateOfSelector(decl);
@@ -895,10 +907,7 @@ const preferTransition: Rule = (primary) => (root, result) => {
     const tokens = atRule.params.split(/\s+/).filter(Boolean).map((raw) => parseClass(raw));
     const modifiers = tokens.filter((token) => isLoopModifier(token.utility));
     const siblings = (atRule.parent as CssRule | undefined)?.nodes ?? [];
-    // An `animation` / `animation-name` declaration after the `@apply` wins over a plain `@apply animate-*` and is reported on its own.
-    const declared = siblings
-      .slice(siblings.indexOf(atRule) + 1)
-      .some((node) => node.type === "decl" && /^animation(-name)?$/.test(node.prop));
+    const winner = winningSetter(atRule.parent as { nodes?: unknown[] });
     // Loops set after the `@apply` (`animation-iteration-count: infinite`): the utility's shorthand resets earlier ones.
     const after = siblings.slice(siblings.indexOf(atRule) + 1).filter((node): node is Declaration => node.type === "decl");
     const loopsAfter = !cascadeRunsOnce(animationCascade(after.map((node) => ({ property: node.prop, value: node.value, important: node.important }))));
@@ -908,9 +917,12 @@ const preferTransition: Rule = (primary) => (root, result) => {
       // A loop modifier without variants (it sets a variable the animation reads) or under the same variants, as in Oxlint.
       const sameVariants = (modifier: ClassToken) => modifier.variants.length === 0 || modifier.variants.join(":") === token.variants.join(":");
       if (variant) {
+        // A variant makes its own nested rule, so what the parent rule sets doesn't override it.
         if (modifiers.some(sameVariants)) continue;
       } else {
-        if (!selectorState || declared || loopsAfter || modifiers.some(sameVariants)) continue;
+        // Only the utility that wins the rule plays (not one overridden by a later `@apply` or declaration).
+        const wins = winner?.kind === "apply" && winner.node === atRule && winner.token.raw === token.raw;
+        if (!selectorState || !wins || loopsAfter || modifiers.some(sameVariants)) continue;
       }
       report({
         ruleName: PREFER_TRANSITION,

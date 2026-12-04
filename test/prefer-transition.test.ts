@@ -5,6 +5,13 @@ const stylex = `import * as stylex from "@stylexjs/stylex";\n`;
 
 ruleTester.run("prefer-transition", rule, {
   valid: [
+    // StyleX: the count for the same condition loops.
+    stylex +
+      `const s = stylex.create({ dot: { animationName: { default: "none", ":where([data-open])": glow }, animationIterationCount: { default: 1, ":where([data-open])": "infinite" } } });`,
+    // Shorthands that name no keyframes.
+    `<aside style={{ animation: open ? "none 200ms ease" : "200ms ease" }} />`,
+    // Every animation in the arbitrary list loops.
+    `<aside className="data-[state=open]:animate-[spin_1s_infinite,ping_2s_infinite]" />`,
     // Transitions: they start from where the element is.
     `<div className="transition-transform duration-500 data-[state=closed]:translate-y-full" />`,
     `<div style={{ transition: "translate 500ms", translate: open ? "0" : "0 100%" }} />`,
@@ -52,6 +59,21 @@ ruleTester.run("prefer-transition", rule, {
     stylex + `const s = stylex.create({ root: { animationName: { default: fadeIn, "@media (prefers-reduced-motion: reduce)": "none" } } });`,
   ],
   invalid: [
+    {
+      // A shared string, checked where it's used: under `open` here, unconditionally there.
+      code: `const enter = "animate-in";\n<><aside className={enter} /><aside className={open && enter} /></>`,
+      errors: [{ messageId: "preferTransition", data: { found: "animate-in", trigger: "`open`" }, line: 2, column: 55 }],
+    },
+    {
+      // A loop modifier in the other branch doesn't make the opening animation loop.
+      code: `<aside className={open ? "animate-in" : "animate-glow repeat-infinite"} />`,
+      errors: [{ messageId: "preferTransition", data: { found: "animate-in", trigger: "`open`" } }],
+    },
+    {
+      // One finite animation in an arbitrary list is enough.
+      code: `<aside className="data-[state=open]:animate-[drawer-in_300ms,shimmer_2s_infinite]" />`,
+      errors: [{ messageId: "preferTransition" }],
+    },
     {
       // shadcn / tw-animate-css on a Radix sheet.
       code: `<SheetContent className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom" />`,
