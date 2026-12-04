@@ -398,6 +398,7 @@ describe("systomic/prefer-transition (stylelint)", () => {
       ".panel { animation: fade 200ms; @apply data-[state=closed]:animate-out; }",
       ".hover { @apply data-[state=open]:animate-in hover:animate-infinite; }",
       ".x { @apply data-[state=open]:animate-in; animation-iteration-count: infinite; }",
+      ".drawer[data-open] { animation: none; @apply animate-in; }",
     ].join("\n");
     const result = await lint(code, { fix: true });
     expect(result.warnings.toSorted((a, b) => Number.parseInt(a) - Number.parseInt(b))).toEqual([
@@ -420,6 +421,7 @@ describe("systomic/prefer-transition (stylelint)", () => {
       "17:systomic/prefer-transition:warning",
       "18:systomic/prefer-transition:warning",
       "19:systomic/prefer-transition:warning",
+      "20:systomic/prefer-transition:warning",
     ]);
     expect(result.code).toBe(code);
     expect(result.messages).toContainEqual(expect.stringContaining('`animation: drawer-in 500ms ease-out` runs keyframes when `[data-state="open"]` changes'));
@@ -441,6 +443,7 @@ describe("systomic/prefer-transition (stylelint)", () => {
       ".dot[data-open] { @apply animate-fade; animation-iteration-count: infinite; }",
       ".dot[data-closed] { @apply animate-in repeat-infinite; }",
       ".dot { @apply data-[state=open]:animate-in data-[state=open]:repeat-infinite; }",
+      ".dot { @apply data-[state=open]:animate-in repeat-infinite; }",
       ".dot[data-expanded] { @apply animate-fade; animation: fade 1s infinite; }",
       "dialog[open] { animation: dialog-in 200ms; }",
       "[popover]:popover-open { animation: pop-in 150ms; }",

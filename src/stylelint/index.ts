@@ -844,7 +844,7 @@ const transitionMessages = ruleMessages(PREFER_TRANSITION, {
     `\`${found}\` runs keyframes when \`${trigger}\` changes. Keyframes always start from their first frame, so changing it mid-animation (closing a drawer while it opens) makes the element jump. Consider a transition: it starts from where the element is.`,
 });
 
-/** The state part of the selector a node sits in (`[data-state="open"]`, `[open]`, `.is-open`), nesting resolved. */
+/** The state part of the selector a node sits in (`[data-state="open"]`, `[data-open]`, `.is-open`), nesting resolved. */
 function stateOfSelector(node: { parent?: unknown }): string | null {
   // Every enclosing rule, also across at-rules: `.drawer[data-state="open"] { @media (…) { .panel { animation: … } } }`.
   let parent = node.parent as { type?: string; parent?: unknown } | undefined;
@@ -883,16 +883,18 @@ const preferTransition: Rule = (primary) => (root, result) => {
     const tokens = atRule.params.split(/\s+/).filter(Boolean).map((raw) => parseClass(raw));
     const modifiers = tokens.filter((token) => isLoopModifier(token.utility));
     const siblings = (atRule.parent as CssRule | undefined)?.nodes ?? [];
-    // An `animation` / `animation-name` declaration in the rule wins over a plain `@apply animate-*` and is reported on its own.
-    const declared = siblings.some((node) => node.type === "decl" && /^animation(-name)?$/.test(node.prop));
+    // An `animation` / `animation-name` declaration after the `@apply` wins over a plain `@apply animate-*` and is reported on its own.
+    const declared = siblings
+      .slice(siblings.indexOf(atRule) + 1)
+      .some((node) => node.type === "decl" && /^animation(-name)?$/.test(node.prop));
     // Loops set after the `@apply` (`animation-iteration-count: infinite`): the utility's shorthand resets earlier ones.
     const after = siblings.slice(siblings.indexOf(atRule) + 1).filter((node): node is Declaration => node.type === "decl");
     const loopsAfter = !cascadeRunsOnce(animationCascade(after.map((node) => ({ property: node.prop, value: node.value, important: node.important }))));
     for (const token of tokens) {
       if (!isKeyframeClass(token.utility)) continue;
       const variant = stateVariant(token.variants);
-      // A variant makes its own nested rule: only a loop modifier under the same variants applies to it.
-      const sameVariants = (modifier: ClassToken) => modifier.variants.join(":") === token.variants.join(":");
+      // A loop modifier without variants (it sets a variable the animation reads) or under the same variants, as in Oxlint.
+      const sameVariants = (modifier: ClassToken) => modifier.variants.length === 0 || modifier.variants.join(":") === token.variants.join(":");
       if (variant) {
         if (modifiers.some(sameVariants)) continue;
       } else {
