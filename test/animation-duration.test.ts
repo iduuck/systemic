@@ -272,6 +272,14 @@ ruleTester.run("animation-duration", rule, {
       code: `<Popover content={<PopoverTrigger className="duration-300" />} />`,
       errors: [{ messageId: "tooLong", data: { found: "duration-300", ms: "300ms", label: "Dropdowns, selects and menus", limit: "250" } }],
     },
+    {
+      code: `<DropdownMenuItem asChild><PopoverTrigger className="duration-300" /></DropdownMenuItem>`,
+      errors: [{ messageId: "tooLong", data: { found: "duration-300", ms: "300ms", label: "Dropdowns, selects and menus", limit: "250" } }],
+    },
+    {
+      code: `<DialogFooter><SheetTrigger className="duration-600" /></DialogFooter>`,
+      errors: [{ messageId: "tooLong", data: { found: "duration-600", ms: "600ms", label: "Modals, drawers and sheets", limit: "500" } }],
+    },
     // Overlay content inside something named `…Trigger` stays the overlay.
     {
       code: `function TooltipTrigger() { return <Tooltip><TooltipContent className="duration-300" /></Tooltip>; }`,

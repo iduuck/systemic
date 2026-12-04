@@ -187,6 +187,12 @@ export default defineRule({
       return steps;
     }
 
+    /** The overlay a trigger belongs to, by name: `select` for `Select.Trigger`, `dropdown-menu` for `DropdownMenuTrigger`. */
+    function familyOf(step: Step): string | null {
+      if (isTriggerSlot(step.node)) return null;
+      return kebabName(step.name!).replace(/-(trigger(-(styles?|variants|class(es|-name)?))?|button|anchor|disclosure)$/, "") || null;
+    }
+
     /** A trigger: `TooltipTrigger`, `MenuButton`, `function SelectTrigger`, or a `trigger` style slot (`tv({ slots: { trigger } })`). */
     function triggerKind(step: Step): DurationCategory | "slot" | null {
       if (isTriggerSlot(step.node)) return "slot";
@@ -236,6 +242,12 @@ export default defineRule({
       /** Overlays whose root was skipped: components named after them (`function UserMenu`) wrap the trigger too. */
       const rooted = new Set<DurationCategory>();
       const ofKind = (category: DurationCategory | null) => kinds.includes(category!) || (kinds.includes("slot") && slotOverlay(category));
+      /** Name prefixes of the stacked triggers' overlays (`select` for `Select.Trigger`, `dropdown-menu`); `null` for a slot. */
+      const families = [familyOf(steps[index]!)];
+      const ofFamily = (name: string) => {
+        const kebab = kebabName(name);
+        return families.some((family) => family === null || kebab === family || kebab.startsWith(`${family}-`) || kebab.endsWith(`-${family}`));
+      };
       for (const step of steps.slice(index + 1)) {
         if (!step.category) continue;
         // A menubar is a static bar of triggers, not an overlay.
@@ -244,6 +256,7 @@ export default defineRule({
           const part = partOf(step.name!, step.category);
           if (part === "trigger") {
             kinds.push(step.category);
+            families.push(familyOf(step));
             continue;
           }
           // Providers (`TooltipProvider`) render nothing; a tooltip's root and its wrappers (`Tooltip` in `Tooltip.Root`) wrap the same trigger.
@@ -253,7 +266,7 @@ export default defineRule({
           if (part === "root" && !ofKind(step.category) && (/(^|-)provider$/.test(kebabName(step.name!)) || tooltipAround)) continue;
           // Only the trigger's own overlay's root is skipped: a menu trigger inside an open dialog or a `Command.Root` gets that one's limit.
           /** A part of the trigger's own overlay, by name only: not configured, not an Ariakit popup. */
-          const ownPart = part === null && !keepsCategory(step.name!) && !isPopup(step.name!) && ofKind(step.category);
+          const ownPart = part === null && !keepsCategory(step.name!) && !isPopup(step.name!) && ofKind(step.category) && ofFamily(step.name!);
           const root = (part === "root" && ofKind(step.category)) || (ownPart && BARE_OVERLAY.test(kebabName(step.name!)));
           if (root && (step.via === null || !OVERLAY_PROPS.has(step.via))) {
             // Only the nearest root of each kind: a dialog further out (a confirm dialog's parent) is open around it.
