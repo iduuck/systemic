@@ -841,9 +841,10 @@ const transitionMessages = ruleMessages(PREFER_TRANSITION, {
 
 /** The state part of the selector a node sits in (`[data-state="open"]`, `[open]`, `.is-open`), nesting resolved. */
 function stateOfSelector(node: { parent?: unknown }): string | null {
-  const parent = node.parent as CssRule | undefined;
-  if (parent?.type !== "rule") return null;
-  return stateInSelector(resolveSelector(parent));
+  // Through at-rules: `.drawer[data-state="open"] { @media (…) { animation: … } }`.
+  let parent = node.parent as { type?: string; parent?: unknown } | undefined;
+  while (parent && parent.type !== "rule" && parent.type !== "root") parent = parent.parent as typeof parent;
+  return parent?.type === "rule" ? stateInSelector(resolveSelector(parent as CssRule)) : null;
 }
 
 /** A suggestion, so no autofix: switching to a transition means restructuring the styles. */

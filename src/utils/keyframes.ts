@@ -11,7 +11,7 @@ import { LOOPING_CLASS } from "./durations.ts";
  * `animate-accordion-down`, `animate-[slide_300ms]`, `animate-(--drawer)`. Not looping ones (`animate-spin`) or `animate-none`.
  */
 export function isKeyframeClass(utility: string): boolean {
-  return utility.startsWith("animate-") && utility !== "animate-none" && !LOOPING_CLASS.test(utility);
+  return utility.startsWith("animate-") && utility !== "animate-none" && !LOOPING_CLASS.test(utility) && !/(^|[^a-z])infinite([^a-z]|$)/.test(utility);
 }
 
 /**
@@ -37,9 +37,23 @@ export function stateInSelector(selector: string): string | null {
   return STATE_SELECTOR.exec(selector)?.[0] ?? null;
 }
 
-/** Whether an `animation` / `animation-name` value runs keyframes once (not `none`, not looping). */
+/**
+ * Whether an `animation` / `animation-name` value runs keyframes once (not `none`, not looping).
+ * In a list (`drawer-in 500ms, shimmer 2s infinite`), one animation that runs once is enough.
+ */
 export function runsKeyframesOnce(value: string): boolean {
-  const trimmed = value.trim();
-  if (!trimmed || /^(none|initial|inherit|unset|revert(-layer)?)$/i.test(trimmed)) return false;
-  return !/\binfinite\b/i.test(trimmed);
+  return value.split(/,(?![^(]*\))/).some((item) => {
+    const trimmed = item.trim();
+    if (!trimmed || /^(none|initial|inherit|unset|revert(-layer)?)$/i.test(trimmed)) return false;
+    return !/\binfinite\b/i.test(trimmed);
+  });
+}
+
+/** Words in a condition that name an open / closed state: `open`, `isOpen`, `state === "closed"`, `showSheet`, `expanded`. */
+const STATE_WORD = /^(open|opened|opening|close|closed|closing|expand|expanded|collapse|collapsed|visible|shown|show|hidden|hide|toggled|state)$/;
+
+/** Whether a condition in the code is about an open / closed state, not `reducedMotion`, `isMobile` or `true`. */
+export function isStateCondition(source: string): boolean {
+  const words = source.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/);
+  return words.some((word) => STATE_WORD.test(word));
 }

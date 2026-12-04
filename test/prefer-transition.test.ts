@@ -22,6 +22,13 @@ ruleTester.run("prefer-transition", rule, {
     `<div className={open ? "translate-y-0" : "translate-y-full"} />`,
     // The condition picks between two animations in the test, not in a branch.
     `<div className={cn("animate-in fade-in", size === "lg" ? "p-4" : "p-2")} />`,
+    // Conditions that aren't an open / closed state: the animation still only plays on mount.
+    `<div className={reducedMotion ? "" : "animate-in fade-in"} />`,
+    `<div className={isMobile ? "animate-slide-up" : "animate-fade-in"} />`,
+    `<div className={cn({ "animate-in": true })} />`,
+    `<div style={{ animation: prefersReduced ? "none" : "fade 200ms" }} />`,
+    // Arbitrary looping animation.
+    `<div className="data-[state=open]:animate-[spin_1s_linear_infinite]" />`,
     // StyleX conditions that aren't states.
     stylex + `const s = stylex.create({ root: { animationName: { default: fadeIn, "@media (prefers-reduced-motion: reduce)": "none" } } });`,
   ],
@@ -57,6 +64,16 @@ ruleTester.run("prefer-transition", rule, {
       errors: [
         { messageId: "preferTransition", data: { found: "animate-slide-in", trigger: "`isOpen`" } },
         { messageId: "preferTransition", data: { found: "animate-slide-out", trigger: "`!isOpen`" } },
+      ],
+    },
+    {
+      // State conditions with other names.
+      code: `<div className={cn(isExpanded && "animate-accordion-down", showSheet ? "animate-in" : "animate-out", state === "closed" && "animate-out")} />`,
+      errors: [
+        { messageId: "preferTransition", data: { found: "animate-accordion-down", trigger: "`isExpanded`" } },
+        { messageId: "preferTransition", data: { found: "animate-in", trigger: "`showSheet`" } },
+        { messageId: "preferTransition", data: { found: "animate-out", trigger: "`showSheet`" } },
+        { messageId: "preferTransition", data: { found: "animate-out", trigger: '`state === "closed"`' } },
       ],
     },
     {

@@ -1,7 +1,7 @@
 import { defineRule, type ESTree, type Node } from "@oxlint/plugins";
 import { type ClassLiteral, type ClassOptions, classLoc, classVisitor, splitClasses } from "../utils/classes.ts";
 import { fileMatches } from "../utils/files.ts";
-import { isKeyframeClass, runsKeyframesOnce, stateInSelector, stateVariant } from "../utils/keyframes.ts";
+import { isKeyframeClass, isStateCondition, runsKeyframesOnce, stateInSelector, stateVariant } from "../utils/keyframes.ts";
 import { DEFAULT_STYLE_ATTRIBUTES, type StyleOptions, StyleResolver, propertyKey, staticStyleValue, toCamelCase } from "../utils/styles.ts";
 
 interface Options extends ClassOptions, StyleOptions {
@@ -68,13 +68,23 @@ export default defineRule({
       const ancestors = (context.sourceCode.getAncestors(node as Node) as unknown as ESTree.Node[]).toReversed();
       let child = node;
       for (const ancestor of ancestors) {
-        if (ancestor.type === "ConditionalExpression" && child !== ancestor.test) return `\`${text(ancestor.test)}\``;
-        if (ancestor.type === "LogicalExpression" && child === ancestor.right) return `\`${text(ancestor.left)}\``;
-        if (ancestor.type === "Property" && child === ancestor.key && ancestor.value) return `\`${text(ancestor.value as ESTree.Node)}\``;
+        let test: ESTree.Node | null = null;
+        if (ancestor.type === "ConditionalExpression" && child !== ancestor.test) test = ancestor.test;
+        else if (ancestor.type === "LogicalExpression" && child === ancestor.right) test = ancestor.left;
+        else if (ancestor.type === "Property" && child === ancestor.key && ancestor.value) test = ancestor.value as ESTree.Node;
+        if (test) {
+          const condition = stateCondition(test);
+          if (condition) return condition;
+        }
         if (BOUNDARIES.has(ancestor.type)) break;
         child = ancestor;
       }
       return null;
+    }
+
+    /** A condition about an open / closed state (`open`, `isExpanded`), quoted for the message; not `reducedMotion` or `isMobile`. */
+    function stateCondition(test: ESTree.Node): string | null {
+      return isStateCondition(context.sourceCode.getText(test as Node)) ? `\`${text(test)}\`` : null;
     }
 
     const classes = classVisitor(context, options, (literal: ClassLiteral) => {
@@ -148,8 +158,8 @@ export default defineRule({
 
       if (value.type === "ConditionalExpression" || value.type === "LogicalExpression") {
         if (!branches(value).some(runsOnce)) return;
-        const test = value.type === "ConditionalExpression" ? value.test : value.left;
-        context.report({ messageId: "preferTransition", data: { found: found(value), trigger: `\`${text(test)}\`` }, node: value });
+        const trigger = stateCondition(value.type === "ConditionalExpression" ? value.test : value.left);
+        if (trigger) context.report({ messageId: "preferTransition", data: { found: found(value), trigger }, node: value });
         return;
       }
 

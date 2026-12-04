@@ -24,15 +24,15 @@ Based on [this post by @maybepratikk](https://x.com/maybepratikk/status/21287616
 
 ## What is checked
 
-Keyframes that play on a state change: an open / closed / expanded state, or a condition in the code.
+Keyframes that play on a state change: an open / closed / expanded state, or a condition in the code about one. A condition counts when it names a state (`open`, `closed`, `expanded`, `collapsed`, `visible`, `show`, `hidden`, `state`, also inside names like `isOpen` or `showSheet`), so `reducedMotion ? "" : "animate-in"` or `isMobile ? … : …` isn't reported.
 
-- **Tailwind:** `animate-*` (`animate-in`, `animate-out`, `animate-accordion-down`, `animate-[…]`, `animate-(…)`) with a state variant (`data-[state=…]:`, `data-open:`, `data-closed:`, `data-[open]:`, `aria-expanded:`, `open:`, also behind `group-` / `peer-`), or picked by a condition (`open ? "animate-in" : "animate-out"`, `cn(open && "animate-in")`, `cn({ "animate-in": open })`), also through variables.
-- **Inline styles / StyleX:** `animation` / `animationName` picked by a condition (`animation: open ? "in 300ms" : "out 300ms"`, `style={open ? { … } : { … }}`), or under a state condition in StyleX (`":where([data-state=closed])": slideOut`).
+- **Tailwind:** `animate-*` (`animate-in`, `animate-out`, `animate-accordion-down`, `animate-[…]`, `animate-(…)`) with a state variant (`data-[state=…]:`, `data-open:`, `data-closed:`, `data-[open]:`, `aria-expanded:`, `open:`, also behind `group-` / `peer-`), or picked by a state condition (`open ? "animate-in" : "animate-out"`, `cn(isExpanded && "animate-in")`, `cn({ "animate-in": showSheet })`), also through variables.
+- **Inline styles / StyleX:** `animation` / `animationName` picked by a state condition (`animation: open ? "in 300ms" : "out 300ms"`, `style={open ? { … } : { … }}`), or under a state condition in StyleX (`":where([data-state=closed])": slideOut`).
 
 Not reported:
 
 - Keyframes without a state (`animate-in fade-in` on an element that mounts): they play once, nothing interrupts them.
-- Looping animations: `animate-spin`, `animate-ping`, `animate-pulse`, `animate-bounce`, `infinite`, and `animate-none` / `animation: none`.
+- Looping animations: `animate-spin`, `animate-ping`, `animate-pulse`, `animate-bounce`, `infinite` (also in `animate-[…]`), and `animate-none` / `animation: none`.
 - Motion (`animate`, `variants`): it already animates from the current value when the target changes.
 
 A one-off effect on a state change that doesn't move between an open and a closed position (a nudge or shake when something expands) is fine as keyframes: disable the rule on that line.
