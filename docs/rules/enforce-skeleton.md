@@ -23,7 +23,7 @@ The rule evaluates each condition as it would be **while loading**:
 
 - loading flags are `true`: `isLoading`, `isPending`, `isFetching`, `loading`, `isUserLoading`, `query.isPending`, … (`loadingPattern`),
 - data from a query hook is `undefined`: `data` (also renamed, `{ data: user }`) from `useQuery`, `useInfiniteQuery`, `useSWR`, tRPC `api.x.useQuery()`, `useFetch…`, `useLiveQuery`, `query.data`, and Convex-style `const tasks = useQuery(…)`, plus hooks in `hooks`,
-- `status` is `"pending"`.
+- `status` is `"pending"`, and `query.isSuccess` is `false`; error state (`query.isError`, `error`, `failureReason`, `status === "error"`, …) is unknown, as it is also falsy once the data is loaded.
 
 Anything else is unknown. Only when the result is certain, and the branch shown while loading renders nothing, is it reported:
 
@@ -35,7 +35,7 @@ Anything else is unknown. Only when the result is certain, and the branch shown 
 ## Not reported
 
 - Loading indicators and skeletons: `{isLoading && <Spinner />}`, `isLoading ? <Skeleton /> : …`.
-- Conditions that don't depend on loading: optional content (`user.bio ? … : null`), errors, local state, props (`if (!user) return null`).
+- Conditions that don't depend on loading: optional content (`user.bio ? … : null`), errors (`{query.isError && <ErrorMessage />}`), local state, props (`if (!user) return null`).
 - Empty states: `{data?.length === 0 && <EmptyState />}` only shows after loading, by design.
 - Suspense hooks (`useSuspenseQuery`), which always have data.
 - Overlays (`{data && <Dialog />}`): they don't shift the layout. See [`no-conditional-overlay`](no-conditional-overlay.md).
