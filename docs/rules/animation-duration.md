@@ -37,7 +37,7 @@ Checked:
 
 Not reported:
 
-- Loops: `animate-spin` / `ping` / `pulse` / `bounce`, `infinite` in the `animation` shorthand or as `animation-iteration-count` next to `animation-duration`, Motion `repeat`.
+- Loops: `animate-spin` / `ping` / `pulse` / `bounce`, `infinite` in `animation` or in the `animation-iteration-count` next to it (per animation in a list), Motion `repeat`.
 - Tokens: `duration-(--slow)`, `var(--duration-slow)`, custom property definitions.
 - Delays (`delay-700`, the second time in `transition`).
 

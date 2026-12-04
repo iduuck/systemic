@@ -77,13 +77,16 @@ const TIME = /(?<![\w.-])(\d*\.?\d+)(ms|s)(?![\w-])/gi;
 
 /**
  * Durations in a CSS value. For `transition` / `animation` shorthands only the first time of each
- * comma-separated item counts (the second is the delay); looping animations (`infinite`) are skipped.
+ * comma-separated item counts (the second is the delay); looping animations (`infinite`) are skipped,
+ * also when the `animation-iteration-count` next to it is `infinite` for that item (the list repeats, as in CSS).
  */
-export function durationsOf(property: string, value: string): { ms: number; raw: string }[] {
+export function durationsOf(property: string, value: string, iterationCount?: string): { ms: number; raw: string }[] {
   const shorthand = /^(transition|animation)$/i.test(property);
+  const counts = iterationCount === undefined ? [] : splitTopLevel(iterationCount);
   const out: { ms: number; raw: string }[] = [];
-  for (const item of splitTopLevel(value)) {
+  for (const [index, item] of splitTopLevel(value).entries()) {
     if (/\binfinite\b/i.test(item)) continue;
+    if (counts.length > 0 && /\binfinite\b/i.test(counts[index % counts.length] as string)) continue;
     const times = [...item.matchAll(TIME)];
     for (const time of shorthand ? times.slice(0, 1) : times) {
       const ms = timeToMs(time[0]);
@@ -113,14 +116,9 @@ function splitTopLevel(value: string): string[] {
 
 export const DURATION_PROPERTIES = /^(transition|transition-duration|animation|animation-duration|transitionDuration|animationDuration)$/;
 
-/** `animation-duration` (any casing): longhand durations that `animation-iteration-count: infinite` turns into loops. */
-export const ANIMATION_DURATION_PROPERTY = /^(animation-duration|animationDuration)$/;
+/** `animation` / `animation-duration` (any casing): durations that `animation-iteration-count: infinite` turns into loops. */
+export const ANIMATION_PROPERTY = /^(animation|animation-duration|animationDuration)$/;
 export const ITERATION_COUNT_PROPERTY = /^(animation-iteration-count|animationIterationCount)$/;
-
-/** `infinite` as an `animation-iteration-count` value: the animation loops (spinners, pulses). */
-export function loopsForever(iterationCount: string): boolean {
-  return /\binfinite\b/i.test(iterationCount);
-}
 
 /** Tailwind `duration-*` in ms: `duration-500`, `duration-[0.5s]`. `null` for tokens (`duration-(--x)`) and non-durations. */
 export function tailwindDuration(utility: string): number | null {

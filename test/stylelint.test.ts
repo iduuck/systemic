@@ -117,6 +117,7 @@ describe("systomic/animation-duration (stylelint)", () => {
       ":root { --duration-slow: 800ms; }",
       ".pulse { animation-duration: 2s; animation-iteration-count: infinite; }",
       ".twice { animation-duration: 2s; animation-iteration-count: 2; }",
+      ".glow { animation: glow 2s; animation-iteration-count: infinite; }",
     ].join("\n");
     expect((await lint(code)).warnings).toEqual([
       "2:systomic/animation-duration:warning",

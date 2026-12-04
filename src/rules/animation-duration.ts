@@ -1,7 +1,7 @@
 import { defineRule, type ESTree, type Fixer, type Node } from "@oxlint/plugins";
 import { type ClassOptions, classLoc, classVisitor, formatClass, replaceClassFix, splitClasses } from "../utils/classes.ts";
 import {
-  ANIMATION_DURATION_PROPERTY,
+  ANIMATION_PROPERTY,
   CATEGORY_LABELS,
   DEFAULT_LIMITS,
   DURATION_PROPERTIES,
@@ -12,7 +12,6 @@ import {
   categoryOfRole,
   durationsOf,
   formatMs,
-  loopsForever,
   tailwindDuration,
 } from "../utils/durations.ts";
 import { fileMatches } from "../utils/files.ts";
@@ -142,10 +141,10 @@ export default defineRule({
     });
 
     /** Style declarations: `transition: "transform 400ms"`, `animationDuration: "0.5s"`. */
-    function checkStyleValue(property: string, value: ESTree.Node, press: boolean) {
+    function checkStyleValue(property: string, value: ESTree.Node, press: boolean, iterationCount?: string) {
       const raw = staticStyleValue(value);
       if (raw === null || typeof raw !== "string") return;
-      const durations = durationsOf(property, raw);
+      const durations = durationsOf(property, raw, iterationCount);
       if (durations.length === 0) return;
       const category = categoryOf(value, press);
       for (const duration of durations) {
@@ -158,15 +157,15 @@ export default defineRule({
       }
     }
 
-    function checkLeaves(property: string, node: ESTree.Node, press: boolean) {
+    function checkLeaves(property: string, node: ESTree.Node, press: boolean, iterationCount?: string) {
       if (node.type === "ObjectExpression") {
         for (const child of node.properties) {
           if (child.type !== "Property") continue;
-          checkLeaves(property, child.value, press || propertyKey(child) === ":active");
+          checkLeaves(property, child.value, press || propertyKey(child) === ":active", iterationCount);
         }
         return;
       }
-      checkStyleValue(property, node, press);
+      checkStyleValue(property, node, press, iterationCount);
     }
 
     /** `const spring = { duration: 0.5 }` in this file, for `transition={spring}`. */
@@ -210,16 +209,16 @@ export default defineRule({
       }
     }
 
-    /** `animationIterationCount: "infinite"` next to the duration: a loop, not a UI animation. */
-    function loopsInObject(node: ESTree.ObjectProperty): boolean {
+    /** The static `animationIterationCount` next to an animation duration (`"infinite"` makes it a loop). */
+    function iterationCountOf(node: ESTree.ObjectProperty): string | undefined {
       const parent = (node as ESTree.Node & { parent?: ESTree.Node }).parent;
-      if (parent?.type !== "ObjectExpression") return false;
-      return parent.properties.some((sibling) => {
+      if (parent?.type !== "ObjectExpression") return undefined;
+      for (const sibling of parent.properties) {
         const key = propertyKey(sibling);
-        if (sibling.type !== "Property" || !key || !ITERATION_COUNT_PROPERTY.test(toCamelCase(key))) return false;
-        const value = staticStyleValue(sibling.value as ESTree.Node);
-        return value !== null && loopsForever(value);
-      });
+        if (sibling.type !== "Property" || !key || !ITERATION_COUNT_PROPERTY.test(toCamelCase(key))) continue;
+        return staticStyleValue(sibling.value as ESTree.Node) ?? undefined;
+      }
+      return undefined;
     }
 
     return {
@@ -230,10 +229,9 @@ export default defineRule({
         const property = toCamelCase(key);
         if (!DURATION_PROPERTIES.test(property)) return;
         if (!styles.inStyleContext(context, node, styleAttributes)) return;
-        if (ANIMATION_DURATION_PROPERTY.test(property) && loopsInObject(node)) return;
         const ancestors = context.sourceCode.getAncestors(node as Node) as unknown as ESTree.Node[];
         const press = ancestors.some((ancestor) => ancestor.type === "Property" && propertyKey(ancestor as ESTree.ObjectProperty) === ":active");
-        checkLeaves(property, node.value, press);
+        checkLeaves(property, node.value, press, ANIMATION_PROPERTY.test(property) ? iterationCountOf(node) : undefined);
       },
       JSXAttribute(node: ESTree.JSXAttribute) {
         classes.JSXAttribute(node);

@@ -2,4 +2,4 @@
 "systomic": patch
 ---
 
-`animation-duration` no longer reports `animation-duration` (`animationDuration`) when the same style object or CSS rule sets `animation-iteration-count: infinite`.
+`animation-duration` no longer reports looping animations whose `infinite` is set with `animation-iteration-count` (`animationIterationCount`) next to `animation` or `animation-duration`, in inline styles, StyleX and CSS.

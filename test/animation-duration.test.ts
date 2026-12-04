@@ -17,6 +17,11 @@ describe("durations", () => {
     expect(durationsOf("transition", "transform calc(400ms * var(--speed, 1)) var(--ease, ease) 100ms").map((d) => d.ms)).toEqual([400]);
     expect(durationsOf("transitionDuration", "150ms, 200ms").map((d) => d.ms)).toEqual([150, 200]);
     expect(durationsOf("transition", "opacity var(--duration-fast)")).toEqual([]);
+    // `animation-iteration-count` per item, repeating like CSS lists.
+    expect(durationsOf("animationDuration", "2s", "infinite")).toEqual([]);
+    expect(durationsOf("animationDuration", "200ms, 2s", "infinite, 1").map((d) => d.ms)).toEqual([2000]);
+    expect(durationsOf("animationDuration", "2s, 1s, 3s", "infinite, 1").map((d) => d.ms)).toEqual([1000]);
+    expect(durationsOf("animation", "pulse 2s", "infinite")).toEqual([]);
   });
   it("reads Tailwind durations", () => {
     expect([tailwindDuration("duration-500"), tailwindDuration("duration-[0.4s]"), tailwindDuration("duration-(--slow)")]).toEqual([500, 400, null]);
@@ -42,6 +47,7 @@ ruleTester.run("animation-duration", rule, {
     `<div style={{ animation: "pulse 2s infinite" }} />`,
     `<div style={{ animationDuration: "2s", animationIterationCount: "infinite" }} />`,
     `<div style={{ "animation-duration": "2s", "animation-iteration-count": "infinite" }} />`,
+    `<div style={{ animation: "pulse 2s", animationIterationCount: "infinite" }} />`,
     stylex + `const pulse = stylex.keyframes({}); const styles = stylex.create({ root: { animationDuration: "2s", animationIterationCount: "infinite", animationName: pulse } });`,
     // Modal by its component, variable or role.
     `function DialogContent() { return <div className="duration-500" />; }`,
