@@ -29,7 +29,7 @@ Also reported:
 - a hit area that is still under the minimum (`size-3 after:-inset-1` reaches only 20px),
 - a hit area on an element that isn't positioned: the pseudo-element is then placed against another ancestor. The suggestion adds `relative`.
 
-Not reported: `aria-hidden="true"` elements, `<input type="hidden">`, and variants (`md:size-4`).
+Not reported: `aria-hidden="true"` elements, `<input type="hidden">`, variants (`md:size-4`), decorative parts (`Checkbox.Indicator`, `CheckboxIndicator`, `Select.Icon`), and thumbs or controls inside their own root (`Switch.Thumb` in `Switch.Root`, `SwitchThumb` in `Switch`, `Checkbox.Control`): the root is the hit target. Other parts (`Checkbox.Root` in `Checkbox.Group`, `ToggleGroup.Toggle`), thumbs other than a switch's (`Slider.Thumb`, dragged on its own), controls inside other controls, and what `asChild` or `render` puts in place of a control or trigger (even a `Switch.Thumb` given to `<Switch.Root asChild>`) are still checked.
 
 ## Custom hit area classes
 
