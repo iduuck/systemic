@@ -20,8 +20,6 @@ Keyframe animations always start from their first frame, not from where the elem
 
 > `data-[state=closed]:animate-out` runs keyframes when `data-[state=closed]` changes. Keyframes always start from their first frame, so changing it mid-animation (closing a drawer while it opens) makes the element jump. Consider a transition: it starts from where the element is.
 
-Based on [this post by @maybepratikk](https://x.com/maybepratikk/status/2128761606796665340).
-
 ## What is checked
 
 Keyframes that play on a state change: an open / closed / expanded state, or a condition in the code about one. Other `data-state` values (`active`, `checked`, `loading`) aren't an open / closed state and aren't reported. A condition in the code counts when a name in it ends in a state (`open`, `closed`, `expanded`, `collapsed` and their `-ing` forms: `isOpen`, `sheetOpen`, `state === "closed"`). Settings, callbacks and timestamps (`defaultOpen`, `canOpen`, `onOpen`, `openDelay`, `closedAt`) don't change while it animates, so they don't count, and `reducedMotion ? "" : "animate-in"`, `isMobile ? … : …`, `showToast && …` or `closeOnEscape && …` isn't reported. Nested conditions are followed: `reducedMotion ? "none" : open ? "in" : "out"` is reported for `open`.
