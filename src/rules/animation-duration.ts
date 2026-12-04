@@ -221,8 +221,8 @@ export default defineRule({
             kinds.add(step.category);
             continue;
           }
-          // A dialog's root is skipped only around its own trigger: a menu inside an open dialog gets the dialog's limit.
-          const root = (part === "root" && (step.category !== "modal" || ofKind("modal"))) || (part === null && ofKind(step.category) && BARE_OVERLAY.test(kebabName(step.name!)));
+          // Only the trigger's own overlay's root is skipped: a menu trigger inside an open dialog or a `Command.Root` gets that one's limit.
+          const root = (part === "root" && ofKind(step.category)) || (part === null && ofKind(step.category) && BARE_OVERLAY.test(kebabName(step.name!)));
           if (root && (step.via === null || !OVERLAY_PROPS.has(step.via))) {
             // Only the nearest root of each kind: a dialog further out (a confirm dialog's parent) is open around it.
             kinds.delete(step.category);
@@ -231,7 +231,7 @@ export default defineRule({
           }
           // Other parts of the trigger's own overlay around it (`Select.Control`, `Popover.Anchor`, `NavigationMenuItem`) are not its content.
           if (part === null && ofKind(step.category) && !OVERLAY_CONTENT.test(kebabName(step.name!))) continue;
-        } else if (ofKind(step.category) || rooted.has(step.category) || triggerKind(step) !== null) continue;
+        } else if (triggerKind(step) !== null || ((ofKind(step.category) || rooted.has(step.category)) && !OVERLAY_CONTENT.test(kebabName(step.name!)))) continue;
         return step.category;
       }
       return "default";

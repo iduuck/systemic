@@ -218,6 +218,14 @@ ruleTester.run("animation-duration", rule, {
       code: `function SubMenuTrigger() { return <button className="duration-300" />; }`,
       errors: [{ messageId: "tooLong", data: { found: "duration-300", ms: "300ms", label: "Dropdowns, selects and menus", limit: "250" } }],
     },
+    {
+      code: `function PopoverContent() { return <Menu><MenuButton className="duration-300" /></Menu>; }`,
+      errors: [{ messageId: "tooLong", data: { found: "duration-300", ms: "300ms", label: "Dropdowns, selects and menus", limit: "250" } }],
+    },
+    {
+      code: `<Command.Root><Tooltip><TooltipTrigger className="duration-300" /></Tooltip></Command.Root>`,
+      errors: [{ messageId: "tooLong", data: { found: "duration-300", ms: "300ms", label: "Dropdowns, selects and menus", limit: "250" } }],
+    },
     // Overlay content inside something named `…Trigger` stays the overlay.
     {
       code: `function TooltipTrigger() { return <Tooltip><TooltipContent className="duration-300" /></Tooltip>; }`,
