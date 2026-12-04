@@ -229,6 +229,14 @@ describe("systomic/hit-slop (stylelint)", () => {
     expect(warnings).toEqual(["2:systomic/hit-slop:warning"]);
     expect(messages[0]).toContain("only reaches 20×20px");
   });
+
+  it("gives a hit area class the pseudo-element left free by every rule, whatever the rule order", async () => {
+    const rules = { "systomic/hit-slop": [true, { severity: "warning", hitAreaClasses: { "touch-hitbox": 4 } }] };
+    const apply = ".icon-button { width: 16px; height: 16px; @apply touch-hitbox; }";
+    const decoration = ".icon-button::after { content: ''; pointer-events: none; }";
+    expect((await lint([apply, decoration].join("\n"), { rules })).warnings).toEqual([]);
+    expect((await lint([decoration, apply].join("\n"), { rules })).warnings).toEqual([]);
+  });
 });
 
 describe("systomic/max-blur (stylelint)", () => {

@@ -46,11 +46,13 @@ export interface Target {
   height: number | null;
   positioned: boolean;
   pseudos: Record<PseudoName, Pseudo>;
+  /** Hit area classes (`hitAreaClasses`) seen so far; they take a pseudo-element once everything else is applied. */
+  hitAreaClasses: { px: number; source: string }[];
 }
 
 const emptyPseudo = (): Pseudo => ({ used: false, absolute: false, passThrough: false, top: null, right: null, bottom: null, left: null, width: null, height: null, source: [] });
 
-export const emptyTarget = (): Target => ({ width: null, height: null, positioned: false, pseudos: { after: emptyPseudo(), before: emptyPseudo() } });
+export const emptyTarget = (): Target => ({ width: null, height: null, positioned: false, pseudos: { after: emptyPseudo(), before: emptyPseudo() }, hitAreaClasses: [] });
 
 const POSITIONED = new Set(["relative", "absolute", "fixed", "sticky"]);
 const INSET_SIDES: Record<string, ("top" | "right" | "bottom" | "left")[]> = {
@@ -72,6 +74,12 @@ function spacingValue(token: ClassToken, value: string, spacing: number): number
   return token.negative ? -px : px;
 }
 
+/** Apply the hit area classes `applyClasses` collected, once every class and rule is in. `hitArea` and `freePseudo` call it. */
+export function settleHitAreaClasses(target: Target): Target {
+  for (const { px, source } of target.hitAreaClasses.splice(0)) applyHitAreaClass(target, px, source);
+  return target;
+}
+
 /**
  * A custom utility that grows the hit area by `px` on each side, like Tailwind v4's
  * `@utility touch-hitbox { position: relative; &::after { position: absolute; inset: -8px } }`.
@@ -80,15 +88,13 @@ function spacingValue(token: ClassToken, value: string, spacing: number): number
 export function applyHitAreaClass(target: Target, px: number, source: string): Target {
   const pseudo = target.pseudos[freePseudo(target) ?? "after"];
   target.positioned = true;
-  Object.assign(pseudo, { used: true, absolute: true, top: -px, right: -px, bottom: -px, left: -px });
+  Object.assign(pseudo, { used: true, absolute: true, passThrough: false, top: -px, right: -px, bottom: -px, left: -px });
   pseudo.source.push(source);
   return target;
 }
 
 /** Apply classes: base sizes and position, `after:` / `before:` utilities, and custom hit area classes (class → px per side). */
 export function applyClasses(target: Target, tokens: ClassToken[], spacing: number, hitAreaClasses: Record<string, number> = {}): Target {
-  // Hit area classes take whichever pseudo-element the other classes leave free, so they go last: class order doesn't matter.
-  const slops: { px: number; raw: string }[] = [];
   for (const token of tokens) {
     const variant = token.variants.length === 1 ? token.variants[0] : token.variants.length === 0 ? null : undefined;
     if (variant === undefined) {
@@ -102,7 +108,11 @@ export function applyClasses(target: Target, tokens: ClassToken[], spacing: numb
       if (POSITIONED.has(token.utility)) target.positioned = true;
       else if (token.utility === "static") target.positioned = false;
       const slop = Object.hasOwn(hitAreaClasses, token.utility) && !token.negative ? hitAreaClasses[token.utility] : undefined;
-      if (slop !== undefined) slops.push({ px: slop, raw: token.raw });
+      if (slop !== undefined) {
+        // Positions the element now; takes a pseudo-element in `settleHitAreaClasses`, so class and rule order don't matter.
+        target.positioned = true;
+        target.hitAreaClasses.push({ px: slop, source: token.raw });
+      }
       if (sized && !token.negative) {
         const px = spacingValue(token, sized[2] as string, spacing);
         if (sized[1] !== "h") target.width = px;
@@ -137,7 +147,6 @@ export function applyClasses(target: Target, tokens: ClassToken[], spacing: numb
       pseudo.source.push(token.raw);
     }
   }
-  for (const { px, raw } of slops) applyHitAreaClass(target, px, raw);
   return target;
 }
 
@@ -213,6 +222,7 @@ export interface HitArea {
 
 /** Hit area of an element with a known size below `minSize` in at least one dimension; `null` when it's big enough or unknown. */
 export function hitArea(target: Target, minSize: number): HitArea | null {
+  settleHitAreaClasses(target);
   const { width, height } = target;
   if (width === null && height === null) return null;
   if ((width === null || width >= minSize) && (height === null || height >= minSize)) return null;
@@ -244,6 +254,7 @@ export function slopStep(target: Target, minSize: number, spacing: number): stri
 
 /** The pseudo-element free for a fix: `after`, or `before` if `after` is taken; `null` if both are. */
 export function freePseudo(target: Target): PseudoName | null {
+  settleHitAreaClasses(target);
   if (!target.pseudos.after.used) return "after";
   if (!target.pseudos.before.used) return "before";
   return null;
