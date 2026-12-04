@@ -69,7 +69,7 @@ function overlayPart(name: string, category: DurationCategory | null): "trigger"
   if (/(^|-)trigger(-(styles?|variants|class(es|-name)?))?$/.test(kebab) && !/(^|-)sub-?(menu-)?trigger(-|$)/.test(kebab)) return "trigger";
   // Headless UI (`MenuButton`) and Ariakit (`TooltipAnchor`, `PopoverDisclosure`, `MenuButton`).
   if (/(^|-)(menu|popover|listbox|combobox)-button$/.test(kebab) || /(^|-)(tooltip|hovercard|hover-card)-anchor$/.test(kebab) || /(^|-)disclosure$/.test(kebab)) return "trigger";
-  if (/(^|-)(root|provider)$/.test(kebab) || (category === "tooltip" && /^(tooltip|hover-?card|preview-card)$/.test(kebab))) return "root";
+  if (/(^|-)(root|provider)$/.test(kebab) || (category === "tooltip" && /(^|-)(tooltip|hover-?card|preview-card)$/.test(kebab))) return "root";
   return null;
 }
 
@@ -261,7 +261,7 @@ export default defineRule({
             continue;
           }
           // Other parts of the trigger's own overlay around it (`Select.Control`, `Popover.Anchor`, `NavigationMenuItem`) are not its content.
-          if (ownPart && !OVERLAY_CONTENT.test(kebabName(step.name!))) continue;
+          if (ownPart && !OVERLAY_CONTENT.test(kebabName(step.name!)) && (step.via === null || !OVERLAY_PROPS.has(step.via))) continue;
         } else if (triggerKind(step) !== null || ((ofKind(step.category) || rooted.has(step.category)) && !OVERLAY_CONTENT.test(kebabName(step.name!)))) continue;
         return step.category;
       }

@@ -58,6 +58,8 @@ ruleTester.run("animation-duration", rule, {
     `<Tooltip.Root><Tooltip.Trigger className="duration-300" /></Tooltip.Root>`,
     `<Tooltip title="Save"><button className="duration-300" /></Tooltip>`,
     `<Tooltip title="Save" children={<button className="duration-300" />} />`,
+    `<Mui.Tooltip title="Save"><button className="duration-300" /></Mui.Tooltip>`,
+    `<MuiTooltip title="Save"><button className="duration-300" /></MuiTooltip>`,
     `<TooltipProvider><Tooltip><TooltipTrigger className="duration-300" /></Tooltip></TooltipProvider>`,
     `<TooltipProvider><Popover><PopoverTrigger className="duration-300" /></Popover></TooltipProvider>`,
     `<TooltipProvider><TooltipAnchor className="duration-300" /><Tooltip /></TooltipProvider>`,
@@ -264,6 +266,10 @@ ruleTester.run("animation-duration", rule, {
     {
       code: `import * as Ariakit from "@ariakit/react";\n<Ariakit.Dialog open><Ariakit.DialogDisclosure store={inner} className="duration-600" /></Ariakit.Dialog>`,
       errors: [{ messageId: "tooLong", data: { found: "duration-600", ms: "600ms", label: "Modals, drawers and sheets", limit: "500" } }],
+    },
+    {
+      code: `<Popover content={<PopoverTrigger className="duration-300" />} />`,
+      errors: [{ messageId: "tooLong", data: { found: "duration-300", ms: "300ms", label: "Dropdowns, selects and menus", limit: "250" } }],
     },
     // Overlay content inside something named `…Trigger` stays the overlay.
     {
