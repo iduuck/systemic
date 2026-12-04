@@ -7,5 +7,8 @@
     // Astro builds /annotations as annotations.html (trailingSlash: "never", format: "file").
     "html_handling": "drop-trailing-slash"
   },
-  "routes": [{ "pattern": "systomic.dev", "custom_domain": true }]
+  "routes": [{ "pattern": "systomic.dev", "custom_domain": true }],
+  // Worker Previews for non-production branches in Workers Builds. Nothing to override:
+  // assets and compatibility settings come from the top level, routes must stay out.
+  "previews": {}
 }
