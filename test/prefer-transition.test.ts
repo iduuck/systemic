@@ -28,6 +28,10 @@ ruleTester.run("prefer-transition", rule, {
     `<div className={cn({ "animate-in": true })} />`,
     `<div style={{ animation: prefersReduced ? "none" : "fade 200ms" }} />`,
     `<div className={cn(showToast && "animate-in", formState.isSubmitting && "animate-out", isVisible && "animate-in")} />`,
+    `<div className={cn(closeOnEscape && "animate-in", canExpand ? "animate-in" : "animate-out")} />`,
+    // data-state values that aren't open / closed.
+    `<TabsContent className="data-[state=active]:animate-in data-[state=active]:fade-in" />`,
+    `<div style={{ animation: open ? "shimmer 2s" : "pulse 1s", animationIterationCount: "infinite" }} />`,
     // Arbitrary looping animation.
     `<div className="data-[state=open]:animate-[spin_1s_linear_infinite]" />`,
     // StyleX conditions that aren't states.
@@ -76,6 +80,11 @@ ruleTester.run("prefer-transition", rule, {
         { messageId: "preferTransition", data: { found: "animate-out", trigger: "`sheetOpen`" } },
         { messageId: "preferTransition", data: { found: "animate-out", trigger: '`state === "closed"`' } },
       ],
+    },
+    {
+      // Tooltip states, and a name that only contains "infinite".
+      code: `<TooltipContent className="data-[state=delayed-open]:animate-in data-[state=open]:animate-[infinite-slide_200ms]" />`,
+      errors: [{ messageId: "preferTransition" }, { messageId: "preferTransition" }],
     },
     {
       // A reduced-motion guard around the state condition.

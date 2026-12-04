@@ -1,7 +1,8 @@
 import { defineRule, type ESTree, type Node } from "@oxlint/plugins";
 import { type ClassLiteral, type ClassOptions, classLoc, classVisitor, splitClasses } from "../utils/classes.ts";
 import { fileMatches } from "../utils/files.ts";
-import { isKeyframeClass, isStateCondition, runsKeyframesOnce, stateInSelector, stateVariant } from "../utils/keyframes.ts";
+import { type AnimationDeclaration, animationCascade } from "../utils/durations.ts";
+import { cascadeRunsOnce, isKeyframeClass, isStateCondition, namesKeyframes, stateInSelector, stateVariant } from "../utils/keyframes.ts";
 import { DEFAULT_STYLE_ATTRIBUTES, type StyleOptions, StyleResolver, propertyKey, staticStyleValue, toCamelCase } from "../utils/styles.ts";
 
 interface Options extends ClassOptions, StyleOptions {
@@ -103,12 +104,36 @@ export default defineRule({
       }
     });
 
-    /** A style value that runs keyframes once: not `none`, `undefined` or looping. Non-static values (StyleX keyframes) count. */
-    function runsOnce(node: ESTree.Node): boolean {
-      if (node.type === "Identifier" && node.name === "undefined") return false;
-      if (node.type === "Literal" && (node.value === null || typeof node.value === "boolean")) return false;
-      const value = staticStyleValue(node);
-      return value === null || runsKeyframesOnce(value);
+    /**
+     * Whether `leaf`, as the value of `property`, runs keyframes once: not `none` / `undefined`, and not looping
+     * once the object's `animationIterationCount` and shorthands are applied in order. Non-static values (StyleX keyframes) count.
+     */
+    function runsOnce(property: ESTree.ObjectProperty, leaf: ESTree.Node): boolean {
+      if (leaf.type === "Identifier" && leaf.name === "undefined") return false;
+      if (leaf.type === "Literal" && (leaf.value === null || typeof leaf.value === "boolean")) return false;
+      const value = staticStyleValue(leaf);
+      if (value !== null && !namesKeyframes(value)) return false;
+      const object = property.parent as ESTree.Node | undefined;
+      if (object?.type !== "ObjectExpression") return true;
+      const declarations: AnimationDeclaration[] = [];
+      for (const sibling of object.properties) {
+        const key = sibling.type === "Property" ? propertyKey(sibling) : null;
+        if (!key || sibling.type !== "Property") continue;
+        declarations.push({ property: toCamelCase(key), value: sibling === property ? value : staticValues(sibling.value as ESTree.Node) });
+      }
+      return cascadeRunsOnce(animationCascade(declarations));
+    }
+
+    /** A static value, or the static branches of a StyleX conditional value; `null` when unknown. */
+    function staticValues(node: ESTree.Node): string | string[] | null {
+      if (node.type !== "ObjectExpression") return staticStyleValue(node);
+      const values: string[] = [];
+      for (const entry of node.properties) {
+        const value = entry.type === "Property" ? staticStyleValue(entry.value as ESTree.Node) : null;
+        if (value === null) return null;
+        values.push(value);
+      }
+      return values;
     }
 
     /** Leaves of a conditional value: `open ? "in 300ms" : "out 300ms"`, `open && "in 300ms"`. */
@@ -117,18 +142,6 @@ export default defineRule({
       if (node.type === "LogicalExpression") return branches(node.right);
       if (node.type === "ParenthesizedExpression") return branches(node.expression);
       return [node];
-    }
-
-    /** `animationIterationCount: "infinite"` next to it. Before an `animation` shorthand it doesn't count: the shorthand resets it. */
-    function loopsInObject(property: ESTree.ObjectProperty, name: string): boolean {
-      const object = property.parent as ESTree.Node | undefined;
-      if (object?.type !== "ObjectExpression") return false;
-      const index = object.properties.indexOf(property);
-      return object.properties.some((sibling, siblingIndex) => {
-        if (sibling.type !== "Property" || toCamelCase(propertyKey(sibling) ?? "") !== "animationIterationCount") return false;
-        if (name === "animation" && siblingIndex < index) return false;
-        return staticStyleValue(sibling.value as ESTree.Node) === "infinite";
-      });
     }
 
     /** The first state test in a chain of conditionals: `reducedMotion ? "none" : open ? "in" : "out"` gives `open`. */
@@ -153,7 +166,6 @@ export default defineRule({
     }
 
     function checkAnimation(property: ESTree.ObjectProperty, name: string) {
-      if (loopsInObject(property, name)) return;
       const value = property.value as ESTree.Node;
       const found = (node: ESTree.Node) => `${name}: ${text(node, MAX_VALUE)}`;
 
@@ -163,20 +175,20 @@ export default defineRule({
           if (entry.type !== "Property") continue;
           const state = stateInSelector(propertyKey(entry) ?? "");
           const leaf = entry.value as ESTree.Node;
-          if (!state || !runsOnce(leaf)) continue;
+          if (!state || !runsOnce(property, leaf)) continue;
           context.report({ messageId: "preferTransition", data: { found: found(leaf), trigger: `\`${state}\`` }, node: leaf });
         }
         return;
       }
 
       if (value.type === "ConditionalExpression" || value.type === "LogicalExpression") {
-        if (!branches(value).some(runsOnce)) return;
+        if (!branches(value).some((leaf) => runsOnce(property, leaf))) return;
         const trigger = stateTestOf(value) ?? conditionOf(property);
         if (trigger) context.report({ messageId: "preferTransition", data: { found: found(value), trigger }, node: value });
         return;
       }
 
-      if (!runsOnce(value)) return;
+      if (!runsOnce(property, value)) return;
       // `style={open ? { animation: "in" } : { animation: "out" }}`, or a StyleX state key around it.
       const trigger = stateKeyAround(property) ?? conditionOf(property);
       if (trigger) context.report({ messageId: "preferTransition", data: { found: found(value), trigger }, node: value });

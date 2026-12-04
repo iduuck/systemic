@@ -24,15 +24,15 @@ Based on [this post by @maybepratikk](https://x.com/maybepratikk/status/21287616
 
 ## What is checked
 
-Keyframes that play on a state change: an open / closed / expanded state, or a condition in the code about one. A condition counts when it names a state (`open`, `closed`, `expanded`, `collapsed` and their `-ing` forms, also inside names like `isOpen`, `sheetOpen` or `state === "closed"`), so `reducedMotion ? "" : "animate-in"`, `isMobile ? … : …` or `showToast && …` isn't reported. Nested conditions are followed: `reducedMotion ? "none" : open ? "in" : "out"` is reported for `open`.
+Keyframes that play on a state change: an open / closed / expanded state, or a condition in the code about one. Other `data-state` values (`active`, `checked`, `loading`) aren't an open / closed state and aren't reported. A condition in the code counts when it names a state (`open`, `closed`, `expanded`, `collapsed` and their `-ing` forms, also inside names like `isOpen`, `sheetOpen` or `state === "closed"`), so `reducedMotion ? "" : "animate-in"`, `isMobile ? … : …`, `showToast && …` or `closeOnEscape && …` isn't reported. Nested conditions are followed: `reducedMotion ? "none" : open ? "in" : "out"` is reported for `open`.
 
-- **Tailwind:** `animate-*` (`animate-in`, `animate-out`, `animate-accordion-down`, `animate-[…]`, `animate-(…)`) with a state variant (`data-[state=…]:`, `data-open:`, `data-closed:`, `data-[open]:`, `aria-expanded:`, `open:`, also behind `group-` / `peer-`), or picked by a state condition (`open ? "animate-in" : "animate-out"`, `cn(isExpanded && "animate-in")`, `cn({ "animate-in": sheetOpen })`), also through variables.
+- **Tailwind:** `animate-*` (`animate-in`, `animate-out`, `animate-accordion-down`, `animate-[…]`, `animate-(…)`) with a state variant (`data-[state=open]:` / `closed` / `delayed-open` …, `data-open:`, `data-closed:`, `data-[open]:`, `aria-expanded:`, `open:`, also behind `group-` / `peer-`), or picked by a state condition (`open ? "animate-in" : "animate-out"`, `cn(isExpanded && "animate-in")`, `cn({ "animate-in": sheetOpen })`), also through variables.
 - **Inline styles / StyleX:** `animation` / `animationName` picked by a state condition (`animation: open ? "in 300ms" : "out 300ms"`, `style={open ? { … } : { … }}`), or under a state condition in StyleX (`":where([data-state=closed])": slideOut`).
 
 Not reported:
 
 - Keyframes without a state (`animate-in fade-in` on an element that mounts): they play once, nothing interrupts them.
-- Looping animations: `animate-spin`, `animate-ping`, `animate-pulse`, `animate-bounce`, `infinite` (also in `animate-[…]`), and `animate-none` / `animation: none`.
+- Looping animations: `animate-spin`, `animate-ping`, `animate-pulse`, `animate-bounce`, `infinite` (also in `animate-[…]`), and `animate-none` / `animation: none`. Loops are read like in `animation-duration`: the `animation-iteration-count` and shorthands that win in the style object or rule, per animation, so `drawer-in 500ms, shimmer 2s infinite` is still reported for `drawer-in`.
 - Motion (`animate`, `variants`): it already animates from the current value when the target changes.
 
 A one-off effect on a state change that doesn't move between an open and a closed position (a nudge or shake when something expands) is fine as keyframes: disable the rule on that line.
@@ -49,6 +49,6 @@ Radix waits for an exit animation before it unmounts closed content, but not for
 
 ## Stylelint
 
-For `.css` / `.scss` files (see [Stylelint](../styling.md#stylelint)): `animation` / `animation-name` in a rule whose selector has a state (`[data-state="open"]`, `[data-open]`, `[aria-expanded="true"]`, `[open]`, `:popover-open`, `.is-open`, `.open`, `.expanded`), and `@apply animate-*` with a state variant or in such a rule. Looping animations and `none` are skipped. Severity `warning`, no autofix.
+For `.css` / `.scss` files (see [Stylelint](../styling.md#stylelint)): `animation` / `animation-name` in a rule whose selector (or an enclosing one, also across `@media`) has a state (`[data-state="open"]` / `closed` …, `[data-open]`, `[aria-expanded="true"]`, `[open]`, `:popover-open`, `.is-open`, `.open`, `.expanded`), and `@apply animate-*` with a state variant or in such a rule. Looping animations and `none` are skipped. Severity `warning`, no autofix.
 
 See [Styling](../styling.md) for how classes, inline styles, StyleX and stylesheets are read.

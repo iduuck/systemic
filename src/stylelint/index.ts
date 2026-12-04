@@ -43,7 +43,7 @@ import {
   isInteractiveName,
   slopStep,
 } from "../utils/hit-slop.ts";
-import { isKeyframeClass, runsKeyframesOnce, stateInSelector, stateVariant } from "../utils/keyframes.ts";
+import { cascadeRunsOnce, isKeyframeClass, namesKeyframes, stateInSelector, stateVariant } from "../utils/keyframes.ts";
 
 /**
  * Stylelint counterparts of the Oxlint rules, for `.css` / `.scss` files that Oxlint can't lint.
@@ -857,18 +857,11 @@ function stateOfSelector(node: { parent?: unknown }): string | null {
 const preferTransition: Rule = (primary) => (root, result) => {
   if (!validateOptions(result, PREFER_TRANSITION, { actual: primary })) return;
   root.walkDecls(/^animation(-name)?$/, (decl) => {
-    if (!runsKeyframesOnce(decl.value)) return;
-    // An `animation` shorthand resets an iteration count declared before it.
-    const siblings = (decl.parent as CssRule | undefined)?.nodes ?? [];
-    const index = siblings.indexOf(decl);
-    const loops = siblings.some(
-      (sibling, siblingIndex) =>
-        sibling.type === "decl" &&
-        sibling.prop === "animation-iteration-count" &&
-        /\binfinite\b/.test(sibling.value) &&
-        (decl.prop !== "animation" || siblingIndex > index),
-    );
-    if (loops) return;
+    if (!namesKeyframes(decl.value)) return;
+    // Loops from the rule's winning `animation-iteration-count` / shorthands, as animation-duration reads them.
+    const declarations = (decl.parent?.nodes ?? []).filter((node): node is Declaration => node.type === "decl");
+    const cascade = animationCascade(declarations.map((node) => ({ property: node.prop, value: node.value, important: node.important })));
+    if (!cascadeRunsOnce(cascade)) return;
     const trigger = stateOfSelector(decl);
     if (!trigger) return;
     report({ ruleName: PREFER_TRANSITION, result, node: decl, message: transitionMessages.rejected(`${decl.prop}: ${decl.value}`, trigger) });
