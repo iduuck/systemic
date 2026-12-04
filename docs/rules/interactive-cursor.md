@@ -61,5 +61,5 @@ Not in the Stylelint preset: a stylesheet can't see a global reset in another fi
 | Option | Default |
 | --- | --- |
 | `cursor` | `"pointer"`, or `"default"` |
-| `ignore` | `[]`: files to skip (Oxlint) |
+| `ignore` | `[]`: file globs relative to the nearest `package.json` (Oxlint only); see [monorepos](https://systomic.dev/configuration#ignoring-files) |
 | `attributes`, `callees`, `styleAttributes` | see [styling](../styling.md) |

@@ -48,6 +48,8 @@ The design system itself has to define raw values somewhere. Exclude it with `ig
 "systomic/no-hardcoded-values": ["warn", { "ignore": ["src/design-system/**"], "allow": ["h-[1px]"] }]
 ```
 
+`ignore` globs are relative to the nearest `package.json`, so in a monorepo `src/design-system/**` matches in every package. To exclude a folder in one package only, set the option in an Oxlint `overrides` entry for that package (see [Configuration](https://systomic.dev/configuration#ignoring-files)).
+
 | Option | Default |
 | --- | --- |
 | `spacing` | `4` (px per spacing step) |
@@ -56,7 +58,7 @@ The design system itself has to define raw values somewhere. Exclude it with `ig
 | `extendTailwind` | `true`; `false` drops Tailwind's radius and font size scales and uses only `radii` and `fontSizes` |
 | `lengths` / `colors` | `true` |
 | `allow` | `[]`: classes or values, `*` wildcards |
-| `ignore` | `[]`: file globs relative to the package root |
+| `ignore` | `[]`: file globs relative to the nearest `package.json`; see [monorepos](https://systomic.dev/configuration#ignoring-files) |
 | `attributes`, `callees`, `styleAttributes` | see [styling](../styling.md) |
 
 Inspired by `no-raw-values` from [Outtrue](https://jakub.kr/outtrue) by Jakub Krehel.

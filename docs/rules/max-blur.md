@@ -30,5 +30,5 @@ In CSS (Stylelint): `filter`, `backdrop-filter`, `-webkit-backdrop-filter` and `
 | --- | --- |
 | `limits` | `{ filter: 20, backdrop: 20 }`: max radius in px |
 | `blurs` | Tailwind's scale (`xs` 4, `sm` 8, `md` 12, `lg` 16, `xl` 24, `2xl` 40, `3xl` 64); merged, e.g. `{ "glass": 18 }` |
-| `ignore` | `[]`: files to skip (Oxlint) |
+| `ignore` | `[]`: file globs relative to the nearest `package.json` (Oxlint only); see [monorepos](https://systomic.dev/configuration#ignoring-files) |
 | `attributes`, `callees` | see [styling](../styling.md) |

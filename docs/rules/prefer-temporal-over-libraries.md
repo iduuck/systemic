@@ -21,4 +21,4 @@ Default libraries: `moment`, `moment-timezone`, `dayjs`, `date-fns`, `date-fns-t
 | --- | --- |
 | `libraries` | the list above (replaces it; `*` globs) |
 | `allow` | `[]`: libraries to keep for now |
-| `ignore` | `[]` (globs relative to the package root) |
+| `ignore` | `[]`: file globs relative to the nearest `package.json`; see [monorepos](https://systomic.dev/configuration#ignoring-files) |

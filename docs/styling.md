@@ -12,7 +12,14 @@ Every rule that looks at styles checks all the ways to write them:
 
 [`animated-icon-swap`](rules/animated-icon-swap.md) and [`no-conditional-overlay`](rules/no-conditional-overlay.md) don't depend on styling.
 
-Shared options: `attributes` (class attributes), `callees` (class helpers), `styleAttributes` (default `["style", "xstyle"]`).
+Class and style options: `attributes` (class attributes, default `["className", "class"]`), `callees` (class helpers, default `cn`, `clsx`, `cx`, `classnames`, `twMerge`, `twJoin`, `cva`, `tv`) and `styleAttributes` (default `["style", "xstyle"]`). These are **rule options, not settings**: `settings.systomic` doesn't read them, so pass them to each rule that should use them. Rules that don't read class strings reject them. See [Configuration](https://systomic.dev/configuration#class-and-style-options) for the list.
+
+```jsonc
+"rules": {
+  "systomic/focus-visible": ["error", { "callees": ["cn", "cva", "sx"] }],
+  "systomic/no-hardcoded-values": ["warn", { "callees": ["cn", "cva", "sx"] }]
+}
+```
 
 ## Class strings behind references
 

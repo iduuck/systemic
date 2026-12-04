@@ -73,5 +73,5 @@ A stateless rule for a class that names a control (`.icon-button`, `.tab-trigger
 
 | Option | Default |
 | --- | --- |
-| `ignore` | `[]`: files to skip (Oxlint) |
+| `ignore` | `[]`: file globs relative to the nearest `package.json` (Oxlint only); see [monorepos](https://systomic.dev/configuration#ignoring-files) |
 | `attributes`, `callees`, `styleAttributes` | see [styling](../styling.md) |

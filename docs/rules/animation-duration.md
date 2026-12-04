@@ -47,7 +47,7 @@ A suggestion shortens the value to the limit (`duration-300`, `duration: 0.3`, `
 | --- | --- |
 | `limits` | `{ press: 160, tooltip: 200, dropdown: 250, default: 300, toast: 400, modal: 500 }`, merged |
 | `components` | `{}`: names → category, e.g. `{ "CommandPalette": "modal" }` |
-| `ignore` | `[]`: file globs relative to the package root (marketing pages, onboarding) |
+| `ignore` | `[]`: file globs relative to the nearest `package.json` (marketing pages, onboarding); see [monorepos](https://systomic.dev/configuration#ignoring-files) |
 | `attributes`, `callees`, `styleAttributes` | see [styling](../styling.md) |
 
 Stylelint takes `limits` too: `"systomic/animation-duration": [true, { limits: { default: 250 } }]`.

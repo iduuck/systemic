@@ -46,6 +46,6 @@ With `source`, the global `Temporal` is reported and the autofix adds the import
 | --- | --- |
 | `source` | unset: the global `Temporal` is fine |
 | `allowDateNow` | `true` |
-| `ignore` | `[]` (globs relative to the package root) |
+| `ignore` | `[]`: file globs relative to the nearest `package.json`; see [monorepos](https://systomic.dev/configuration#ignoring-files) |
 
 See also [`prefer-temporal-over-libraries`](prefer-temporal-over-libraries.md).
