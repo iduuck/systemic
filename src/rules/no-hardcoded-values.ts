@@ -8,10 +8,12 @@ import { DEFAULT_STYLE_ATTRIBUTES, type StyleOptions, StyleResolver, propertyKey
 interface Options extends ClassOptions, StyleOptions {
   /** px per spacing step (`p-1`). Default `4` (Tailwind's `--spacing: 0.25rem`). */
   spacing?: number;
-  /** Radius scale, merged over Tailwind's (`{ "card": 14 }` → `rounded-card`). */
+  /** Radius scale, merged over Tailwind's (`{ "card": 14 }` → `rounded-card`). Its names win over Tailwind's for the same value. */
   radii?: Record<string, number>;
-  /** Font size scale, merged over Tailwind's. */
+  /** Font size scale, merged over Tailwind's. Its names win over Tailwind's for the same value. */
   fontSizes?: Record<string, number>;
+  /** Merge `radii` and `fontSizes` over Tailwind's scales. `false` uses only the configured ones. Default `true`. */
+  extendTailwind?: boolean;
   /** Report lengths. Default `true`. */
   lengths?: boolean;
   /** Report colors. Default `true`. */
@@ -80,6 +82,13 @@ function globToRegExp(glob: string): RegExp {
 
 const stepName = (steps: number) => String(steps);
 
+/** Scale entries for value lookup: configured names first, so they win over Tailwind's names for the same value. */
+function scaleEntries(tailwind: Record<string, number>, custom: Record<string, number> = {}, extend = true): [string, number][] {
+  const own = Object.entries(custom);
+  if (!extend) return own;
+  return [...own, ...Object.entries(tailwind).filter(([name]) => !Object.hasOwn(custom, name))];
+}
+
 export default defineRule({
   meta: {
     type: "suggestion",
@@ -100,6 +109,7 @@ export default defineRule({
           spacing: { type: "number" },
           radii: { type: "object", additionalProperties: { type: "number" } },
           fontSizes: { type: "object", additionalProperties: { type: "number" } },
+          extendTailwind: { type: "boolean" },
           lengths: { type: "boolean" },
           colors: { type: "boolean" },
           allow: { type: "array", items: { type: "string" } },
@@ -116,8 +126,9 @@ export default defineRule({
     const options = (context.options[0] ?? {}) as Options;
     if (fileMatches(context, options.ignore)) return {};
     const spacing = options.spacing ?? 4;
-    const radii = { ...TAILWIND_RADII, ...options.radii };
-    const fontSizes = { ...TAILWIND_FONT_SIZES, ...options.fontSizes };
+    const extendTailwind = options.extendTailwind ?? true;
+    const radii = scaleEntries(TAILWIND_RADII, options.radii, extendTailwind);
+    const fontSizes = scaleEntries(TAILWIND_FONT_SIZES, options.fontSizes, extendTailwind);
     const checkLengths = options.lengths ?? true;
     const checkColors = options.colors ?? true;
     const allow = (options.allow ?? []).map(globToRegExp);
@@ -142,11 +153,13 @@ export default defineRule({
         return { replacement: build(utility, false) as string, scale: "width" };
       }
       if (RADIUS.test(prefix) && !negative) {
-        const name = Object.entries(radii).find(([, value]) => value === size)?.[0];
-        return name ? { replacement: build(`${prefix}-${name}`, false) as string, scale: "radius" } : null;
+        const name = radii.find(([, value]) => value === size)?.[0];
+        // `DEFAULT` is the bare utility (`rounded`, `rounded-t`).
+        const utility = name === "DEFAULT" ? prefix : `${prefix}-${name}`;
+        return name ? { replacement: build(utility, false) as string, scale: "radius" } : null;
       }
       if (prefix === "text" && !negative) {
-        const name = Object.entries(fontSizes).find(([, value]) => value === size)?.[0];
+        const name = fontSizes.find(([name, value]) => value === size && name !== "DEFAULT")?.[0];
         return name ? { replacement: build(`text-${name}`, false) as string, scale: "font size" } : null;
       }
       return null;

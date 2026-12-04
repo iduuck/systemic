@@ -51,6 +51,38 @@ ruleTester.run("no-hardcoded-values", rule, {
       output: `<div className="p-2 rounded-card" />`,
       errors: [{ messageId: "lengthOnScale" }, { messageId: "lengthOnScale" }],
     },
+    // Custom names win over Tailwind's names for the same value.
+    {
+      code: `<div className="rounded-[4px] rounded-t-[8px] text-[14px] text-[16px]" />`,
+      options: [{ radii: { "1": 4, control: 8 }, fontSizes: { "14-regular": 14, "16-regular": 16 } }],
+      output: `<div className="rounded-1 rounded-t-control text-14-regular text-16-regular" />`,
+      errors: [
+        { messageId: "lengthOnScale", data: { found: "rounded-[4px]", px: "4", replacement: "rounded-1", scale: "radius" } },
+        { messageId: "lengthOnScale", data: { found: "rounded-t-[8px]", px: "8", replacement: "rounded-t-control", scale: "radius" } },
+        { messageId: "lengthOnScale", data: { found: "text-[14px]", px: "14", replacement: "text-14-regular", scale: "font size" } },
+        { messageId: "lengthOnScale", data: { found: "text-[16px]", px: "16", replacement: "text-16-regular", scale: "font size" } },
+      ],
+    },
+    // A Tailwind name redefined to another value no longer matches its old value.
+    {
+      code: `<div className="rounded-[4px] rounded-[5px]" />`,
+      options: [{ radii: { sm: 5 } }],
+      output: `<div className="rounded-[4px] rounded-sm" />`,
+      errors: [{ messageId: "length", data: { found: "rounded-[4px]" } }, { messageId: "lengthOnScale" }],
+    },
+    // `extendTailwind: false`: only the configured scales count; `DEFAULT` is the bare `rounded`.
+    {
+      code: `<div className="rounded-[6px] rounded-t-[8px] rounded-[14px] text-[14px] text-[15px]" />`,
+      options: [{ extendTailwind: false, radii: { DEFAULT: 8, card: 14 }, fontSizes: { body: 15 } }],
+      output: `<div className="rounded-[6px] rounded-t rounded-card text-[14px] text-body" />`,
+      errors: [
+        { messageId: "length", data: { found: "rounded-[6px]" } },
+        { messageId: "lengthOnScale", data: { found: "rounded-t-[8px]", px: "8", replacement: "rounded-t", scale: "radius" } },
+        { messageId: "lengthOnScale" },
+        { messageId: "length", data: { found: "text-[14px]" } },
+        { messageId: "lengthOnScale" },
+      ],
+    },
     // Off the scale: no fix.
     {
       code: `<div className="p-[13px] rounded-[10px] text-[13px] w-[calc(100%-12px)] [height:52px]" />`,
