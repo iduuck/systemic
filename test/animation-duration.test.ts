@@ -67,6 +67,9 @@ ruleTester.run("animation-duration", rule, {
     // A trigger inside a dialog gets the dialog's limit.
     `<Dialog open><div><Menu><MenuButton className="duration-400" /></Menu></div></Dialog>`,
     `<Dialog.Root open><Menu.Root><Menu.Trigger className="duration-400" /></Menu.Root></Dialog.Root>`,
+    `<Select.Root><Select.Control><Select.Trigger className="duration-300" /></Select.Control></Select.Root>`,
+    `<NavigationMenuItem><NavigationMenuTrigger className="duration-300" /></NavigationMenuItem>`,
+    `<DropdownMenuContent><Popover><PopoverTrigger className="duration-250" /></Popover></DropdownMenuContent>`,
     `<Dialog.Root open><AlertDialog.Root><AlertDialog.Trigger className="duration-400" /></AlertDialog.Root></Dialog.Root>`,
     `<Dialog open><SettingsMenu><MenuTrigger className="duration-400" /></SettingsMenu></Dialog>`,
     { code: `<DialogContent><Select classNames={{ trigger: "duration-400" }} /></DialogContent>`, options: [{ attributes: ["className", "classNames"] }] },

@@ -229,6 +229,8 @@ export default defineRule({
             rooted.add(step.category);
             continue;
           }
+          // Other parts of the trigger's own overlay around it (`Select.Control`, `Popover.Anchor`, `NavigationMenuItem`) are not its content.
+          if (part === null && ofKind(step.category) && !OVERLAY_CONTENT.test(kebabName(step.name!))) continue;
         } else if (ofKind(step.category) || rooted.has(step.category) || triggerKind(step) !== null) continue;
         return step.category;
       }
