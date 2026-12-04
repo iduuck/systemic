@@ -27,6 +27,8 @@ export interface CssDeclaration {
   fromModule?: boolean;
   /** The PostCSS node, for reporting from Stylelint. */
   node?: Declaration;
+  /** Position among the element's declarations and `@apply`'d utilities, in cascade order (`ElementCss`). */
+  order?: number;
 }
 
 export interface SheetRule {
@@ -35,6 +37,8 @@ export interface SheetRule {
   declarations: CssDeclaration[];
   /** Utilities from `@apply`. */
   applied: string[];
+  /** Index of each `applied` utility's `@apply` among the rule's children, to order it against `declarations`. */
+  appliedAt: number[];
   /** The `@apply` at-rules, for reporting from Stylelint. */
   applyNodes: AtRule[];
   line: number;
@@ -86,8 +90,8 @@ export function insideConditionalAtRule(node: ChildNode): boolean {
 function sheetRule(node: Rule | AtRule, selector: string, file: string): SheetRule {
   const conditional = insideConditionalAtRule(node);
   const line = node.source?.start?.line ?? 0;
-  const entry: SheetRule = { selector, conditional, declarations: [], applied: [], applyNodes: [], line, node };
-  for (const child of node.nodes ?? []) {
+  const entry: SheetRule = { selector, conditional, declarations: [], applied: [], appliedAt: [], applyNodes: [], line, node };
+  for (const [index, child] of (node.nodes ?? []).entries()) {
     if (child.type === "decl") {
       entry.declarations.push({
         prop: toCamelCase(child.prop),
@@ -97,9 +101,12 @@ function sheetRule(node: Rule | AtRule, selector: string, file: string): SheetRu
         file,
         line: child.source?.start?.line ?? line,
         node: child,
+        order: index,
       });
     } else if (child.type === "atrule" && child.name === "apply") {
-      entry.applied.push(...child.params.split(/\s+/).filter(Boolean));
+      const utilities = child.params.split(/\s+/).filter(Boolean);
+      entry.applied.push(...utilities);
+      entry.appliedAt.push(...utilities.map(() => index));
       entry.applyNodes.push(child);
     }
   }
@@ -177,20 +184,22 @@ function cssEscape(name: string): string {
 }
 
 /**
- * What a selector styles for a class: the element itself (`.knob` → `"base"`), its pseudo-element
- * (`.knob::after` → `"after"`), or something else, like a state or a descendant (`null`).
+ * What a selector styles for a class, for each part of a selector list: the element itself (`.knob` → `"base"`)
+ * or its pseudo-element (`.knob::after` → `"after"`). Parts that style something else, like a state or a
+ * descendant, are left out, so `.knob::after, .knob::before` → `["after", "before"]` and `.knob:hover` → `[]`.
  */
-export function classTarget(selector: string, className: string): "base" | "after" | "before" | null {
+export function classTargets(selector: string, className: string): ("base" | "after" | "before")[] {
   const name = `.${cssEscape(className)}`;
+  const targets = new Set<"base" | "after" | "before">();
   for (const part of selector.split(",")) {
     const trimmed = part.trim();
-    if (trimmed === name) return "base";
-    if (trimmed.startsWith(name)) {
+    if (trimmed === name) targets.add("base");
+    else if (trimmed.startsWith(name)) {
       const pseudo = /^::?(after|before)$/.exec(trimmed.slice(name.length))?.[1];
-      if (pseudo) return pseudo as "after" | "before";
+      if (pseudo) targets.add(pseudo as "after" | "before");
     }
   }
-  return null;
+  return [...targets];
 }
 
 /** What the stylesheets say about an element. */
@@ -198,8 +207,11 @@ export interface ElementCss {
   declarations: CssDeclaration[];
   /** `@apply`'d utilities, parsed like classes in JSX. */
   applied: ClassToken[];
-  /** Same, with the class they were applied in, the rule's selector and whether it sits in `@media` etc. */
-  appliedFrom: { token: ClassToken; className: string; fromModule: boolean; selector: string; conditional: boolean }[];
+  /**
+   * Same, with the class they were applied in, the rule's selector, whether it sits in `@media` etc., and the
+   * position among `declarations` (`order`), so `@apply` and later declarations can be replayed in cascade order.
+   */
+  appliedFrom: { token: ClassToken; className: string; fromModule: boolean; selector: string; conditional: boolean; order: number }[];
   selectors: string[];
   /** Declarations of `@keyframes` used by `animation` / `animation-name` on the element. */
   keyframes: CssDeclaration[];
@@ -313,6 +325,8 @@ export class CssLookup {
 
     const animationNames = new Set<string>();
     const sheets = new Set<Sheet>();
+    /** Running offset: each rule's children follow the previous rule's. */
+    let offset = 0;
     for (const { file, name, fromModule } of lookups) {
       const sheet = loadSheet(file);
       if (!sheet) continue;
@@ -330,16 +344,19 @@ export class CssLookup {
             conditional: declaration.conditional || conditional,
             className: name,
             fromModule,
+            order: offset + (declaration.order ?? 0),
           });
           if (declaration.prop === "animationName" || declaration.prop === "animation") {
             for (const word of declaration.value.split(/[\s,]+/)) animationNames.add(word);
           }
         }
-        for (const utility of rule.applied) {
+        for (const [index, utility] of rule.applied.entries()) {
           const token = splitClasses(utility)[0] as ClassToken;
           result.applied.push(token);
-          result.appliedFrom.push({ token, className: name, fromModule, selector: rule.selector, conditional: rule.conditional });
+          const order = offset + (rule.appliedAt[index] ?? 0);
+          result.appliedFrom.push({ token, className: name, fromModule, selector: rule.selector, conditional: rule.conditional, order });
         }
+        offset += (rule.node.nodes?.length ?? 0) + 1;
       }
     }
     for (const sheet of sheets) {

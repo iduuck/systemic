@@ -50,7 +50,7 @@ A design system often wraps the pseudo-element in one utility:
 <button className="size-4 touch-hitbox" />                                 // 16px visible, 32px to hit
 ```
 
-When the stylesheet that defines it is imported by the file or listed in `settings.systomic.stylesheets` (see [styling](../styling.md#stylesheets)), the rule reads the utility: its `::after` / `::before` declarations and `@apply`'d utilities count like `after:` classes, and its `position` positions the element. Plain classes (`.tap-target::after { … }`) work the same way. Rules inside `@media` and other states don't count.
+When the stylesheet that defines it is imported by the file or listed in `settings.systomic.stylesheets` (see [styling](../styling.md#stylesheets)), the rule reads the utility: its `::after` / `::before` declarations and `@apply`'d utilities count like `after:` classes, and its `position` positions the element. Plain classes (`.tap-target::after { … }`) work the same way. Declarations and `@apply` count in source order, and a selector list (`.hit::after, .hit::before`) counts for each pseudo-element. Rules inside `@media` and other states don't count. In classes, StyleX and stylesheets alike, a pseudo-element with `pointer-events: none` (`after:pointer-events-none`) is decoration and doesn't count as a hit area.
 
 When the stylesheet isn't available to the linter, name the classes and how many px they add on each side:
 

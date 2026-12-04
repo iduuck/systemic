@@ -73,6 +73,7 @@ ruleTester.run("component-overrides (stylesheets)", componentOverrides, {
 
 const hitArea = { systomic: { stylesheets: ["src/styles/hit-area.css"] } };
 const tapTarget = `import "./tap-target.css";\n`;
+const hitCases = `import "./hit-cases.css";\n`;
 
 ruleTester.run("hit-slop (stylesheets)", hitSlop, {
   valid: [
@@ -85,6 +86,8 @@ ruleTester.run("hit-slop (stylesheets)", hitSlop, {
     { filename, code: tapTarget + `<button className="size-4 tap" />`, options: [{ hitAreaClasses: { "touch-hitbox": 4 } }] },
     // Sizes from stylesheets are left to Stylelint.
     { filename, code: tapTarget + `<button className="tiny-target" />` },
+    // A grouped selector applies to each pseudo-element: `::before` keeps 12 + 2 × 6 = 24.
+    { filename, code: hitCases + `<button className="size-3 grouped-hit" />` },
   ],
   invalid: [
     // The stylesheet isn't configured or imported.
@@ -105,6 +108,10 @@ ruleTester.run("hit-slop (stylesheets)", hitSlop, {
       settings: hitArea,
       errors: [{ messageId: "notPositioned", suggestions: [{ messageId: "add", data: { replacement: "relative" }, output: `<button className="size-3 hitbox-loose relative" />` }] }],
     },
+    // `pointer-events: none`: decoration, it doesn't catch clicks.
+    { filename, code: hitCases + `<button className="size-4 decorated-hit" />`, errors: [{ messageId: "missing" }] },
+    // `inset: 0` after `@apply -inset-2` wins.
+    { filename, code: hitCases + `<button className="size-4 reset-hit" />`, errors: [{ messageId: "tooSmall" }] },
     // Only inside `@media`: not the base style.
     { filename, code: `<button className="relative size-4 touch-only-hitbox" />`, settings: hitArea, errors: [{ messageId: "missing" }] },
   ],

@@ -1,6 +1,6 @@
 import { defineRule, type ESTree, type Fixer, type Node } from "@oxlint/plugins";
 import { type ClassOptions, DEFAULT_ATTRIBUTES, DEFAULT_CALLEES, classLiteralsOfAttribute, splitClasses } from "../utils/classes.ts";
-import { CssLookup, classTarget, insideConditionalAtRule } from "../utils/css.ts";
+import { CssLookup, classTargets, insideConditionalAtRule } from "../utils/css.ts";
 import { fileMatches } from "../utils/files.ts";
 import {
   DEFAULT_MIN_SIZE,
@@ -119,17 +119,36 @@ export default defineRule({
     function applyStylesheets(target: Target, element: ESTree.JSXOpeningElement) {
       if (css.isEmpty) return;
       const sheet = css.ofElement(element, attributes, callees);
+      // Declarations and `@apply` in source order, so a later one overrides an earlier one, as in the cascade.
+      const steps: { order: number; apply: () => void }[] = [];
       for (const declaration of sheet.declarations) {
-        if (!declaration.className || (declaration.node && insideConditionalAtRule(declaration.node))) continue;
-        const where = classTarget(declaration.selector, declaration.className);
-        if (where === "base" && declaration.prop === "position") applyDeclaration(target, "position", declaration.value);
-        else if (where === "after" || where === "before") applyDeclaration(target, declaration.prop, declaration.value, where);
+        const { className } = declaration;
+        if (!className || (declaration.node && insideConditionalAtRule(declaration.node))) continue;
+        steps.push({
+          order: declaration.order ?? 0,
+          apply: () => {
+            for (const where of classTargets(declaration.selector, className)) {
+              if (where === "base") {
+                if (declaration.prop === "position") applyDeclaration(target, "position", declaration.value);
+              } else applyDeclaration(target, declaration.prop, declaration.value, where);
+            }
+          },
+        });
       }
-      for (const { token, className, selector, conditional } of sheet.appliedFrom) {
-        const where = conditional ? null : classTarget(selector, className);
-        if (where === "base" && (token.variants.length > 0 || !/^(size|w|h)-/.test(token.utility))) applyClasses(target, [token], spacing, hitAreaClasses);
-        else if (where === "after" || where === "before") applyClasses(target, [{ ...token, variants: [where, ...token.variants] }], spacing);
+      for (const { token, className, selector, conditional, order } of sheet.appliedFrom) {
+        if (conditional) continue;
+        steps.push({
+          order,
+          apply: () => {
+            for (const where of classTargets(selector, className)) {
+              if (where === "base") {
+                if (token.variants.length > 0 || !/^(size|w|h)-/.test(token.utility)) applyClasses(target, [token], spacing, hitAreaClasses);
+              } else applyClasses(target, [{ ...token, variants: [where, ...token.variants] }], spacing);
+            }
+          },
+        });
       }
+      for (const step of steps.sort((a, b) => a.order - b.order)) step.apply();
     }
 
     function isInteractive(element: ESTree.JSXOpeningElement): boolean {

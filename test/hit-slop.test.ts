@@ -92,6 +92,12 @@ ruleTester.run("hit-slop", rule, {
       code: stylex + `const styles = stylex.create({ knob: { width: 12, height: 12 } });\n<button {...stylex.props(styles.knob)} />`,
       errors: [{ messageId: "missing", data: { name: "button", size: "12×12px", min: "24", replacement: `"::after": { content: "''", position: "absolute", inset: -6 }` } }],
     },
+    // `pointer-events-none` on the pseudo-element: it can't catch clicks.
+    { code: `<button className="relative size-4 after:absolute after:-inset-2 after:pointer-events-none" />`, errors: [{ messageId: "missing" }] },
+    {
+      code: stylex + `const styles = stylex.create({ knob: { position: "relative", width: 12, height: 12, "::after": { content: "''", position: "absolute", inset: -6, pointerEvents: "none" } } });\n<button {...stylex.props(styles.knob)} />`,
+      errors: [{ messageId: "missing" }],
+    },
     // Custom hit area utilities: unknown, too small, or behind a variant.
     { code: `<button className="size-4 touch-hitbox" />`, errors: [{ messageId: "missing" }] },
     {

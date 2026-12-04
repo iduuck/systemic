@@ -29,6 +29,8 @@ export interface Pseudo {
   /** Any class / declaration targets it, so the other pseudo-element is the one to use for a fix. */
   used: boolean;
   absolute: boolean;
+  /** `pointer-events: none`: decoration that can't catch the pointer. */
+  passThrough: boolean;
   /** Signed px: `-inset-2` → -8. */
   top: number | null;
   right: number | null;
@@ -46,7 +48,7 @@ export interface Target {
   pseudos: Record<PseudoName, Pseudo>;
 }
 
-const emptyPseudo = (): Pseudo => ({ used: false, absolute: false, top: null, right: null, bottom: null, left: null, width: null, height: null, source: [] });
+const emptyPseudo = (): Pseudo => ({ used: false, absolute: false, passThrough: false, top: null, right: null, bottom: null, left: null, width: null, height: null, source: [] });
 
 export const emptyTarget = (): Target => ({ width: null, height: null, positioned: false, pseudos: { after: emptyPseudo(), before: emptyPseudo() } });
 
@@ -113,6 +115,11 @@ export function applyClasses(target: Target, tokens: ClassToken[], spacing: numb
       pseudo.source.push(token.raw);
       continue;
     }
+    if (token.utility === "pointer-events-none" || token.utility === "pointer-events-auto") {
+      pseudo.passThrough = token.utility === "pointer-events-none";
+      pseudo.source.push(token.raw);
+      continue;
+    }
     if (sized) {
       const px = spacingValue(token, sized[2] as string, spacing);
       if (sized[1] !== "h") pseudo.width = px;
@@ -146,6 +153,9 @@ export function applyDeclaration(target: Target, property: string, value: string
   switch (property) {
     case "position":
       if (/^(absolute|fixed)$/.test(String(value).trim())) element.absolute = true;
+      break;
+    case "pointerEvents":
+      element.passThrough = String(value).trim() === "none";
       break;
     case "width":
     case "inlineSize":
@@ -204,7 +214,7 @@ export function hitArea(target: Target, minSize: number): HitArea | null {
   let best: HitArea = { size, width: width ?? minSize, height: height ?? minSize, pseudo: null };
   for (const name of ["after", "before"] as const) {
     const pseudo = target.pseudos[name];
-    if (!pseudo.absolute) continue;
+    if (!pseudo.absolute || pseudo.passThrough) continue;
     const grow = (a: number | null, b: number | null) => -(a ?? 0) - (b ?? 0);
     const areaWidth = Math.max(pseudo.width ?? 0, (width ?? minSize) + grow(pseudo.left, pseudo.right));
     const areaHeight = Math.max(pseudo.height ?? 0, (height ?? minSize) + grow(pseudo.top, pseudo.bottom));
