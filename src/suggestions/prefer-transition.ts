@@ -119,13 +119,26 @@ export default defineRule({
       return [node];
     }
 
-    function loopsInObject(property: ESTree.ObjectProperty): boolean {
+    /** `animationIterationCount: "infinite"` next to it. Before an `animation` shorthand it doesn't count: the shorthand resets it. */
+    function loopsInObject(property: ESTree.ObjectProperty, name: string): boolean {
       const object = property.parent as ESTree.Node | undefined;
       if (object?.type !== "ObjectExpression") return false;
-      return object.properties.some((sibling) => {
+      const index = object.properties.indexOf(property);
+      return object.properties.some((sibling, siblingIndex) => {
         if (sibling.type !== "Property" || toCamelCase(propertyKey(sibling) ?? "") !== "animationIterationCount") return false;
+        if (name === "animation" && siblingIndex < index) return false;
         return staticStyleValue(sibling.value as ESTree.Node) === "infinite";
       });
+    }
+
+    /** The first state test in a chain of conditionals: `reducedMotion ? "none" : open ? "in" : "out"` gives `open`. */
+    function stateTestOf(node: ESTree.Node): string | null {
+      if (node.type === "ParenthesizedExpression") return stateTestOf(node.expression);
+      if (node.type === "ConditionalExpression") {
+        return stateCondition(node.test) ?? stateTestOf(node.consequent) ?? stateTestOf(node.alternate);
+      }
+      if (node.type === "LogicalExpression") return stateCondition(node.left) ?? stateTestOf(node.right);
+      return null;
     }
 
     /** A StyleX condition (`":where([data-state=open])"`) around the declaration. */
@@ -140,7 +153,7 @@ export default defineRule({
     }
 
     function checkAnimation(property: ESTree.ObjectProperty, name: string) {
-      if (loopsInObject(property)) return;
+      if (loopsInObject(property, name)) return;
       const value = property.value as ESTree.Node;
       const found = (node: ESTree.Node) => `${name}: ${text(node, MAX_VALUE)}`;
 
@@ -158,7 +171,7 @@ export default defineRule({
 
       if (value.type === "ConditionalExpression" || value.type === "LogicalExpression") {
         if (!branches(value).some(runsOnce)) return;
-        const trigger = stateCondition(value.type === "ConditionalExpression" ? value.test : value.left);
+        const trigger = stateTestOf(value) ?? conditionOf(property);
         if (trigger) context.report({ messageId: "preferTransition", data: { found: found(value), trigger }, node: value });
         return;
       }

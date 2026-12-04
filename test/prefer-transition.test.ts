@@ -27,6 +27,7 @@ ruleTester.run("prefer-transition", rule, {
     `<div className={isMobile ? "animate-slide-up" : "animate-fade-in"} />`,
     `<div className={cn({ "animate-in": true })} />`,
     `<div style={{ animation: prefersReduced ? "none" : "fade 200ms" }} />`,
+    `<div className={cn(showToast && "animate-in", formState.isSubmitting && "animate-out", isVisible && "animate-in")} />`,
     // Arbitrary looping animation.
     `<div className="data-[state=open]:animate-[spin_1s_linear_infinite]" />`,
     // StyleX conditions that aren't states.
@@ -68,13 +69,28 @@ ruleTester.run("prefer-transition", rule, {
     },
     {
       // State conditions with other names.
-      code: `<div className={cn(isExpanded && "animate-accordion-down", showSheet ? "animate-in" : "animate-out", state === "closed" && "animate-out")} />`,
+      code: `<div className={cn(isExpanded && "animate-accordion-down", sheetOpen ? "animate-in" : "animate-out", state === "closed" && "animate-out")} />`,
       errors: [
         { messageId: "preferTransition", data: { found: "animate-accordion-down", trigger: "`isExpanded`" } },
-        { messageId: "preferTransition", data: { found: "animate-in", trigger: "`showSheet`" } },
-        { messageId: "preferTransition", data: { found: "animate-out", trigger: "`showSheet`" } },
+        { messageId: "preferTransition", data: { found: "animate-in", trigger: "`sheetOpen`" } },
+        { messageId: "preferTransition", data: { found: "animate-out", trigger: "`sheetOpen`" } },
         { messageId: "preferTransition", data: { found: "animate-out", trigger: '`state === "closed"`' } },
       ],
+    },
+    {
+      // A reduced-motion guard around the state condition.
+      code: `<aside style={{ animation: reducedMotion ? "none" : open ? "in 300ms" : "out 300ms" }} />`,
+      errors: [
+        {
+          messageId: "preferTransition",
+          data: { found: 'animation: reducedMotion ? "none" : open ? "in 300ms" : "out 300ms"', trigger: "`open`" },
+        },
+      ],
+    },
+    {
+      // The shorthand resets an iteration count declared before it.
+      code: `<aside style={{ animationIterationCount: "infinite", animation: open ? "in 300ms" : "out 300ms" }} />`,
+      errors: [{ messageId: "preferTransition" }],
     },
     {
       // Through a variable.

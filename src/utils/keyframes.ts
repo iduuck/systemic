@@ -49,8 +49,11 @@ export function runsKeyframesOnce(value: string): boolean {
   });
 }
 
-/** Words in a condition that name an open / closed state: `open`, `isOpen`, `state === "closed"`, `showSheet`, `expanded`. */
-const STATE_WORD = /^(open|opened|opening|close|closed|closing|expand|expanded|collapse|collapsed|visible|shown|show|hidden|hide|toggled|state)$/;
+/**
+ * Words in a condition that name an open / closed state: `open`, `isOpen`, `state === "closed"`, `isExpanded`.
+ * Broader words (`show`, `visible`, `state`) would also match one-off conditions like `showToast` or `formState`.
+ */
+const STATE_WORD = /^(open|opened|opening|close|closed|closing|expand|expanded|expanding|collapse|collapsed|collapsing)$/;
 
 /** Whether a condition in the code is about an open / closed state, not `reducedMotion`, `isMobile` or `true`. */
 export function isStateCondition(source: string): boolean {

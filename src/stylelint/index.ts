@@ -841,10 +841,16 @@ const transitionMessages = ruleMessages(PREFER_TRANSITION, {
 
 /** The state part of the selector a node sits in (`[data-state="open"]`, `[open]`, `.is-open`), nesting resolved. */
 function stateOfSelector(node: { parent?: unknown }): string | null {
-  // Through at-rules: `.drawer[data-state="open"] { @media (…) { animation: … } }`.
+  // Every enclosing rule, also across at-rules: `.drawer[data-state="open"] { @media (…) { .panel { animation: … } } }`.
   let parent = node.parent as { type?: string; parent?: unknown } | undefined;
-  while (parent && parent.type !== "rule" && parent.type !== "root") parent = parent.parent as typeof parent;
-  return parent?.type === "rule" ? stateInSelector(resolveSelector(parent as CssRule)) : null;
+  while (parent && parent.type !== "root") {
+    if (parent.type === "rule") {
+      const state = stateInSelector(resolveSelector(parent as CssRule));
+      if (state) return state;
+    }
+    parent = parent.parent as typeof parent;
+  }
+  return null;
 }
 
 /** A suggestion, so no autofix: switching to a transition means restructuring the styles. */
@@ -852,8 +858,15 @@ const preferTransition: Rule = (primary) => (root, result) => {
   if (!validateOptions(result, PREFER_TRANSITION, { actual: primary })) return;
   root.walkDecls(/^animation(-name)?$/, (decl) => {
     if (!runsKeyframesOnce(decl.value)) return;
-    const loops = (decl.parent as CssRule | undefined)?.nodes?.some(
-      (sibling) => sibling.type === "decl" && sibling.prop === "animation-iteration-count" && /\binfinite\b/.test(sibling.value),
+    // An `animation` shorthand resets an iteration count declared before it.
+    const siblings = (decl.parent as CssRule | undefined)?.nodes ?? [];
+    const index = siblings.indexOf(decl);
+    const loops = siblings.some(
+      (sibling, siblingIndex) =>
+        sibling.type === "decl" &&
+        sibling.prop === "animation-iteration-count" &&
+        /\binfinite\b/.test(sibling.value) &&
+        (decl.prop !== "animation" || siblingIndex > index),
     );
     if (loops) return;
     const trigger = stateOfSelector(decl);
