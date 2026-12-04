@@ -202,6 +202,49 @@ describe("systomic/hit-slop (stylelint)", () => {
     expect(messages[0]).toContain("too small to hit reliably");
     expect(messages[0]).toContain(".toggle::before");
   });
+
+  it("doesn't count a pseudo-element with `pointer-events: none`", async () => {
+    const code = [
+      ".icon-button { position: relative; width: 16px; height: 16px; }",
+      ".icon-button::after { content: ''; position: absolute; inset: -8px; pointer-events: none; }",
+      ".close-button { position: relative; width: 16px; height: 16px; @apply after:absolute after:-inset-2 after:pointer-events-none; }",
+    ].join("\n");
+    expect((await lint(code)).warnings).toEqual(["1:systomic/hit-slop:warning", "3:systomic/hit-slop:warning"]);
+  });
+
+  it("lets a later `position` undo the pseudo-element's `absolute`", async () => {
+    const code = [
+      ".icon-button { position: relative; width: 16px; height: 16px; }",
+      ".icon-button::after { content: ''; position: absolute; inset: -8px; }",
+      ".icon-button::after { position: static; }",
+    ].join("\n");
+    expect((await lint(code)).warnings).toEqual(["1:systomic/hit-slop:warning"]);
+  });
+
+  it("reads a `@utility`'s own `position` with its `&::after`", async () => {
+    const code = [
+      "@utility close-button { position: relative; &::after { content: ''; position: absolute; inset: -8px; } }",
+      ".close-button { width: 16px; height: 16px; }",
+    ].join("\n");
+    expect((await lint(code)).warnings).toEqual([]);
+  });
+
+  it("counts custom hit area classes from `hitAreaClasses`", async () => {
+    const code = [".icon-button { width: 16px; height: 16px; @apply touch-hitbox; }", ".color-knob { width: 12px; height: 12px; @apply touch-hitbox; }"].join("\n");
+    expect((await lint(code)).warnings).toEqual(["1:systomic/hit-slop:warning", "2:systomic/hit-slop:warning"]);
+    const rules = { "systomic/hit-slop": [true, { severity: "warning", hitAreaClasses: { "touch-hitbox": 4 } }] };
+    const { warnings, messages } = await lint(code, { rules });
+    expect(warnings).toEqual(["2:systomic/hit-slop:warning"]);
+    expect(messages[0]).toContain("only reaches 20×20px");
+  });
+
+  it("gives a hit area class the pseudo-element left free by every rule, whatever the rule order", async () => {
+    const rules = { "systomic/hit-slop": [true, { severity: "warning", hitAreaClasses: { "touch-hitbox": 4 } }] };
+    const apply = ".icon-button { width: 16px; height: 16px; @apply touch-hitbox; }";
+    const decoration = ".icon-button::after { content: ''; pointer-events: none; }";
+    expect((await lint([apply, decoration].join("\n"), { rules })).warnings).toEqual([]);
+    expect((await lint([decoration, apply].join("\n"), { rules })).warnings).toEqual([]);
+  });
 });
 
 describe("systomic/max-blur (stylelint)", () => {

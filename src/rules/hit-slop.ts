@@ -1,5 +1,6 @@
 import { defineRule, type ESTree, type Fixer, type Node } from "@oxlint/plugins";
 import { type ClassOptions, DEFAULT_ATTRIBUTES, DEFAULT_CALLEES, classLiteralsOfAttribute, splitClasses } from "../utils/classes.ts";
+import { CssLookup, classTargets, insideConditionalAtRule } from "../utils/css.ts";
 import { fileMatches } from "../utils/files.ts";
 import {
   DEFAULT_MIN_SIZE,
@@ -23,6 +24,8 @@ interface Options extends ClassOptions, StyleOptions {
   spacing?: number;
   /** Extra component names that are controls (`["Swatch"]`). */
   components?: string[];
+  /** Custom utilities that grow the hit area, class → px added on each side (`{ "touch-hitbox": 8 }`). */
+  hitAreaClasses?: Record<string, number>;
   /** Files to skip, globs relative to the package root. */
   ignore?: string[];
 }
@@ -89,6 +92,7 @@ export default defineRule({
           minSize: { type: "number" },
           spacing: { type: "number" },
           components: { type: "array", items: { type: "string" } },
+          hitAreaClasses: { type: "object", additionalProperties: { type: "number" } },
           ignore: { type: "array", items: { type: "string" } },
           attributes: { type: "array", items: { type: "string" } },
           callees: { type: "array", items: { type: "string" } },
@@ -104,10 +108,59 @@ export default defineRule({
     const minSize = options.minSize ?? DEFAULT_MIN_SIZE;
     const spacing = options.spacing ?? 4;
     const extra = new Set(options.components ?? []);
+    const hitAreaClasses = options.hitAreaClasses ?? {};
     const attributes = options.attributes ?? DEFAULT_ATTRIBUTES;
     const callees = options.callees ?? DEFAULT_CALLEES;
     const styleAttributes = options.styleAttributes ?? DEFAULT_STYLE_ATTRIBUTES;
     const styles = new StyleResolver(context.sourceCode.ast as unknown as ESTree.Program);
+    const css = new CssLookup(context);
+
+    /**
+     * Hit areas from stylesheets: `@utility touch-hitbox { &::after { … } }`, `.tap-target::after`. Sizes stay with Stylelint.
+     * Returns two replays in cascade order: `layered` (`@utility`, `@layer`) goes before the element's own classes,
+     * which Tailwind sorts after them, and `unlayered` CSS after, as it beats every layer.
+     */
+    function stylesheetSteps(target: Target, element: ESTree.JSXOpeningElement): { layered: () => void; unlayered: () => void } {
+      const none = { layered: () => {}, unlayered: () => {} };
+      if (css.isEmpty) return none;
+      const sheet = css.ofElement(element, attributes, callees);
+      // Declarations and `@apply` in source order, so a later one overrides an earlier one, as in the cascade.
+      const steps: { order: number; layered: boolean; apply: () => void }[] = [];
+      for (const declaration of sheet.declarations) {
+        const { className } = declaration;
+        if (!className || (declaration.node && insideConditionalAtRule(declaration.node))) continue;
+        steps.push({
+          order: declaration.order ?? 0,
+          layered: declaration.layered ?? false,
+          apply: () => {
+            for (const where of classTargets(declaration.selector, className)) {
+              if (where === "base") {
+                if (declaration.prop === "position") applyDeclaration(target, "position", declaration.value);
+              } else applyDeclaration(target, declaration.prop, declaration.value, where);
+            }
+          },
+        });
+      }
+      for (const { token, className, selector, conditional, layered, order } of sheet.appliedFrom) {
+        if (conditional) continue;
+        steps.push({
+          order,
+          layered,
+          apply: () => {
+            for (const where of classTargets(selector, className)) {
+              if (where === "base") {
+                if (token.variants.length > 0 || !/^(size|w|h)-/.test(token.utility)) applyClasses(target, [token], spacing, hitAreaClasses);
+              } else applyClasses(target, [{ ...token, variants: [where, ...token.variants] }], spacing);
+            }
+          },
+        });
+      }
+      steps.sort((a, b) => a.order - b.order);
+      const replay = (layered: boolean) => () => {
+        for (const step of steps) if (step.layered === layered) step.apply();
+      };
+      return { layered: replay(true), unlayered: replay(false) };
+    }
 
     function isInteractive(element: ESTree.JSXOpeningElement): boolean {
       const name = jsxName(element.name);
@@ -126,7 +179,10 @@ export default defineRule({
         const target: Target = emptyTarget();
         const classAttribute = attributes.map((name) => attribute(element, name)).find(Boolean) ?? null;
         const literals = classAttribute ? classLiteralsOfAttribute(context, classAttribute, callees, { sameFileOnly: true }) : [];
-        applyClasses(target, literals.flatMap((literal) => splitClasses(literal.value)), spacing);
+        const stylesheets = stylesheetSteps(target, element);
+        stylesheets.layered();
+        applyClasses(target, literals.flatMap((literal) => splitClasses(literal.value)), spacing, hitAreaClasses);
+        stylesheets.unlayered();
         const objects = styles.objectsOfElement(element, styleAttributes);
         let stylex = false;
         for (const object of objects) {

@@ -1,0 +1,4 @@
+/* Imported after hit-cases.css: overrides `.wide-hit::after`. */
+.flat-later::after {
+  inset: 0;
+}

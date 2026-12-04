@@ -1,7 +1,7 @@
 import type { AtRule, Rule as CssRule, Declaration } from "postcss";
 import stylelint, { type Rule } from "stylelint";
 import { formatClass, parseClass } from "../utils/classes.ts";
-import { indexSheet, insideConditionalAtRule, resolveSelector, type SheetRule } from "../utils/css.ts";
+import { indexSheet, insideConditionalAtRule, resolveSelector, type SheetRule, utilitySelector } from "../utils/css.ts";
 import {
   CATEGORY_LABELS,
   DEFAULT_LIMITS,
@@ -504,11 +504,18 @@ function interactiveSelector(compound: string): boolean {
 }
 
 /** Small controls (`width` / `height` under 24px) need a `::after` / `::before` hit area in the same stylesheet. */
-const hitSlop: Rule = (primary, secondary: { minSize?: number; spacing?: number } = {}) => (root, result) => {
+const hitSlop: Rule = (primary, secondary: { minSize?: number; spacing?: number; hitAreaClasses?: Record<string, number> } = {}) => (root, result) => {
   if (
     !validateOptions(result, HIT_SLOP, { actual: primary }, {
       actual: secondary,
-      possible: { minSize: [(value: unknown) => typeof value === "number"], spacing: [(value: unknown) => typeof value === "number"] },
+      possible: {
+        minSize: [(value: unknown) => typeof value === "number"],
+        spacing: [(value: unknown) => typeof value === "number"],
+        hitAreaClasses: [
+          (value: unknown) =>
+            typeof value === "object" && value !== null && !Array.isArray(value) && Object.values(value).every((px) => typeof px === "number"),
+        ],
+      },
       optional: true,
     })
   ) {
@@ -516,16 +523,22 @@ const hitSlop: Rule = (primary, secondary: { minSize?: number; spacing?: number 
   }
   const minSize = secondary?.minSize ?? DEFAULT_MIN_SIZE;
   const spacing = secondary?.spacing ?? 4;
-  const targets = new Map<string, { target: Target; rule: CssRule }>();
-  const entry = (selector: string, rule: CssRule) => {
+  const hitAreaClasses = secondary?.hitAreaClasses ?? {};
+  const targets = new Map<string, { target: Target; rule: CssRule | AtRule }>();
+  const entry = (selector: string, rule: CssRule | AtRule) => {
     const found = targets.get(selector) ?? { target: emptyTarget(), rule };
     targets.set(selector, found);
     return found.target;
   };
 
-  root.walkRules((rule) => {
+  // Rules and `@utility` blocks in source order: a utility's own declarations (`position: relative`) style `.name`.
+  root.walk((node) => {
+    if (node.type !== "rule" && !(node.type === "atrule" && node.name === "utility")) return;
+    const rule = node as CssRule | AtRule;
     if (insideConditionalAtRule(rule)) return;
-    for (const raw of resolveSelector(rule).split(",")) {
+    const selectorList = rule.type === "rule" ? resolveSelector(rule) : utilitySelector(rule);
+    if (!selectorList) return;
+    for (const raw of selectorList.split(",")) {
       const selector = raw.trim().replace(/\s+/g, " ");
       const pseudoMatch = /^(.*?)::?(after|before)$/.exec(selector);
       const base = pseudoMatch ? (pseudoMatch[1] as string) : selector;
@@ -537,7 +550,7 @@ const hitSlop: Rule = (primary, secondary: { minSize?: number; spacing?: number 
         if (child.type === "decl") applyHitDeclaration(target, toCamelCase(child.prop), child.value, pseudo);
         if (child.type === "atrule" && child.name === "apply") {
           const tokens = child.params.split(/\s+/).filter(Boolean).map((token) => parseClass(token));
-          applyHitClasses(target, pseudo ? tokens.map((token) => ({ ...token, variants: [pseudo, ...token.variants] })) : tokens, spacing);
+          applyHitClasses(target, pseudo ? tokens.map((token) => ({ ...token, variants: [pseudo, ...token.variants] })) : tokens, spacing, hitAreaClasses);
         }
       }
     }

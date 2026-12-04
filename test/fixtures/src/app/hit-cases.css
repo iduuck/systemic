@@ -1,0 +1,57 @@
+/* Grouped selector: `::before` keeps the -6px inset after `::after` is reset. */
+.grouped-hit {
+  position: relative;
+}
+.grouped-hit::after,
+.grouped-hit::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.grouped-hit::after {
+  inset: 0;
+}
+
+/* Decoration: it can't catch clicks. */
+.decorated-hit {
+  position: relative;
+}
+.decorated-hit::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  pointer-events: none;
+}
+
+/* A declaration after `@apply` overrides it. */
+.reset-hit {
+  position: relative;
+}
+.reset-hit::after {
+  content: "";
+  @apply absolute -inset-2;
+  inset: 0;
+}
+
+/* Stylesheet order, not `className` order: `.flat-hit` comes later and wins. */
+.wide-hit::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.flat-hit::after {
+  inset: 0;
+}
+
+/* A plain rule after the `@utility` overrides it. */
+@utility utility-hit {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+}
+.utility-hit::after {
+  inset: 0;
+}

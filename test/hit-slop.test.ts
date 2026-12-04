@@ -21,6 +21,12 @@ ruleTester.run("hit-slop", rule, {
     // StyleX pseudo-element.
     stylex + `const styles = stylex.create({ knob: { position: "relative", width: 12, height: 12, "::after": { content: "''", position: "absolute", inset: -6 } } });\n<button {...stylex.props(styles.knob)} />`,
     { code: `<button className="size-5" />`, options: [{ minSize: 20 }] },
+    // Custom hit area utilities: 16 + 2 × 4 = 24, 12 + 2 × 8 = 28.
+    { code: `<button className="size-4 touch-hitbox" />`, options: [{ hitAreaClasses: { "touch-hitbox": 4 } }] },
+    { code: `<IconButton className={cn("size-3", "touch-hitbox")} />`, options: [{ hitAreaClasses: { "touch-hitbox": 8 } }] },
+    // A hit area class takes the pseudo-element the other classes leave free, whatever the class order.
+    { code: `<button className="size-4 touch-hitbox after:inset-0" />`, options: [{ hitAreaClasses: { "touch-hitbox": 4 } }] },
+    { code: `<button className="size-4 after:inset-0 touch-hitbox" />`, options: [{ hitAreaClasses: { "touch-hitbox": 4 } }] },
   ],
   invalid: [
     {
@@ -88,6 +94,38 @@ ruleTester.run("hit-slop", rule, {
     {
       code: stylex + `const styles = stylex.create({ knob: { width: 12, height: 12 } });\n<button {...stylex.props(styles.knob)} />`,
       errors: [{ messageId: "missing", data: { name: "button", size: "12×12px", min: "24", replacement: `"::after": { content: "''", position: "absolute", inset: -6 }` } }],
+    },
+    // `pointer-events-none` on the pseudo-element: it can't catch clicks.
+    { code: `<button className="relative size-4 after:absolute after:-inset-2 after:pointer-events-none" />`, errors: [{ messageId: "missing" }] },
+    {
+      code: stylex + `const styles = stylex.create({ knob: { position: "relative", width: 12, height: 12, "::after": { content: "''", position: "absolute", inset: -6, pointerEvents: "none" } } });\n<button {...stylex.props(styles.knob)} />`,
+      errors: [{ messageId: "missing" }],
+    },
+    // A later `static` undoes the position a hit area class gives.
+    {
+      code: `<button className="size-3 touch-hitbox static" />`,
+      options: [{ hitAreaClasses: { "touch-hitbox": 6 } }],
+      errors: [{ messageId: "notPositioned" }],
+    },
+    // Both pseudo-elements taken: the hit area class replaces `::after`, without its old width.
+    {
+      code: `<button className="relative size-3 touch-hitbox after:w-[40px] after:h-[40px] before:inset-0" />`,
+      options: [{ hitAreaClasses: { "touch-hitbox": 2 } }],
+      errors: [{ messageId: "tooSmall", data: { name: "button", size: "12×12px", area: "16×16px", min: "24", replacement: "after:-inset-1.5" } }],
+    },
+    // A later `after:static` takes the pseudo-element out of the hit area.
+    { code: `<button className="relative size-4 after:absolute after:-inset-2 after:static" />`, errors: [{ messageId: "missing" }] },
+    // Custom hit area utilities: unknown, too small, or behind a variant.
+    { code: `<button className="size-4 touch-hitbox" />`, errors: [{ messageId: "missing" }] },
+    {
+      code: `<button className="size-3 touch-hitbox" />`,
+      options: [{ hitAreaClasses: { "touch-hitbox": 4 } }],
+      errors: [{ messageId: "tooSmall", data: { name: "button", size: "12×12px", area: "20×20px", min: "24", replacement: "after:-inset-1.5" } }],
+    },
+    {
+      code: `<button className="size-4 md:touch-hitbox" />`,
+      options: [{ hitAreaClasses: { "touch-hitbox": 4 } }],
+      errors: [{ messageId: "missing", data: { name: "button", size: "16×16px", min: "24", replacement: "relative after:absolute after:-inset-1" } }],
     },
   ],
 });
