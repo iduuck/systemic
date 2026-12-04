@@ -74,6 +74,8 @@ ruleTester.run("animation-duration", rule, {
     `<DropdownMenu.Content className="duration-200" />`,
     `<Dialog.Content className="data-[state=open]:duration-500" />`,
     `<Toast className="duration-[400ms]" />`,
+    // A shorthand's own `infinite` survives an unknown spread (it rarely sets the count, and resetting `animation` drops the duration too).
+    `function Spinner({ style }) { return <div style={{ animation: "spin 1s linear infinite", ...style }} />; }`,
     // Looping animations, tokens and delays.
     `<div className="animate-spin duration-1000" />`,
     `<div className="duration-(--duration-slow) delay-700" />`,
@@ -191,6 +193,11 @@ ruleTester.run("animation-duration", rule, {
     {
       code: `function A(props) { return <div style={{ animationDuration: "2s", animationIterationCount: "infinite", ...props.style }} />; }`,
       errors: [{ messageId: "tooLong", data: { found: 'animationDuration: "2s"', ms: "2000ms", label: "UI animations", limit: "300" } }],
+    },
+    // A StyleX conditional shorthand: each branch keeps its own count, so only the finite branch is reported.
+    {
+      code: stylex + `const styles = stylex.create({ root: { animation: { default: "spin 1s linear infinite", ":hover": "fade 2s" } } });`,
+      errors: [{ messageId: "tooLong", data: { found: 'animation: "fade 2s"', ms: "2000ms", label: "UI animations", limit: "300" } }],
     },
     // Spreading the same object again restores its count.
     {

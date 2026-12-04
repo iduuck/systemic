@@ -37,7 +37,7 @@ Checked:
 
 Not reported:
 
-- Loops: `animate-spin` / `ping` / `pulse` / `bounce`, Motion `repeat`, and animations whose iteration count is `infinite`. The count follows the cascade of the style object or CSS rule: the last `animation` or `animation-iteration-count` wins, `!important` first, and static spreads count. The `animation-name` list sets how many animations there are, and the duration and count lists repeat or truncate to it. A StyleX conditional count loops only if every branch is `infinite`. Counts that can't be read (`var(--count)`, a dynamic spread) are not loops, and a `var()` item makes the whole count list unknown, since it can expand to several counts.
+- Loops: `animate-spin` / `ping` / `pulse` / `bounce`, Motion `repeat`, and animations whose iteration count is `infinite`. The count follows the cascade of the style object or CSS rule: the last `animation` or `animation-iteration-count` wins, `!important` first, and static spreads count. The `animation-name` list sets how many animations there are, and the duration and count lists repeat or truncate to it. A StyleX conditional count loops only if every branch is `infinite`. Counts that can't be read (`var(--count)`, a dynamic spread) are not loops, except that a dynamic spread keeps the `animation` shorthand's own `infinite`, and a `var()` item makes the whole count list unknown, since it can expand to several counts.
 - Tokens: `duration-(--slow)`, `var(--duration-slow)`, custom property definitions.
 - Delays (`delay-700`, the second time in `transition`).
 
