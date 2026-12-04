@@ -266,7 +266,11 @@ export class CssLookup {
     if (stylesheets.length > 0) {
       const root = packageRoot(path.dirname(context.filename));
       for (const pattern of stylesheets) {
-        for (const match of globSync(pattern, { cwd: root })) this.globals.push(path.resolve(root, match));
+        for (const match of globSync(pattern, { cwd: root })) {
+          // Read each stylesheet once, even when it's both imported and configured.
+          const file = path.resolve(root, match);
+          if (!this.globals.includes(file) && ![...this.modules.values()].includes(file)) this.globals.push(file);
+        }
       }
     }
     for (const file of [...this.globals.filter((file) => !imported.includes(file)), ...imported]) {

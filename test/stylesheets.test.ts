@@ -123,6 +123,14 @@ ruleTester.run("hit-slop (stylesheets)", hitSlop, {
     { filename, code: hitCases + `import "./hit-order.css";\n<button className="relative size-4 flat-later wide-hit" />`, errors: [{ messageId: "tooSmall" }] },
     // A plain rule after the `@utility` overrides it.
     { filename, code: hitCases + `<button className="size-4 utility-hit" />`, errors: [{ messageId: "tooSmall" }] },
+    // Imported and also in `settings.systomic.stylesheets`: read once, so `touch-hitbox` only takes the free `::before`.
+    {
+      filename,
+      code: tapTarget + `<button className="relative size-4 tap after:pointer-events-none" />`,
+      settings: { systomic: { stylesheets: ["src/app/tap-target.css"] } },
+      options: [{ hitAreaClasses: { "touch-hitbox": 2 } }],
+      errors: [{ messageId: "tooSmall", data: { name: "button", size: "16×16px", area: "20×20px", min: "24", replacement: "before:-inset-1" } }],
+    },
     // Only inside `@media`: not the base style.
     { filename, code: `<button className="relative size-4 touch-only-hitbox" />`, settings: hitArea, errors: [{ messageId: "missing" }] },
   ],
