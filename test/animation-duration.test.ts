@@ -72,6 +72,7 @@ ruleTester.run("animation-duration", rule, {
     // Trigger slots and components named after the overlay around the trigger.
     `const select = tv({ slots: { trigger: "transition-colors duration-300" } });`,
     `const tooltipStyles = stylex.create({ trigger: { transitionDuration: "300ms" } });`,
+    `const tooltipStyles = stylex.create({ triggerStyles: { transitionDuration: "300ms" } });`,
     `function UserMenu() { return <DropdownMenu><DropdownMenuTrigger className="transition duration-300" /></DropdownMenu>; }`,
     `<DialogContent><Tooltip><TooltipTrigger className="duration-500" /></Tooltip></DialogContent>`,
     `function UserMenu() { return <DropdownMenuTrigger className="transition duration-300" />; }`,
@@ -185,6 +186,10 @@ ruleTester.run("animation-duration", rule, {
     {
       code: `<TooltipProvider><TooltipAnchor /><Tooltip className="duration-300" /></TooltipProvider>`,
       errors: [{ messageId: "tooLong", data: { found: "duration-300", ms: "300ms", label: "Tooltips", limit: "200" } }],
+    },
+    {
+      code: `<Tooltip render={<motion.div transition={{ duration: 0.3 }} />} />`,
+      errors: [{ messageId: "tooLong", data: { found: "duration: 0.3", ms: "300ms", label: "Tooltips", limit: "200" } }],
     },
     // Overlay content inside something named `…Trigger` stays the overlay.
     {

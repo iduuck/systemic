@@ -82,7 +82,7 @@ function slotOverlay(category: DurationCategory | null): boolean {
 function isTriggerSlot(node: ESTree.Node): boolean {
   if (node.type !== "Property") return false;
   const key = propertyKey(node as ESTree.ObjectProperty);
-  return key !== null && kebabName(key) === "trigger";
+  return key !== null && /^trigger(-(styles?|variants|class(es|-name)?))?$/.test(kebabName(key));
 }
 
 export default defineRule({
@@ -197,9 +197,9 @@ export default defineRule({
         if (press) return "press";
         for (const step of steps) {
           if (!step.category) continue;
-          // Reached through its children or `render`, a root wraps its trigger (MUI's `Tooltip`); through `content` / `title`, the overlay.
+          // Reached through its children, a root wraps its trigger (MUI's `Tooltip`); through `render`, `content` or `title`, the overlay (Ariakit).
           const wraps = step.node.type === "JSXElement" && step.category !== "modal" && partOf(step.name!, step.category) === "root";
-          if (wraps && (step.via === null || !OVERLAY_PROPS.has(step.via))) continue;
+          if (wraps && step.via === null) continue;
           return step.category;
         }
         return "default";
