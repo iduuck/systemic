@@ -46,7 +46,8 @@ Radix waits for an exit animation before it unmounts closed content, but not for
 
 | Option | Default |
 | --- | --- |
-| `ignore` | `[]`: file globs, relative to the package root |
+| `ignore` | `[]`: file globs relative to the package root |
+| `attributes`, `callees`, `styleAttributes` | see [styling](../styling.md) |
 
 ## Stylelint
 

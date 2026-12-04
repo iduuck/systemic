@@ -872,6 +872,18 @@ const preferTransition: Rule = (primary) => (root, result) => {
   root.walkDecls(/^animation(-name)?$/, (decl) => {
     // Once per rule, on the declaration whose names win (`!important` first, then the last one).
     if (decl !== winningNames(decl) || !namesKeyframes(decl.value)) return;
+    // A later `@apply animate-*` without variants sets the animation instead (and is checked on its own).
+    const siblings = decl.parent?.nodes ?? [];
+    const applied = siblings.slice(siblings.indexOf(decl) + 1).some(
+      (node) =>
+        node.type === "atrule" &&
+        node.name === "apply" &&
+        node.params.split(/\s+/).some((raw) => {
+          const token = parseClass(raw);
+          return token.variants.length === 0 && token.utility.startsWith("animate-");
+        }),
+    );
+    if (applied) return;
     // Loops from the rule's winning `animation-iteration-count` / shorthands, as animation-duration reads them.
     if (!cascadeRunsOnce(ruleAnimationCascade(decl))) return;
     const trigger = stateOfSelector(decl);
