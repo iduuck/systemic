@@ -10,6 +10,7 @@ import {
   categoryOfRole,
   durationsOf,
   formatMs,
+  kebabName,
   tailwindDuration,
 } from "../utils/durations.ts";
 import { fileMatches } from "../utils/files.ts";
@@ -45,6 +46,19 @@ function stringAttribute(element: ESTree.JSXOpeningElement, name: string): strin
     if (attribute.type !== "JSXAttribute" || attribute.name.type !== "JSXIdentifier" || attribute.name.name !== name) continue;
     if (attribute.value?.type === "Literal" && typeof attribute.value.value === "string") return attribute.value.value;
   }
+  return null;
+}
+
+/**
+ * Overlay parts outside the overlay itself: a trigger (`TooltipTrigger`, `Menu.Trigger`, not a submenu's
+ * `SubTrigger`) or a root around it (`Tooltip.Root`, `Popover.Provider`, a bare `Tooltip` / `HoverCard`).
+ * Toasts have no trigger and `Toast.Root` is the toast.
+ */
+function overlayPart(name: string, category: DurationCategory | null): "trigger" | "root" | null {
+  if (!category || category === "toast") return null;
+  const kebab = kebabName(name);
+  if (/(^|-)trigger$/.test(kebab) && !/(^|-)sub(menu)?-trigger$/.test(kebab)) return "trigger";
+  if (/(^|-)(root|provider)$/.test(kebab) || (category === "tooltip" && /^(tooltip|hover-?card|preview-card)$/.test(kebab))) return "root";
   return null;
 }
 
@@ -95,19 +109,31 @@ export default defineRule({
     /**
      * What is animating: the element's own name or role first, then press feedback,
      * then the enclosing elements, components, variables and style keys (`DialogContent`, `tooltipStyles`).
+     * Triggers, and the roots around them, are ordinary UI: inside them (children, `render`) the overlay's limit doesn't apply.
      */
     function categoryOf(node: ESTree.Node, press: boolean): DurationCategory {
       const ancestors = (context.sourceCode.getAncestors(node as Node) as unknown as ESTree.Node[]).toReversed();
       const own = ancestors.find((ancestor) => ancestor.type === "JSXElement") as ESTree.JSXElement | undefined;
       const ownCategory = own ? categoryOfElement(own.openingElement) : null;
-      if (ownCategory) return ownCategory;
+      if (ownCategory && overlayPart(jsxName(own!.openingElement.name), ownCategory) !== "trigger") return ownCategory;
       if (press) return "press";
+      let attribute: string | null = null;
       for (const ancestor of ancestors) {
+        let name: string | null = null;
         let category: DurationCategory | null = null;
-        if (ancestor.type === "JSXElement" && ancestor !== own) category = categoryOfElement(ancestor.openingElement);
-        else if (ancestor.type === "VariableDeclarator" && ancestor.id.type === "Identifier") category = named(ancestor.id.name);
-        else if ((ancestor.type === "FunctionDeclaration" || ancestor.type === "ClassDeclaration") && ancestor.id) category = named(ancestor.id.name);
-        else if (ancestor.type === "Property") category = named(propertyKey(ancestor as ESTree.ObjectProperty));
+        if (ancestor.type === "JSXAttribute") attribute = ancestor.name.type === "JSXIdentifier" ? ancestor.name.name : null;
+        else if (ancestor.type === "JSXElement") {
+          // Reached through its children or `render`, a root wraps its trigger; through `content` / `title`, the overlay.
+          const via = attribute;
+          attribute = null;
+          name = jsxName(ancestor.openingElement.name);
+          category = categoryOfElement(ancestor.openingElement);
+          if (overlayPart(name, category) === "root" && (via === null || via === "render")) return "default";
+        } else if (ancestor.type === "VariableDeclarator" && ancestor.id.type === "Identifier") name = ancestor.id.name;
+        else if ((ancestor.type === "FunctionDeclaration" || ancestor.type === "ClassDeclaration") && ancestor.id) name = ancestor.id.name;
+        else if (ancestor.type === "Property") name = propertyKey(ancestor as ESTree.ObjectProperty);
+        category ??= named(name);
+        if (name && overlayPart(name, category) === "trigger") return "default";
         if (category) return category;
       }
       return "default";

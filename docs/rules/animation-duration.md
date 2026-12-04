@@ -27,7 +27,7 @@ UI animations stay short. A 180ms dropdown feels more responsive than a 400ms on
 
 > `duration-[400ms]` is 400ms. Dropdowns, selects and menus stay at or under 250ms: shorter animations feel more responsive.
 
-What animates is decided from the element's own name or `role` first, then press feedback, then the enclosing elements, components, variables and style keys (`function DialogContent`, `const sheetVariants = cva(…)`, `stylex.create({ tooltip: … })`). In CSS, from the selector (`.dialog-content`, `[role=dialog]`, `.button:active`), including the outer selectors when nested.
+What animates is decided from the element's own name or `role` first, then press feedback, then the enclosing elements, components, variables and style keys (`function DialogContent`, `const sheetVariants = cva(…)`, `stylex.create({ tooltip: … })`). Triggers and the roots around them are ordinary UI: a `TooltipTrigger`, `Menu.Trigger` or `Popover.Root` and everything in it, including its `render` prop, gets the default or press limit, not the overlay's. Only the content (`TooltipContent`, `Tooltip.Popup`, `Menu.Positioner`, a `content` prop) counts as the overlay. In CSS, from the selector (`.dialog-content`, `[role=dialog]`, `.button:active`), including the outer selectors when nested.
 
 Checked:
 

@@ -48,6 +48,19 @@ ruleTester.run("animation-duration", rule, {
     `<motion.div animate={{ opacity: 1 }} transition={{ duration: 0.2 }} />`,
     `<motion.div animate={{ rotate: 360 }} transition={{ duration: 2, repeat: Infinity }} />`,
     `<Dialog.Popup render={<motion.div transition={{ duration: 0.45 }} />} />`,
+    // Overlay content keeps its category through render props and children.
+    `<Tooltip.Popup render={<div className="duration-200" />} />`,
+    `<Tooltip><TooltipContent><span className="duration-200" /></TooltipContent></Tooltip>`,
+    `<Tooltip content={<span className="duration-200" />}><button /></Tooltip>`,
+    `<DropdownMenuContent><DropdownMenuSub><DropdownMenuSubTrigger className="duration-250" /></DropdownMenuSub></DropdownMenuContent>`,
+    // Triggers and the roots around them are ordinary UI, not the overlay.
+    `<Tooltip><TooltipTrigger render={<button><span className="transition-colors duration-300">1 kW</span></button>} /></Tooltip>`,
+    `<Tooltip.Root><Tooltip.Trigger className="duration-300" /></Tooltip.Root>`,
+    `<Tooltip title="Save"><button className="duration-300" /></Tooltip>`,
+    `<Menu.Root><Menu.Trigger render={<button className="duration-300" />} /></Menu.Root>`,
+    `<Popover><PopoverTrigger><span className="duration-300" /></PopoverTrigger></Popover>`,
+    `<Select.Root><Select.Trigger style={{ transition: "color 300ms" }} /></Select.Root>`,
+    `function TooltipTrigger() { return <button className="duration-300" />; }`,
     // Configured.
     { code: `<CommandPalette className="duration-500" />`, options: [{ components: { CommandPalette: "modal" } }] },
     { code: `<div className="duration-500" />`, options: [{ limits: { default: 500 } }] },
@@ -124,6 +137,23 @@ ruleTester.run("animation-duration", rule, {
         { messageId: "tooLong", data: { found: "duration: 0.2", ms: "200ms", label: "Press feedback", limit: "160" } },
         { messageId: "tooLong", data: { found: "duration: 0.4", ms: "400ms", label: "UI animations", limit: "300" } },
       ],
+    },
+    // Triggers: the button's limit, not the overlay's.
+    {
+      code: `<Tooltip><TooltipTrigger render={<button><span className="transition-colors duration-1000">1 kW</span></button>} /></Tooltip>`,
+      errors: [{ messageId: "tooLong", data: { found: "duration-1000", ms: "1000ms", label: "UI animations", limit: "300" } }],
+    },
+    {
+      code: `<Popover.Root><Popover.Trigger className="duration-300 active:scale-95" /></Popover.Root>`,
+      errors: [{ messageId: "tooLong", data: { found: "duration-300", ms: "300ms", label: "Press feedback", limit: "160" } }],
+    },
+    {
+      code: `<Tooltip.Root><Tooltip.Trigger /><Tooltip.Portal><Tooltip.Positioner><Tooltip.Popup className="duration-300" /></Tooltip.Positioner></Tooltip.Portal></Tooltip.Root>`,
+      errors: [{ messageId: "tooLong", data: { found: "duration-300", ms: "300ms", label: "Tooltips", limit: "200" } }],
+    },
+    {
+      code: `<Menu.Root><Menu.Portal><Menu.Positioner><Menu.Popup render={<motion.div transition={{ duration: 0.3 }} />} /></Menu.Positioner></Menu.Portal></Menu.Root>`,
+      errors: [{ messageId: "tooLong", data: { found: "duration: 0.3", ms: "300ms", label: "Dropdowns, selects and menus", limit: "250" } }],
     },
   ],
 });
