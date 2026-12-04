@@ -51,5 +51,5 @@ Child rules are compared with their parent rule in the same stylesheet: `.card >
 | --- | --- |
 | `spacing` | `4`: px per spacing step (`p-1`) |
 | `radii` | Tailwind's scale; merged, e.g. `{ "card": 20 }` for `rounded-card` |
-| `ignore` | `[]`: files to skip (Oxlint) |
+| `ignore` | `[]`: file globs relative to the nearest `package.json` (Oxlint only); see [monorepos](https://systomic.dev/configuration#ignoring-files) |
 | `attributes`, `callees`, `styleAttributes` | see [styling](../styling.md) |
