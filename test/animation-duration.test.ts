@@ -196,6 +196,10 @@ ruleTester.run("animation-duration", rule, {
       code: `import { TooltipTrigger as RACTooltipTrigger, Tooltip } from "react-aria-components";\nexport function TooltipTrigger({ children }) { return <RACTooltipTrigger>{children}<Tooltip className="duration-300" /></RACTooltipTrigger>; }`,
       errors: [{ messageId: "tooLong", data: { found: "duration-300", ms: "300ms", label: "Tooltips", limit: "200" } }],
     },
+    {
+      code: `<Dialog><Tooltip><DialogTrigger asChild><TooltipTrigger asChild><Button className="duration-400" /></TooltipTrigger></DialogTrigger></Tooltip></Dialog>`,
+      errors: [{ messageId: "tooLong", data: { found: "duration-400", ms: "400ms", label: "UI animations", limit: "300" } }],
+    },
     // Overlay content inside something named `…Trigger` stays the overlay.
     {
       code: `function TooltipTrigger() { return <Tooltip><TooltipContent className="duration-300" /></Tooltip>; }`,

@@ -207,14 +207,17 @@ export default defineRule({
         return "default";
       }
       if (press) return "press";
-      const kind = triggerKind(steps[index]!)!;
-      const ofKind = (category: DurationCategory | null) => (kind === "slot" ? slotOverlay(category) : category === kind);
+      // Stacked triggers (`<TooltipTrigger><DropdownMenuTrigger>…`) are all the same button: each one's overlay root is skipped.
+      const kinds = new Set([triggerKind(steps[index]!)!]);
+      const ofKind = (category: DurationCategory | null) => kinds.has(category!) || (kinds.has("slot") && slotOverlay(category));
       for (const step of steps.slice(index + 1)) {
         if (!step.category) continue;
         if (step.node.type === "JSXElement") {
           const part = partOf(step.name!, step.category);
-          // Stacked triggers (`<TooltipTrigger><DropdownMenuTrigger>…`) are all the same button.
-          if (part === "trigger") continue;
+          if (part === "trigger") {
+            kinds.add(step.category);
+            continue;
+          }
           const root = part === "root" || (part === null && ofKind(step.category) && BARE_OVERLAY.test(kebabName(step.name!)));
           if (root && (step.via === null || !OVERLAY_PROPS.has(step.via))) continue;
         } else if (ofKind(step.category) || triggerKind(step) !== null) continue;
