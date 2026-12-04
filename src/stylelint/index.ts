@@ -1,6 +1,6 @@
 import type { AtRule, Rule as CssRule, Declaration } from "postcss";
 import stylelint, { type Rule } from "stylelint";
-import { formatClass, parseClass } from "../utils/classes.ts";
+import { type ClassToken, formatClass, parseClass } from "../utils/classes.ts";
 import { indexSheet, insideConditionalAtRule, insideLayer, resolveSelector, type SheetRule, utilitySelector } from "../utils/css.ts";
 import {
   ANIMATION_PROPERTY,
@@ -881,20 +881,30 @@ const preferTransition: Rule = (primary) => (root, result) => {
   root.walkAtRules("apply", (atRule) => {
     const selectorState = stateOfSelector(atRule);
     const tokens = atRule.params.split(/\s+/).filter(Boolean).map((raw) => parseClass(raw));
-    if (tokens.some((token) => isLoopModifier(token.utility))) return;
+    const modifiers = tokens.filter((token) => isLoopModifier(token.utility));
     const siblings = (atRule.parent as CssRule | undefined)?.nodes ?? [];
-    // An `animation` / `animation-name` declaration in the rule is reported on its own (once per rule).
-    if (siblings.some((node) => node.type === "decl" && /^animation(-name)?$/.test(node.prop))) return;
+    // An `animation` / `animation-name` declaration in the rule wins over a plain `@apply animate-*` and is reported on its own.
+    const declared = siblings.some((node) => node.type === "decl" && /^animation(-name)?$/.test(node.prop));
     // Loops set after the `@apply` (`animation-iteration-count: infinite`): the utility's shorthand resets earlier ones.
     const after = siblings.slice(siblings.indexOf(atRule) + 1).filter((node): node is Declaration => node.type === "decl");
-    const cascade = animationCascade(after.map((node) => ({ property: node.prop, value: node.value, important: node.important })));
-    if (!cascadeRunsOnce(cascade)) return;
-    for (const raw of atRule.params.split(/\s+/).filter(Boolean)) {
-      const token = parseClass(raw);
+    const loopsAfter = !cascadeRunsOnce(animationCascade(after.map((node) => ({ property: node.prop, value: node.value, important: node.important }))));
+    for (const token of tokens) {
       if (!isKeyframeClass(token.utility)) continue;
-      const trigger = stateVariant(token.variants) ?? selectorState;
-      if (!trigger) continue;
-      report({ ruleName: PREFER_TRANSITION, result, node: atRule, word: raw, message: transitionMessages.rejected(`@apply ${raw}`, trigger) });
+      const variant = stateVariant(token.variants);
+      // A variant makes its own nested rule: only a loop modifier under the same variants applies to it.
+      const sameVariants = (modifier: ClassToken) => modifier.variants.join(":") === token.variants.join(":");
+      if (variant) {
+        if (modifiers.some(sameVariants)) continue;
+      } else {
+        if (!selectorState || declared || loopsAfter || modifiers.some((modifier) => modifier.variants.length === 0)) continue;
+      }
+      report({
+        ruleName: PREFER_TRANSITION,
+        result,
+        node: atRule,
+        word: token.raw,
+        message: transitionMessages.rejected(`@apply ${token.raw}`, variant ?? (selectorState as string)),
+      });
     }
   });
 };
