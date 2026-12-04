@@ -34,6 +34,7 @@ ruleTester.run("prefer-transition", rule, {
     `<div className="data-[state=open]:animate-duration-300 data-[state=open]:animate-delay-100 data-[state=open]:animate-once" />`,
     `<div className="data-[state=open]:animate-in repeat-infinite" />`,
     `<div className={open ? "animate-wiggle animate-infinite" : ""} />`,
+    `<div className={cn(open && "animate-pulse-ring", "repeat-infinite")} />`,
     `<div className={cn(defaultOpen ? "animate-in" : "", openDelay > 0 && "animate-in", openOnHover && "animate-in", ticket.closedAt && "animate-in")} />`,
     // Native open state: a mount animation.
     `<details className="open:animate-in open:fade-in" />`,
@@ -103,6 +104,11 @@ ruleTester.run("prefer-transition", rule, {
         stylex +
         `const s = stylex.create({ drawer: { ":where([data-state=open]) &": { animationName: { default: slideIn, "@media (prefers-reduced-motion: reduce)": "none" } } } });`,
       errors: [{ messageId: "preferTransition", data: { found: "animationName: slideIn", trigger: "`[data-state=open]`" } }],
+    },
+    {
+      // A loop modifier under another variant doesn't make the open / closed animations loop.
+      code: `<div className="data-[state=open]:animate-in data-[state=closed]:animate-out hover:animate-infinite" />`,
+      errors: [{ messageId: "preferTransition" }, { messageId: "preferTransition" }],
     },
     {
       // A reduced-motion guard around the state condition.

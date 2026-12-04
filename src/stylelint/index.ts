@@ -882,9 +882,12 @@ const preferTransition: Rule = (primary) => (root, result) => {
     const selectorState = stateOfSelector(atRule);
     const tokens = atRule.params.split(/\s+/).filter(Boolean).map((raw) => parseClass(raw));
     if (tokens.some((token) => isLoopModifier(token.utility))) return;
-    // Loops set in the same rule (`animation-iteration-count: infinite`, an `animation: … infinite` shorthand).
-    const declarations = ((atRule.parent as CssRule | undefined)?.nodes ?? []).filter((node): node is Declaration => node.type === "decl");
-    const cascade = animationCascade(declarations.map((node) => ({ property: node.prop, value: node.value, important: node.important })));
+    const siblings = (atRule.parent as CssRule | undefined)?.nodes ?? [];
+    // An `animation` / `animation-name` declaration in the rule is reported on its own (once per rule).
+    if (siblings.some((node) => node.type === "decl" && /^animation(-name)?$/.test(node.prop))) return;
+    // Loops set after the `@apply` (`animation-iteration-count: infinite`): the utility's shorthand resets earlier ones.
+    const after = siblings.slice(siblings.indexOf(atRule) + 1).filter((node): node is Declaration => node.type === "decl");
+    const cascade = animationCascade(after.map((node) => ({ property: node.prop, value: node.value, important: node.important })));
     if (!cascadeRunsOnce(cascade)) return;
     for (const raw of atRule.params.split(/\s+/).filter(Boolean)) {
       const token = parseClass(raw);

@@ -1,5 +1,15 @@
 import { defineRule, type ESTree, type Node } from "@oxlint/plugins";
-import { type ClassLiteral, type ClassOptions, classLoc, classVisitor, splitClasses } from "../utils/classes.ts";
+import {
+  type ClassLiteral,
+  type ClassOptions,
+  type ClassToken,
+  DEFAULT_CALLEES,
+  classLiteralsOfAttribute,
+  classLoc,
+  classVisitor,
+  collectClassLiterals,
+  splitClasses,
+} from "../utils/classes.ts";
 import { fileMatches } from "../utils/files.ts";
 import { type AnimationDeclaration, animationCascade } from "../utils/durations.ts";
 import { cascadeRunsOnce, isKeyframeClass, isLoopModifier, isStateCondition, namesKeyframes, stateInSelector, stateVariant } from "../utils/keyframes.ts";
@@ -89,12 +99,30 @@ export default defineRule({
       return isStateCondition(context.sourceCode.getText(test as Node)) ? `\`${text(test)}\`` : null;
     }
 
-    const classes = classVisitor(context, options, (literal: ClassLiteral) => {
+    const callees = options.callees ?? DEFAULT_CALLEES;
+    /** Loop modifiers (`repeat-infinite`) anywhere in the attribute or class helper call, per owner. */
+    const loopModifiers = new Map<ESTree.Node, ClassToken[]>();
+    function loopModifiersOf(owner: ESTree.JSXAttribute | ESTree.CallExpression): ClassToken[] {
+      let found = loopModifiers.get(owner);
+      if (!found) {
+        const literals =
+          owner.type === "JSXAttribute"
+            ? classLiteralsOfAttribute(context, owner, callees, { sameFileOnly: true })
+            : owner.arguments.flatMap((arg) => collectClassLiterals(context, arg as ESTree.Expression, callees, { sameFileOnly: true }));
+        found = literals.flatMap((literal) => splitClasses(literal.value)).filter((token) => isLoopModifier(token.utility));
+        loopModifiers.set(owner, found);
+      }
+      return found;
+    }
+    /** A loop modifier without variants, or with the same ones as the animation (`hover:animate-infinite` only loops on hover). */
+    const loops = (token: ClassToken, modifiers: ClassToken[]) =>
+      modifiers.some((modifier) => modifier.variants.length === 0 || modifier.variants.join(":") === token.variants.join(":"));
+
+    const classes = classVisitor(context, options, (literal: ClassLiteral, owner) => {
       let condition: string | null | undefined;
-      const tokens = splitClasses(literal.value);
-      if (tokens.some((token) => isLoopModifier(token.utility))) return;
-      for (const token of tokens) {
+      for (const token of splitClasses(literal.value)) {
         if (!isKeyframeClass(token.utility)) continue;
+        if (loops(token, loopModifiersOf(owner))) continue;
         const variant = stateVariant(token.variants);
         if (!variant && condition === undefined) condition = conditionOf(literal.node);
         const trigger = variant ? `\`${variant}\`` : condition;
