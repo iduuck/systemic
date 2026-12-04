@@ -29,6 +29,12 @@ Autofix (classes only), when the value is on the scale:
 | `rounded-[8px]` | `rounded-lg` | radius (Tailwind's, plus `radii`) |
 | `text-[14px]` | `text-sm` | font size (Tailwind's, plus `fontSizes`) |
 
+Names from `radii` and `fontSizes` win over Tailwind's names for the same value: with `"radii": { "control": 4 }`, `rounded-[4px]` is fixed to `rounded-control`, not `rounded-sm`. Give each value one name: when several of your names share a value, JavaScript's key order decides (number-like names such as `"1"` come first). To use only your own scales, set `"extendTailwind": false`. A `DEFAULT` radius is the bare `rounded`:
+
+```jsonc
+"systomic/no-hardcoded-values": ["warn", { "extendTailwind": false, "radii": { "DEFAULT": 6, "1": 4, "2": 8 }, "fontSizes": { "14-regular": 14 } }]
+```
+
 Not reported:
 
 - Tokens: `var(…)`, `theme(…)`, `p-(--gutter)`, `calc(100% - var(--sidebar))`, `stylex.defineVars` / token references.
@@ -45,8 +51,9 @@ The design system itself has to define raw values somewhere. Exclude it with `ig
 | Option | Default |
 | --- | --- |
 | `spacing` | `4` (px per spacing step) |
-| `radii` | `{}`, merged over Tailwind's radius scale |
-| `fontSizes` | `{}`, merged over Tailwind's font sizes |
+| `radii` | `{}`, merged over Tailwind's radius scale; its names win for the same value |
+| `fontSizes` | `{}`, merged over Tailwind's font sizes; its names win for the same value |
+| `extendTailwind` | `true`; `false` drops Tailwind's radius and font size scales and uses only `radii` and `fontSizes` |
 | `lengths` / `colors` | `true` |
 | `allow` | `[]`: classes or values, `*` wildcards |
 | `ignore` | `[]`: file globs relative to the package root |
