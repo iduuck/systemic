@@ -15,5 +15,6 @@ export default {
     // Suggestions: never fail CI.
     "systomic/max-blur": [true, { severity: "warning" }],
     "systomic/prefer-dvh": [true, { severity: "warning" }],
+    "systomic/prefer-transition": [true, { severity: "warning" }],
   },
 };

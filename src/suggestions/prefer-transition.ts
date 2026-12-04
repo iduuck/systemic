@@ -1,0 +1,174 @@
+import { defineRule, type ESTree, type Node } from "@oxlint/plugins";
+import { type ClassLiteral, type ClassOptions, classLoc, classVisitor, splitClasses } from "../utils/classes.ts";
+import { fileMatches } from "../utils/files.ts";
+import { isKeyframeClass, runsKeyframesOnce, stateInSelector, stateVariant } from "../utils/keyframes.ts";
+import { DEFAULT_STYLE_ATTRIBUTES, type StyleOptions, StyleResolver, propertyKey, staticStyleValue, toCamelCase } from "../utils/styles.ts";
+
+interface Options extends ClassOptions, StyleOptions {
+  /** Files to skip, globs relative to the package root. */
+  ignore?: string[];
+}
+
+const ANIMATION_PROPERTIES = new Set(["animation", "animationName"]);
+/** Where the search for a condition around a class string or style value ends. */
+const BOUNDARIES = new Set([
+  "JSXAttribute",
+  "JSXElement",
+  "VariableDeclarator",
+  "Program",
+  "FunctionDeclaration",
+  "FunctionExpression",
+  "ArrowFunctionExpression",
+]);
+/** Longest condition / value quoted in a message. */
+const MAX_CONDITION = 40;
+const MAX_VALUE = 80;
+
+export default defineRule({
+  meta: {
+    type: "suggestion",
+    docs: {
+      url: "https://github.com/iduuck/systomic/blob/main/docs/rules/prefer-transition.md",
+      description:
+        "Suggest transitions over keyframe animations for state changes people can interrupt (drawers, sheets, accordions, menus): keyframes start from their first frame, so interrupting one makes the element jump. Covers Tailwind, inline styles and StyleX.",
+    },
+    messages: {
+      preferTransition:
+        "`{{ found }}` runs keyframes when {{ trigger }} changes. Keyframes always start from their first frame, so changing it mid-animation (closing a drawer while it opens) makes the element jump. Consider a transition: it starts from where the element is.",
+    },
+    schema: [
+      {
+        type: "object",
+        properties: {
+          ignore: { type: "array", items: { type: "string" } },
+          attributes: { type: "array", items: { type: "string" } },
+          callees: { type: "array", items: { type: "string" } },
+          styleAttributes: { type: "array", items: { type: "string" } },
+        },
+        additionalProperties: false,
+      },
+    ],
+  },
+  create(context) {
+    const options = (context.options[0] ?? {}) as Options;
+    if (fileMatches(context, options.ignore)) return {};
+    const styleAttributes = options.styleAttributes ?? DEFAULT_STYLE_ATTRIBUTES;
+    const styles = new StyleResolver(context.sourceCode.ast as unknown as ESTree.Program);
+
+    const text = (node: ESTree.Node, max = MAX_CONDITION) => {
+      const source = context.sourceCode.getText(node as Node).replace(/\s+/g, " ");
+      return source.length > max ? `${source.slice(0, max - 1)}…` : source;
+    };
+
+    /**
+     * The condition a node is picked by, up to the attribute or variable it belongs to:
+     * `open ? "a" : "b"`, `open && "a"`, `cn({ "a": open })`.
+     */
+    function conditionOf(node: ESTree.Node): string | null {
+      const ancestors = (context.sourceCode.getAncestors(node as Node) as unknown as ESTree.Node[]).toReversed();
+      let child = node;
+      for (const ancestor of ancestors) {
+        if (ancestor.type === "ConditionalExpression" && child !== ancestor.test) return `\`${text(ancestor.test)}\``;
+        if (ancestor.type === "LogicalExpression" && child === ancestor.right) return `\`${text(ancestor.left)}\``;
+        if (ancestor.type === "Property" && child === ancestor.key && ancestor.value) return `\`${text(ancestor.value as ESTree.Node)}\``;
+        if (BOUNDARIES.has(ancestor.type)) break;
+        child = ancestor;
+      }
+      return null;
+    }
+
+    const classes = classVisitor(context, options, (literal: ClassLiteral) => {
+      let condition: string | null | undefined;
+      for (const token of splitClasses(literal.value)) {
+        if (!isKeyframeClass(token.utility)) continue;
+        const variant = stateVariant(token.variants);
+        if (!variant && condition === undefined) condition = conditionOf(literal.node);
+        const trigger = variant ? `\`${variant}\`` : condition;
+        if (!trigger) continue;
+        context.report({
+          messageId: "preferTransition",
+          data: { found: token.raw, trigger },
+          loc: classLoc(context, literal, token),
+        });
+      }
+    });
+
+    /** A style value that runs keyframes once: not `none`, `undefined` or looping. Non-static values (StyleX keyframes) count. */
+    function runsOnce(node: ESTree.Node): boolean {
+      if (node.type === "Identifier" && node.name === "undefined") return false;
+      if (node.type === "Literal" && (node.value === null || typeof node.value === "boolean")) return false;
+      const value = staticStyleValue(node);
+      return value === null || runsKeyframesOnce(value);
+    }
+
+    /** Leaves of a conditional value: `open ? "in 300ms" : "out 300ms"`, `open && "in 300ms"`. */
+    function branches(node: ESTree.Node): ESTree.Node[] {
+      if (node.type === "ConditionalExpression") return [...branches(node.consequent), ...branches(node.alternate)];
+      if (node.type === "LogicalExpression") return branches(node.right);
+      if (node.type === "ParenthesizedExpression") return branches(node.expression);
+      return [node];
+    }
+
+    function loopsInObject(property: ESTree.ObjectProperty): boolean {
+      const object = property.parent as ESTree.Node | undefined;
+      if (object?.type !== "ObjectExpression") return false;
+      return object.properties.some((sibling) => {
+        if (sibling.type !== "Property" || toCamelCase(propertyKey(sibling) ?? "") !== "animationIterationCount") return false;
+        return staticStyleValue(sibling.value as ESTree.Node) === "infinite";
+      });
+    }
+
+    /** A StyleX condition (`":where([data-state=open])"`) around the declaration. */
+    function stateKeyAround(node: ESTree.Node): string | null {
+      const ancestors = context.sourceCode.getAncestors(node as Node) as unknown as ESTree.Node[];
+      for (const ancestor of ancestors.toReversed()) {
+        if (ancestor.type !== "Property") continue;
+        const state = stateInSelector(propertyKey(ancestor as ESTree.ObjectProperty) ?? "");
+        if (state) return `\`${state}\``;
+      }
+      return null;
+    }
+
+    function checkAnimation(property: ESTree.ObjectProperty, name: string) {
+      if (loopsInObject(property)) return;
+      const value = property.value as ESTree.Node;
+      const found = (node: ESTree.Node) => `${name}: ${text(node, MAX_VALUE)}`;
+
+      // StyleX conditional value: `{ default: "none", ":where([data-state=open])": slideIn }`.
+      if (value.type === "ObjectExpression") {
+        for (const entry of value.properties) {
+          if (entry.type !== "Property") continue;
+          const state = stateInSelector(propertyKey(entry) ?? "");
+          const leaf = entry.value as ESTree.Node;
+          if (!state || !runsOnce(leaf)) continue;
+          context.report({ messageId: "preferTransition", data: { found: found(leaf), trigger: `\`${state}\`` }, node: leaf });
+        }
+        return;
+      }
+
+      if (value.type === "ConditionalExpression" || value.type === "LogicalExpression") {
+        if (!branches(value).some(runsOnce)) return;
+        const test = value.type === "ConditionalExpression" ? value.test : value.left;
+        context.report({ messageId: "preferTransition", data: { found: found(value), trigger: `\`${text(test)}\`` }, node: value });
+        return;
+      }
+
+      if (!runsOnce(value)) return;
+      // `style={open ? { animation: "in" } : { animation: "out" }}`, or a StyleX state key around it.
+      const trigger = stateKeyAround(property) ?? conditionOf(property);
+      if (trigger) context.report({ messageId: "preferTransition", data: { found: found(value), trigger }, node: value });
+    }
+
+    return {
+      ...classes,
+      Property(node: ESTree.ObjectProperty) {
+        const key = propertyKey(node);
+        if (!key) return;
+        const name = toCamelCase(key);
+        if (!ANIMATION_PROPERTIES.has(name)) return;
+        if (!styles.inStyleContext(context, node, styleAttributes)) return;
+        checkAnimation(node, name);
+      },
+    };
+  },
+});

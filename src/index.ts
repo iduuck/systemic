@@ -20,6 +20,7 @@ import preferTemporalOverLibraries from "./rules/prefer-temporal-over-libraries.
 import requiredParts from "./rules/required-parts.ts";
 import tabularNums from "./rules/tabular-nums.ts";
 import preferDvh from "./suggestions/prefer-dvh.ts";
+import preferTransition from "./suggestions/prefer-transition.ts";
 
 const plugin = definePlugin({
   meta: { name: "systomic" },
@@ -42,6 +43,7 @@ const plugin = definePlugin({
     "origin-aware-scale": originAwareScale,
     "prefer-dvh": preferDvh,
     "prefer-temporal": preferTemporal,
+    "prefer-transition": preferTransition,
     "prefer-temporal-over-libraries": preferTemporalOverLibraries,
     "required-parts": requiredParts,
     "tabular-nums": tabularNums,

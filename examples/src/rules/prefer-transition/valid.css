@@ -1,0 +1,9 @@
+.drawer {
+  transition: translate 500ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.drawer[data-state="closed"] {
+  translate: 0 100%;
+}
+.spinner[data-state="loading"] {
+  animation: spin 1s linear infinite;
+}

@@ -51,3 +51,4 @@ export default { extends: ["systomic/configs/stylelint.mjs"] };
 | [`systomic/origin-aware-scale`](rules/origin-aware-scale.md#stylelint) | `error` |
 | [`systomic/input-font-size`](rules/input-font-size.md#stylelint) | `warning` |
 | [`systomic/prefer-dvh`](rules/prefer-dvh.md#stylelint) | `warning` |
+| [`systomic/prefer-transition`](rules/prefer-transition.md#stylelint) | `warning` |

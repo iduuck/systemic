@@ -1,0 +1,98 @@
+import rule from "../src/suggestions/prefer-transition.ts";
+import { ruleTester } from "./rule-tester.ts";
+
+const stylex = `import * as stylex from "@stylexjs/stylex";\n`;
+
+ruleTester.run("prefer-transition", rule, {
+  valid: [
+    // Transitions: they start from where the element is.
+    `<div className="transition-transform duration-500 data-[state=closed]:translate-y-full" />`,
+    `<div style={{ transition: "translate 500ms", translate: open ? "0" : "0 100%" }} />`,
+    // Keyframes that only play on mount, not on a state change.
+    `<div className="animate-in fade-in" />`,
+    `<div className="animate-[slide-up_300ms_ease-out]" />`,
+    `<div style={{ animation: "slide-up 300ms" }} />`,
+    // Looping animations and animate-none.
+    `<div className={loading ? "animate-spin" : ""} />`,
+    `<div className="data-[state=open]:animate-pulse data-[state=closed]:animate-none" />`,
+    `<div style={{ animation: active ? "spin 1s linear infinite" : "none" }} />`,
+    `<div style={{ animationName: open ? "glow" : undefined, animationIterationCount: "infinite" }} />`,
+    // Other variants and conditions that aren't an open / closed state.
+    `<div className="hover:animate-bounce-once motion-safe:animate-in" />`,
+    `<div className={open ? "translate-y-0" : "translate-y-full"} />`,
+    // The condition picks between two animations in the test, not in a branch.
+    `<div className={cn("animate-in fade-in", size === "lg" ? "p-4" : "p-2")} />`,
+    // StyleX conditions that aren't states.
+    stylex + `const s = stylex.create({ root: { animationName: { default: fadeIn, "@media (prefers-reduced-motion: reduce)": "none" } } });`,
+  ],
+  invalid: [
+    {
+      // shadcn / tw-animate-css on a Radix sheet.
+      code: `<SheetContent className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom" />`,
+      errors: [
+        { messageId: "preferTransition", data: { found: "data-[state=open]:animate-in", trigger: "`data-[state=open]`" } },
+        { messageId: "preferTransition", data: { found: "data-[state=closed]:animate-out", trigger: "`data-[state=closed]`" } },
+      ],
+    },
+    {
+      // Accordion keyframes, Base UI boolean data attributes, aria-expanded on a group.
+      code: `<div className="data-open:animate-accordion-down data-closed:animate-accordion-up group-aria-expanded:animate-[spin-once_200ms]" />`,
+      errors: [
+        { messageId: "preferTransition", data: { found: "data-open:animate-accordion-down", trigger: "`data-open`" } },
+        { messageId: "preferTransition", data: { found: "data-closed:animate-accordion-up", trigger: "`data-closed`" } },
+        { messageId: "preferTransition", data: { found: "group-aria-expanded:animate-[spin-once_200ms]", trigger: "`group-aria-expanded`" } },
+      ],
+    },
+    {
+      // Picked by a ternary.
+      code: `<aside className={open ? "animate-drawer-in" : "animate-drawer-out"} />`,
+      errors: [
+        { messageId: "preferTransition", data: { found: "animate-drawer-in", trigger: "`open`" } },
+        { messageId: "preferTransition", data: { found: "animate-drawer-out", trigger: "`open`" } },
+      ],
+    },
+    {
+      // cn() with && and with an object.
+      code: `<aside className={cn("fixed inset-y-0", isOpen && "animate-slide-in", { "animate-slide-out": !isOpen })} />`,
+      errors: [
+        { messageId: "preferTransition", data: { found: "animate-slide-in", trigger: "`isOpen`" } },
+        { messageId: "preferTransition", data: { found: "animate-slide-out", trigger: "`!isOpen`" } },
+      ],
+    },
+    {
+      // Through a variable.
+      code: `const drawer = open ? "animate-in slide-in-from-right" : "animate-out slide-out-to-right";\n<aside className={drawer} />`,
+      errors: [{ messageId: "preferTransition" }, { messageId: "preferTransition" }],
+    },
+    {
+      // Inline style picked by state.
+      code: `<aside style={{ animation: open ? "drawer-in 500ms" : "drawer-out 500ms" }} />`,
+      errors: [{ messageId: "preferTransition", data: { found: 'animation: open ? "drawer-in 500ms" : "drawer-out 500ms"', trigger: "`open`" } }],
+    },
+    {
+      // Style object picked by state.
+      code: `<aside style={open ? { animationName: "drawer-in" } : { animationName: "drawer-out" }} />`,
+      errors: [
+        { messageId: "preferTransition", data: { found: 'animationName: "drawer-in"', trigger: "`open`" } },
+        { messageId: "preferTransition", data: { found: 'animationName: "drawer-out"', trigger: "`open`" } },
+      ],
+    },
+    {
+      // StyleX conditional value on a state selector.
+      code:
+        stylex +
+        `const s = stylex.create({ drawer: { animationName: { default: null, ":where([data-state=\\"closed\\"])": slideOut } } });`,
+      errors: [{ messageId: "preferTransition", data: { found: "animationName: slideOut", trigger: '`[data-state="closed"]`' } }],
+    },
+    {
+      // StyleX state key around the declaration.
+      code: stylex + `const s = stylex.create({ panel: { ":where([aria-expanded=true]) &": { animation: "expand 200ms" } } });`,
+      errors: [{ messageId: "preferTransition", data: { found: 'animation: "expand 200ms"', trigger: "`[aria-expanded=true]`" } }],
+    },
+  ],
+});
+
+ruleTester.run("prefer-transition (ignore)", rule, {
+  valid: [{ code: `<div className="data-[state=open]:animate-in" />`, filename: "src/marketing/hero.tsx", options: [{ ignore: ["src/marketing/**"] }] }],
+  invalid: [],
+});

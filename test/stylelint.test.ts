@@ -375,3 +375,44 @@ describe("systomic/interactive-select-none (stylelint)", () => {
     );
   });
 });
+
+describe("systomic/prefer-transition (stylelint)", () => {
+  it("warns on keyframes that play on a state change, without fixing", async () => {
+    const code = [
+      '.drawer[data-state="open"] { animation: drawer-in 500ms ease-out; }',
+      ".drawer[data-state='closed'] { animation-name: drawer-out; }",
+      ".sheet { &[data-open] { animation: slide-up 300ms; } }",
+      "details[open] .content { animation: expand 200ms; }",
+      '.accordion[aria-expanded="true"] { @apply animate-accordion-down; }',
+      ".panel { @apply data-[state=closed]:animate-out data-[state=closed]:fade-out; }",
+      ".menu.is-open { animation: pop 150ms; }",
+    ].join("\n");
+    const result = await lint(code, { fix: true });
+    expect(result.warnings.toSorted()).toEqual([
+      "1:systomic/prefer-transition:warning",
+      "2:systomic/prefer-transition:warning",
+      "3:systomic/prefer-transition:warning",
+      "4:systomic/prefer-transition:warning",
+      "5:systomic/prefer-transition:warning",
+      "6:systomic/prefer-transition:warning",
+      "7:systomic/prefer-transition:warning",
+    ]);
+    expect(result.code).toBe(code);
+    expect(result.messages).toContainEqual(expect.stringContaining('`animation: drawer-in 500ms ease-out` runs keyframes when `[data-state="open"]` changes'));
+    expect(result.messages).toContainEqual(expect.stringContaining("`@apply data-[state=closed]:animate-out` runs keyframes when `data-[state=closed]` changes"));
+  });
+
+  it("ignores transitions, mount animations, looping animations and other states", async () => {
+    const code = [
+      ".drawer { animation: drawer-in 500ms ease-out; }",
+      '.drawer[data-state="closed"] { translate: 0 100%; transition: translate 500ms; }',
+      '.spinner[data-state="loading"] { animation: spin 1s linear infinite; }',
+      ".dot[data-open] { animation-name: pulse; animation-iteration-count: infinite; }",
+      ".drawer[data-state=closed] { animation: none; }",
+      ".button:hover { animation: wiggle 200ms; }",
+      ".toast { @apply animate-in fade-in; }",
+      ".opener { animation: fade 200ms; }",
+    ].join("\n");
+    expect((await lint(code)).warnings).toEqual([]);
+  });
+});

@@ -1,0 +1,8 @@
+.drawer[data-state="open"] {
+  /* expect-next-line: systomic/prefer-transition */
+  animation: drawer-in 500ms ease-out;
+}
+.drawer[data-state="closed"] {
+  /* expect-next-line: systomic/prefer-transition */
+  animation: drawer-out 500ms ease-in;
+}

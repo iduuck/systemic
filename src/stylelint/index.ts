@@ -43,6 +43,7 @@ import {
   isInteractiveName,
   slopStep,
 } from "../utils/hit-slop.ts";
+import { isKeyframeClass, runsKeyframesOnce, stateInSelector, stateVariant } from "../utils/keyframes.ts";
 
 /**
  * Stylelint counterparts of the Oxlint rules, for `.css` / `.scss` files that Oxlint can't lint.
@@ -828,6 +829,51 @@ interactiveSelectNone.ruleName = INTERACTIVE_SELECT_NONE;
 interactiveSelectNone.messages = selectNoneMessages;
 interactiveSelectNone.meta = { url: "https://github.com/iduuck/systomic/blob/main/docs/rules/interactive-select-none.md", fixable: true };
 
+// ---------------------------------------------------------------------------------------------
+// systomic/prefer-transition
+
+const PREFER_TRANSITION = "systomic/prefer-transition";
+
+const transitionMessages = ruleMessages(PREFER_TRANSITION, {
+  rejected: (found: string, trigger: string) =>
+    `\`${found}\` runs keyframes when \`${trigger}\` changes. Keyframes always start from their first frame, so changing it mid-animation (closing a drawer while it opens) makes the element jump. Consider a transition: it starts from where the element is.`,
+});
+
+/** The state part of the selector a node sits in (`[data-state="open"]`, `[open]`, `.is-open`), nesting resolved. */
+function stateOfSelector(node: { parent?: unknown }): string | null {
+  const parent = node.parent as CssRule | undefined;
+  if (parent?.type !== "rule") return null;
+  return stateInSelector(resolveSelector(parent));
+}
+
+/** A suggestion, so no autofix: switching to a transition means restructuring the styles. */
+const preferTransition: Rule = (primary) => (root, result) => {
+  if (!validateOptions(result, PREFER_TRANSITION, { actual: primary })) return;
+  root.walkDecls(/^animation(-name)?$/, (decl) => {
+    if (!runsKeyframesOnce(decl.value)) return;
+    const loops = (decl.parent as CssRule | undefined)?.nodes?.some(
+      (sibling) => sibling.type === "decl" && sibling.prop === "animation-iteration-count" && /\binfinite\b/.test(sibling.value),
+    );
+    if (loops) return;
+    const trigger = stateOfSelector(decl);
+    if (!trigger) return;
+    report({ ruleName: PREFER_TRANSITION, result, node: decl, message: transitionMessages.rejected(`${decl.prop}: ${decl.value}`, trigger) });
+  });
+  root.walkAtRules("apply", (atRule) => {
+    const selectorState = stateOfSelector(atRule);
+    for (const raw of atRule.params.split(/\s+/).filter(Boolean)) {
+      const token = parseClass(raw);
+      if (!isKeyframeClass(token.utility)) continue;
+      const trigger = stateVariant(token.variants) ?? selectorState;
+      if (!trigger) continue;
+      report({ ruleName: PREFER_TRANSITION, result, node: atRule, word: raw, message: transitionMessages.rejected(`@apply ${raw}`, trigger) });
+    }
+  });
+};
+preferTransition.ruleName = PREFER_TRANSITION;
+preferTransition.messages = transitionMessages;
+preferTransition.meta = { url: "https://github.com/iduuck/systomic/blob/main/docs/rules/prefer-transition.md" };
+
 export default [
   createPlugin(INPUT_FONT_SIZE, inputFontSize),
   createPlugin(FOCUS_VISIBLE, focusVisible),
@@ -838,6 +884,7 @@ export default [
   createPlugin(CONCENTRIC_RADIUS, concentricRadius),
   createPlugin(HIT_SLOP, hitSlop),
   createPlugin(MAX_BLUR, maxBlur),
+  createPlugin(PREFER_TRANSITION, preferTransition),
   createPlugin(INTERACTIVE_CURSOR, interactiveCursor),
   createPlugin(INTERACTIVE_SELECT_NONE, interactiveSelectNone),
 ];

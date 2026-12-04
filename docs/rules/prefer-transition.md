@@ -1,0 +1,54 @@
+# `systomic/prefer-transition`
+
+[← All rules](../../README.md#rules)
+
+| Category | Default | Stylelint |
+| --- | --- | --- |
+| Suggestion | `warn` | yes (`warning`) |
+
+Keyframe animations always start from their first frame, not from where the element is. A transition starts from where the element is right now. So when someone closes a drawer while it is still opening, a keyframe animation snaps it back to fully open and slides it out from there, while a transition just reverses. Use transitions for anything people can interrupt: drawers, sheets, dialogs, accordions, menus.
+
+```tsx
+// Closing it halfway makes it jump.
+<SheetContent className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom" />
+<aside className={open ? "animate-drawer-in" : "animate-drawer-out"} />
+
+// Closing it halfway reverses it from where it is.
+<aside className="transition-transform duration-500 data-[state=closed]:translate-y-full" />
+<aside style={{ transition: "translate 500ms", translate: open ? "0" : "0 100%" }} />
+```
+
+> `data-[state=closed]:animate-out` runs keyframes when `data-[state=closed]` changes. Keyframes always start from their first frame, so changing it mid-animation (closing a drawer while it opens) makes the element jump. Consider a transition: it starts from where the element is.
+
+Based on [this post by @maybepratikk](https://x.com/maybepratikk/status/2128761606796665340).
+
+## What is checked
+
+Keyframes that play on a state change: an open / closed / expanded state, or a condition in the code.
+
+- **Tailwind:** `animate-*` (`animate-in`, `animate-out`, `animate-accordion-down`, `animate-[…]`, `animate-(…)`) with a state variant (`data-[state=…]:`, `data-open:`, `data-closed:`, `data-[open]:`, `aria-expanded:`, `open:`, also behind `group-` / `peer-`), or picked by a condition (`open ? "animate-in" : "animate-out"`, `cn(open && "animate-in")`, `cn({ "animate-in": open })`), also through variables.
+- **Inline styles / StyleX:** `animation` / `animationName` picked by a condition (`animation: open ? "in 300ms" : "out 300ms"`, `style={open ? { … } : { … }}`), or under a state condition in StyleX (`":where([data-state=closed])": slideOut`).
+
+Not reported:
+
+- Keyframes without a state (`animate-in fade-in` on an element that mounts): they play once, nothing interrupts them.
+- Looping animations: `animate-spin`, `animate-ping`, `animate-pulse`, `animate-bounce`, `infinite`, and `animate-none` / `animation: none`.
+- Motion (`animate`, `variants`): it already animates from the current value when the target changes.
+
+A one-off effect on a state change that doesn't move between an open and a closed position (a nudge or shake when something expands) is fine as keyframes: disable the rule on that line.
+
+It's a suggestion, without a fix: moving to a transition means restating the open and closed styles.
+
+### Radix
+
+Radix waits for an exit animation before it unmounts closed content, but not for an exit transition. With transitions, keep the content mounted (`forceMount`) and style the closed state with `data-[state=closed]:`, or use a library that waits for transitions (Base UI with `data-[starting-style]` / `data-[ending-style]`, Vaul). Add the files to `ignore` if you keep keyframes.
+
+| Option | Default |
+| --- | --- |
+| `ignore` | `[]`: file globs, relative to the package root |
+
+## Stylelint
+
+For `.css` / `.scss` files (see [Stylelint](../styling.md#stylelint)): `animation` / `animation-name` in a rule whose selector has a state (`[data-state="open"]`, `[data-open]`, `[aria-expanded="true"]`, `[open]`, `:popover-open`, `.is-open`, `.open`, `.expanded`), and `@apply animate-*` with a state variant or in such a rule. Looping animations and `none` are skipped. Severity `warning`, no autofix.
+
+See [Styling](../styling.md) for how classes, inline styles, StyleX and stylesheets are read.
