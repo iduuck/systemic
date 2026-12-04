@@ -233,6 +233,11 @@ ruleTester.run("animation-duration", rule, {
       code: `function TooltipTrigger() { return <Tooltip title={<span className="duration-250" />}><button /></Tooltip>; }`,
       errors: [{ messageId: "tooLong", data: { found: "duration-250", ms: "250ms", label: "Tooltips", limit: "200" } }],
     },
+    {
+      code: `<Tooltip><TooltipTrigger className="duration-250" /></Tooltip>`,
+      options: [{ components: { Tooltip: "tooltip" } }],
+      errors: [{ messageId: "tooLong", data: { found: "duration-250", ms: "250ms", label: "Tooltips", limit: "200" } }],
+    },
     // Overlay content inside something named `…Trigger` stays the overlay.
     {
       code: `function TooltipTrigger() { return <Tooltip><TooltipContent className="duration-300" /></Tooltip>; }`,

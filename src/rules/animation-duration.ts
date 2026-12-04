@@ -128,8 +128,11 @@ export default defineRule({
       for (const specifier of statement.specifiers) wrapping.add(specifier.local.name);
     }
     /** Names from `components` and React Aria imports keep their category: no trigger/root split. */
-    const partOf = (name: string, category: DurationCategory | null) =>
-      configured[name] || configured[name.split(".")[0] as string] || wrapping.has(name.split(".")[0] as string) ? null : overlayPart(name, category);
+    const keepsCategory = (name: string) => {
+      const head = name.split(".")[0] as string;
+      return !!configured[name] || !!configured[head] || wrapping.has(head);
+    };
+    const partOf = (name: string, category: DurationCategory | null) => (keepsCategory(name) ? null : overlayPart(name, category));
 
     const named = (name: string | null | undefined): DurationCategory | null =>
       name ? (configured[name] ?? categoryOfName(name)) : null;
@@ -190,7 +193,7 @@ export default defineRule({
       let index = steps.findIndex((step) => triggerKind(step) !== null);
       // Overlay content inside something named `…Trigger` (a React Aria wrapper, `function TooltipTrigger`) is still the overlay.
       const isContent = (step: Step) =>
-        !!step.category && ((step.via !== null && OVERLAY_PROPS.has(step.via)) || OVERLAY_CONTENT.test(kebabName(step.name!)) || (step.node.type === "JSXElement" && partOf(step.name!, step.category) === null && step.name !== null && (wrapping.has(step.name.split(".")[0] as string) || !!configured[step.name] || !!configured[step.name.split(".")[0] as string])));
+        !!step.category && ((step.via !== null && OVERLAY_PROPS.has(step.via)) || OVERLAY_CONTENT.test(kebabName(step.name!)) || (step.node.type === "JSXElement" && keepsCategory(step.name!)));
       if (steps.slice(0, Math.max(index, 0)).some(isContent)) index = -1;
       if (index === -1) {
         // The element's own name first: a root's own classes are its own (Ariakit's bare `<Tooltip>` is the popup).
@@ -225,15 +228,16 @@ export default defineRule({
             continue;
           }
           // Only the trigger's own overlay's root is skipped: a menu trigger inside an open dialog or a `Command.Root` gets that one's limit.
-          const root = (part === "root" && ofKind(step.category)) || (part === null && ofKind(step.category) && BARE_OVERLAY.test(kebabName(step.name!)));
+          const root = (part === "root" && ofKind(step.category)) || (part === null && !keepsCategory(step.name!) && ofKind(step.category) && BARE_OVERLAY.test(kebabName(step.name!)));
           if (root && (step.via === null || !OVERLAY_PROPS.has(step.via))) {
             // Only the nearest root of each kind: a dialog further out (a confirm dialog's parent) is open around it.
-            kinds.splice(kinds.indexOf(step.category), 1);
+            const own = kinds.indexOf(step.category);
+            kinds.splice(own === -1 ? kinds.indexOf("slot") : own, 1);
             rooted.add(step.category);
             continue;
           }
           // Other parts of the trigger's own overlay around it (`Select.Control`, `Popover.Anchor`, `NavigationMenuItem`) are not its content.
-          if (part === null && ofKind(step.category) && !OVERLAY_CONTENT.test(kebabName(step.name!))) continue;
+          if (part === null && !keepsCategory(step.name!) && ofKind(step.category) && !OVERLAY_CONTENT.test(kebabName(step.name!))) continue;
         } else if (triggerKind(step) !== null || ((ofKind(step.category) || rooted.has(step.category)) && !OVERLAY_CONTENT.test(kebabName(step.name!)))) continue;
         return step.category;
       }
