@@ -382,7 +382,7 @@ describe("systomic/prefer-transition (stylelint)", () => {
       '.drawer[data-state="open"] { animation: drawer-in 500ms ease-out; }',
       ".drawer[data-state='closed'] { animation-name: drawer-out; }",
       ".sheet { &[data-open] { animation: slide-up 300ms; } }",
-      "details[open] .content { animation: expand 200ms; }",
+      '.faq[data-state="open"] .content { animation: expand 200ms; }',
       '.accordion[aria-expanded="true"] { @apply animate-accordion-down; }',
       ".panel { @apply data-[state=closed]:animate-out data-[state=closed]:fade-out; }",
       ".menu.is-open { animation: pop 150ms; }",
@@ -430,6 +430,9 @@ describe("systomic/prefer-transition (stylelint)", () => {
       ".x[data-open] { animation: in 300ms; animation-name: none; }",
       ".dot[data-open] { @apply animate-fade; animation-iteration-count: infinite; }",
       ".dot[data-closed] { @apply animate-in repeat-infinite; }",
+      ".dot[data-expanded] { @apply animate-fade; animation: fade 1s infinite; }",
+      "dialog[open] { animation: dialog-in 200ms; }",
+      "[popover]:popover-open { animation: pop-in 150ms; }",
       ".drawer[data-open] { animation: drawer-in 500ms, shimmer 2s; animation-iteration-count: infinite, infinite; }",
     ].join("\n");
     expect((await lint(code)).warnings).toEqual([]);

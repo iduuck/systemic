@@ -882,11 +882,10 @@ const preferTransition: Rule = (primary) => (root, result) => {
     const selectorState = stateOfSelector(atRule);
     const tokens = atRule.params.split(/\s+/).filter(Boolean).map((raw) => parseClass(raw));
     if (tokens.some((token) => isLoopModifier(token.utility))) return;
-    // `animation-iteration-count: infinite` in the same rule.
-    const count = (atRule.parent as CssRule | undefined)?.nodes?.find(
-      (node): node is Declaration => node.type === "decl" && node.prop === "animation-iteration-count",
-    );
-    if (count && !cascadeRunsOnce(animationCascade([{ property: count.prop, value: count.value }]))) return;
+    // Loops set in the same rule (`animation-iteration-count: infinite`, an `animation: … infinite` shorthand).
+    const declarations = ((atRule.parent as CssRule | undefined)?.nodes ?? []).filter((node): node is Declaration => node.type === "decl");
+    const cascade = animationCascade(declarations.map((node) => ({ property: node.prop, value: node.value, important: node.important })));
+    if (!cascadeRunsOnce(cascade)) return;
     for (const raw of atRule.params.split(/\s+/).filter(Boolean)) {
       const token = parseClass(raw);
       if (!isKeyframeClass(token.utility)) continue;

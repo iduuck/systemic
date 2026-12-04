@@ -26,12 +26,13 @@ Based on [this post by @maybepratikk](https://x.com/maybepratikk/status/21287616
 
 Keyframes that play on a state change: an open / closed / expanded state, or a condition in the code about one. Other `data-state` values (`active`, `checked`, `loading`) aren't an open / closed state and aren't reported. A condition in the code counts when a name in it ends in a state (`open`, `closed`, `expanded`, `collapsed` and their `-ing` forms: `isOpen`, `sheetOpen`, `state === "closed"`). Settings, callbacks and timestamps (`defaultOpen`, `canOpen`, `onOpen`, `openDelay`, `closedAt`) don't change while it animates, so they don't count, and `reducedMotion ? "" : "animate-in"`, `isMobile ? … : …`, `showToast && …` or `closeOnEscape && …` isn't reported. Nested conditions are followed: `reducedMotion ? "none" : open ? "in" : "out"` is reported for `open`.
 
-- **Tailwind:** `animate-*` (`animate-in`, `animate-out`, `animate-accordion-down`, `animate-[…]`, `animate-(…)`) with a state variant (`data-[state=open]:` / `closed` / `delayed-open` …, `data-open:`, `data-closed:`, `data-[open]:`, `aria-expanded:`, `open:`, also behind `group-` / `peer-`), or picked by a state condition (`open ? "animate-in" : "animate-out"`, `cn(isExpanded && "animate-in")`, `cn({ "animate-in": sheetOpen })`), also through variables.
+- **Tailwind:** `animate-*` (`animate-in`, `animate-out`, `animate-accordion-down`, `animate-[…]`, `animate-(…)`) with a state variant (`data-[state=open]:` / `closed` / `delayed-open` …, `data-open:`, `data-closed:`, `data-[open]:`, `aria-expanded:`, also behind `group-` / `peer-`), or picked by a state condition (`open ? "animate-in" : "animate-out"`, `cn(isExpanded && "animate-in")`, `cn({ "animate-in": sheetOpen })`), also through variables.
 - **Inline styles / StyleX:** `animation` / `animationName` picked by a state condition (`animation: open ? "in 300ms" : "out 300ms"`, `style={open ? { … } : { … }}`), or under a state condition in StyleX (`":where([data-state=closed])": slideOut`).
 
 Not reported:
 
 - Keyframes without a state (`animate-in fade-in` on an element that mounts): they play once, nothing interrupts them.
+- Native open states (`open:`, `[open]`, `:popover-open`): `<dialog>`, `<details>` and popovers go from `display: none` to shown and hide at once, so their animations play on mount.
 - Looping animations: `animate-spin`, `animate-ping`, `animate-pulse`, `animate-bounce`, `infinite` (also in `animate-[…]`), and `animate-none` / `animation: none`. Loop modifiers count too (`animate-infinite`, `repeat-infinite`), and modifier classes (`animate-duration-300`, `animate-delay-100`) aren't keyframes. Loops are read like in `animation-duration`: the `animation-iteration-count` and shorthands that win in the style object or rule, per animation, so `drawer-in 500ms, shimmer 2s infinite` is still reported for `drawer-in`.
 - Motion (`animate`, `variants`): it already animates from the current value when the target changes.
 
@@ -49,6 +50,6 @@ Radix waits for an exit animation before it unmounts closed content, but not for
 
 ## Stylelint
 
-For `.css` / `.scss` files (see [Stylelint](../styling.md#stylelint)): `animation` / `animation-name` in a rule whose selector (or an enclosing one, also across `@media`) has a state (`[data-state="open"]` / `closed` …, `[data-open]`, `[aria-expanded="true"]`, `[open]`, `:popover-open`, `.is-open`, `.open`, `.expanded`), and `@apply animate-*` with a state variant or in such a rule. Looping animations and `none` are skipped. Severity `warning`, no autofix.
+For `.css` / `.scss` files (see [Stylelint](../styling.md#stylelint)): `animation` / `animation-name` in a rule whose selector (or an enclosing one, also across `@media`) has a state (`[data-state="open"]` / `closed` …, `[data-open]`, `[aria-expanded="true"]`, `.is-open`, `.open`, `.expanded`), and `@apply animate-*` with a state variant or in such a rule. Looping animations and `none` are skipped. Severity `warning`, no autofix.
 
 See [Styling](../styling.md) for how classes, inline styles, StyleX and stylesheets are read.

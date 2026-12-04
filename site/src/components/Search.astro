@@ -63,14 +63,11 @@ const entries = flatNav.map((item) => ({
     backdrop-filter: blur(2px);
   }
 
-  /* The native <dialog> goes from display: none to open, so this plays on mount; closing is its own state ([data-closing]). */
   .search[open] .panel {
-    /* stylelint-disable-next-line systomic/prefer-transition -- enter animation of a native <dialog>, see above. */
     animation: search-in 180ms var(--ease-out);
   }
 
   .search[open]::backdrop {
-    /* stylelint-disable-next-line systomic/prefer-transition -- enter animation of a native <dialog>, see above. */
     animation: fade-in 180ms var(--ease-out);
   }
 

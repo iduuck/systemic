@@ -35,6 +35,8 @@ ruleTester.run("prefer-transition", rule, {
     `<div className="data-[state=open]:animate-in repeat-infinite" />`,
     `<div className={open ? "animate-wiggle animate-infinite" : ""} />`,
     `<div className={cn(defaultOpen ? "animate-in" : "", openDelay > 0 && "animate-in", openOnHover && "animate-in", ticket.closedAt && "animate-in")} />`,
+    // Native open state: a mount animation.
+    `<details className="open:animate-in open:fade-in" />`,
     // `??` is a fallback, not a condition.
     `<div className={openClass ?? "animate-in"} />`,
     `<div style={{ animation: openAnimation ?? "fade 200ms" }} />`,

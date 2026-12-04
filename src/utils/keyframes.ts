@@ -31,11 +31,12 @@ const STATE_VALUE = String.raw`[\w-]*(?:open|closed|expanded|collapsed)[\w-]*`;
 
 /**
  * Variants for an open / closed / expanded state: `data-[state=open]:`, `data-open:`, `data-[closed]:`,
- * `aria-expanded:`, `open:`, also behind `group-` / `peer-` / `in-` and with a `/name` group label.
- * Other `data-state` values (`active`, `checked`, `loading`) aren't an open / closed state.
+ * `aria-expanded:`, also behind `group-` / `peer-` / `in-` and with a `/name` group label.
+ * Other `data-state` values (`active`, `checked`, `loading`) aren't an open / closed state. Native `open:` isn't
+ * either: `<dialog>` / `<details>` go from `display: none` to shown, so their animations play on mount.
  */
 const STATE_VARIANT = new RegExp(
-  String.raw`^(?:(?:group|peer|in)-)?(?:data-\[state=${STATE_VALUE}\]|data-\[(?:open|closed|expanded|collapsed|panel-open)\]|data-(?:open|closed|expanded|collapsed|panel-open)|aria-expanded|aria-\[expanded=(?:true|false)\]|open)(?:\/[\w-]+)?$`,
+  String.raw`^(?:(?:group|peer|in)-)?(?:data-\[state=${STATE_VALUE}\]|data-\[(?:open|closed|expanded|collapsed|panel-open)\]|data-(?:open|closed|expanded|collapsed|panel-open)|aria-expanded|aria-\[expanded=(?:true|false)\])(?:\/[\w-]+)?$`,
 );
 
 export function stateVariant(variants: string[]): string | null {
@@ -44,13 +45,13 @@ export function stateVariant(variants: string[]): string | null {
 
 /**
  * Selectors for an open / closed / expanded state: `[data-state="open"]`, `[data-open]`, `[aria-expanded="true"]`,
- * `details[open]`, `:popover-open`, `:open`, `.is-open`, `.open`, `.expanded`.
+ * `.is-open`, `.open`, `.expanded`. Not native `[open]`, `:open` or `:popover-open`: those elements go from
+ * `display: none` to shown, so their animations play on mount and closing hides them at once.
  */
 const STATE_SELECTOR = new RegExp(
   [
     String.raw`\[\s*data-state\s*[~|^$*]?=\s*(?:"${STATE_VALUE}"|'${STATE_VALUE}'|${STATE_VALUE})\s*(?:[is]\s*)?\]`,
-    String.raw`\[\s*(?:data-(?:open|closed|expanded|collapsed|panel-open)|aria-expanded|open)\s*(?:[~|^$*]?=\s*(?:"[^"]*"|'[^']*'|[^\]\s]*)\s*(?:[is]\s*)?)?\]`,
-    String.raw`:(?:popover-)?open(?![\w-])`,
+    String.raw`\[\s*(?:data-(?:open|closed|expanded|collapsed|panel-open)|aria-expanded)\s*(?:[~|^$*]?=\s*(?:"[^"]*"|'[^']*'|[^\]\s]*)\s*(?:[is]\s*)?)?\]`,
     String.raw`\.(?:is-)?(?:open|closed|expanded|collapsed)(?![\w-])`,
   ].join("|"),
 );
