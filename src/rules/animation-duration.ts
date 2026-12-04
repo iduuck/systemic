@@ -250,8 +250,8 @@ export default defineRule({
       };
       for (const step of steps.slice(index + 1)) {
         if (!step.category) continue;
-        // A menubar is a static bar of triggers, not an overlay.
-        if (/(^|-)menubar(-root)?$/.test(kebabName(step.name!))) continue;
+        // A menubar or a group of popovers (`PopoverGroup`) is a static bar of triggers, not an overlay.
+        if (/(^|-)(menubar(-root)?|group)$/.test(kebabName(step.name!))) continue;
         if (step.node.type === "JSXElement") {
           const part = partOf(step.name!, step.category);
           if (part === "trigger") {

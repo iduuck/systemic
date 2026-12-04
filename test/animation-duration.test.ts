@@ -80,6 +80,8 @@ ruleTester.run("animation-duration", rule, {
     `<Select.Root><Select.Control><Select.Trigger className="duration-300" /></Select.Control></Select.Root>`,
     `<NavigationMenuItem><NavigationMenuTrigger className="duration-300" /></NavigationMenuItem>`,
     `<Menubar><MenubarMenu><MenubarTrigger className="duration-300" /></MenubarMenu></Menubar>`,
+    `<PopoverGroup><Popover><PopoverButton className="duration-300" /></Popover></PopoverGroup>`,
+    `<Popover.Group><Popover><Popover.Button className="duration-300" /></Popover></Popover.Group>`,
     `<DropdownMenu><Popover><PopoverTrigger asChild><DropdownMenuTrigger asChild><Button className="duration-300" /></DropdownMenuTrigger></PopoverTrigger></Popover></DropdownMenu>`,
     `<DropdownMenuContent><Popover><PopoverTrigger className="duration-250" /></Popover></DropdownMenuContent>`,
     `<Dialog.Root open><AlertDialog.Root><AlertDialog.Trigger className="duration-400" /></AlertDialog.Root></Dialog.Root>`,
