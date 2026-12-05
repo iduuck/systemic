@@ -3,7 +3,10 @@ import { currentModule, resolveSettings } from "../utils/classes.ts";
 import { componentTagValues } from "../utils/components.ts";
 import { findDeclaration, type ParsedModule, type ResolveSettings } from "../utils/modules.ts";
 
-/** A required part, or a list of alternatives (`["DialogContent", "DialogPopup"]`). */
+/**
+ * A required part, or a list of alternatives (`["DialogContent", "DialogPopup"]`).
+ * A lowercase alternative names a prop that replaces the part when set (`["MenuTrigger", "anchor"]`).
+ */
 type Part = string | string[];
 
 interface Options {
@@ -16,6 +19,22 @@ const TAG = "@systomic-parts";
 const MAX_COMPONENT_DEPTH = 2;
 
 type AnyNode = ESTree.Node & Record<string, unknown>;
+
+/** `anchor` in `MenuTrigger|anchor` is a prop, `MenuTrigger` and `Select.Trigger` are parts. */
+const isProp = (alternative: string): boolean => /^[a-z][\w-]*$/.test(alternative);
+
+/** Props set on an element; `prop={undefined}` doesn't count. */
+function propsSetOn(element: ESTree.JSXOpeningElement, out: Set<string>) {
+  for (const attribute of element.attributes) {
+    if (attribute.type !== "JSXAttribute" || attribute.name.type !== "JSXIdentifier") continue;
+    const value = attribute.value;
+    if (value?.type === "JSXExpressionContainer") {
+      const expression = unwrap(value.expression as ESTree.Node);
+      if (expression.type === "Identifier" && expression.name === "undefined") continue;
+    }
+    out.add(attribute.name.name);
+  }
+}
 
 /** Visit every node below `node` (not `node` itself); return `false` from `visit` to skip a subtree. */
 function walk(node: ESTree.Node, visit: (child: ESTree.Node) => boolean | void) {
@@ -162,7 +181,7 @@ export default defineRule({
      * Names rendered below `root`, or `null` when part of the content can't be known
      * (`{children}`, `{renderItems()}`, a variable holding JSX).
      */
-    function renderedBelow(root: ESTree.JSXElement): Set<string> | null {
+    function renderedBelow(root: ESTree.JSXElement, props: Set<string>): Set<string> | null {
       const names = new Set<string>();
       let opaque = false;
       const seen = new Set<ESTree.Node>();
@@ -189,6 +208,7 @@ export default defineRule({
           const name = child.openingElement.name;
           const { local, canonical } = elementName(name, imports);
           names.add(local).add(canonical);
+          propsSetOn(child.openingElement, props);
           // Components rendered inside may render the parts themselves (`<FaqItem>` to `<AccordionItem>`).
           if (name.type === "JSXIdentifier" && /^[A-Z]/.test(local)) {
             const found = findDeclaration(current(), local, settings);
@@ -210,11 +230,16 @@ export default defineRule({
             (attribute.name.type === "JSXIdentifier" && attribute.name.name === "children"),
         );
         if (passesChildren) return;
-        const rendered = renderedBelow(node);
+        // Props set on the composite or anything below it (`<MenuContent anchor={row}>` in place of `MenuTrigger`).
+        const props = new Set<string>();
+        propsSetOn(node.openingElement, props);
+        const rendered = renderedBelow(node, props);
         if (!rendered) return;
-        const missing = required.filter((part) => (Array.isArray(part) ? !part.some((p) => rendered.has(p)) : !rendered.has(part)));
+        const present = (alternative: string) => (isProp(alternative) ? props.has(alternative) : rendered.has(alternative));
+        const missing = required.filter((part) => (Array.isArray(part) ? !part.some(present) : !present(part)));
         if (missing.length === 0) return;
-        const describe = (part: Part) => (Array.isArray(part) ? part.map((p) => `\`${p}\``).join(" or ") : `\`${part}\``);
+        const quote = (alternative: string) => (isProp(alternative) ? `the \`${alternative}\` prop` : `\`${alternative}\``);
+        const describe = (part: Part) => (Array.isArray(part) ? part.map(quote).join(" or ") : quote(part));
         context.report({
           messageId: "missing",
           node: node.openingElement,
