@@ -33,6 +33,19 @@ export function Accordion(props: AccordionProps) {}
 export function Dialog(props: DialogProps) {}
 ```
 
+A lowercase alternative is a prop that stands in for the part when it is set on the component or anything below it. A menu or popover opened with `open` and placed by an `anchor` (an element, a ref or a virtual element with `getBoundingClientRect`) needs no trigger:
+
+```tsx
+/** @systomic-parts PopoverTrigger|anchor PopoverContent */
+export function Popover(props: PopoverProps) {}
+
+<Popover open onOpenChange={setOpen}>          // fine: `anchor` replaces `PopoverTrigger`
+  <PopoverContent anchor={row}>…</PopoverContent>
+</Popover>
+```
+
+`anchor={undefined}` doesn't count.
+
 **In the config** (for components you don't own):
 
 ```jsonc
@@ -40,7 +53,8 @@ export function Dialog(props: DialogProps) {}
   "parts": {
     "Accordion": ["AccordionItem", "AccordionTrigger", "AccordionPanel"],
     "Dialog": [["DialogContent", "DialogPopup"]],   // nested array: one of them
-    "Select.Root": ["Select.Trigger", "Select.Content"]
+    "Select.Root": ["Select.Trigger", "Select.Content"],
+    "Menu": [["MenuTrigger", "anchor"], "MenuContent"]   // a trigger or an `anchor` prop
   }
 }]
 ```
